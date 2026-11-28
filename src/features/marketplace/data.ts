@@ -16,10 +16,19 @@ export type Listing = {
   specs: Record<string, string>;
   /** Public photo URLs (Vercel Blob); the first is the cover. */
   imageUrls?: string[];
+  /** Sample data only: an illustrative stock photo, used while there are no uploaded photos. */
+  stockImageUrl?: string | null;
   availability: Availability;
   ownerUid: string;
   seed?: boolean;
 };
+
+/** The photos to show: uploaded ones first, else the sample stock photo (flagged so the UI can label it). */
+export function listingPhotos(l: Listing): { urls: string[]; stock: boolean } {
+  if (l.imageUrls?.length) return { urls: l.imageUrls, stock: false };
+  if (l.stockImageUrl) return { urls: [l.stockImageUrl], stock: true };
+  return { urls: [], stock: false };
+}
 
 type Loaded<T> = { data: T; loading: boolean; error: boolean };
 

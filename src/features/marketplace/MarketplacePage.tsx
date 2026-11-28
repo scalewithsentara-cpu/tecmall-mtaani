@@ -4,7 +4,7 @@ import { ArrowLeft, Camera, Search, ShoppingBag, Store } from 'lucide-react';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Spinner } from '../../components/ui/Spinner';
 import { PRODUCT_CATEGORIES, TECHMALL_SELLER_ID } from '../../../shared/catalog';
-import { useListing, useListings, type Listing } from './data';
+import { listingPhotos, useListing, useListings, type Listing } from './data';
 import { AvailabilityBadge, CategoryIcon, conditionText, priceText } from './ui';
 import { useAuth } from '../auth/AuthProvider';
 import { PhotosPage } from './PhotosPage';
@@ -105,10 +105,17 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
 
 function ProductCard({ listing: l }: { listing: Listing }) {
   const specs = Object.values(l.specs ?? {}).slice(0, 3);
+  const photos = listingPhotos(l);
+  const cover = photos.urls[0];
   return (
     <Link to={l.id} className="card group flex h-full gap-4 transition hover:-translate-y-0.5 hover:ring-brand-blue/40">
-      {l.imageUrls?.[0] ? (
-        <img src={l.imageUrls[0]} alt="" loading="lazy" className="h-20 w-20 shrink-0 rounded-2xl bg-white object-contain ring-1 ring-brand-navy/5" />
+      {cover ? (
+        <img
+          src={cover}
+          alt=""
+          loading="lazy"
+          className={`h-20 w-20 shrink-0 rounded-2xl bg-white ring-1 ring-brand-navy/5 ${photos.stock ? 'object-cover' : 'object-contain'}`}
+        />
       ) : (
         <span className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-brand-blue-50 text-brand-blue transition group-hover:bg-brand-blue group-hover:text-white">
           <CategoryIcon id={l.categoryId} className="h-8 w-8" />
@@ -144,20 +151,28 @@ function ListingDetail() {
       </div>
     );
 
+  const photos = listingPhotos(l);
   return (
     <div className="space-y-4">
       <BackLink />
       <article className="card space-y-5">
-        {l.imageUrls && l.imageUrls.length > 0 && (
+        {photos.urls.length > 0 && (
           <div className="space-y-2">
-            <img
-              src={l.imageUrls[Math.min(shownImage, l.imageUrls.length - 1)]}
-              alt={l.title}
-              className="aspect-[4/3] w-full rounded-2xl bg-white object-contain ring-1 ring-brand-navy/5"
-            />
-            {l.imageUrls.length > 1 && (
+            <div className="relative">
+              <img
+                src={photos.urls[Math.min(shownImage, photos.urls.length - 1)]}
+                alt={photos.stock ? `Sample photo for ${l.title}` : l.title}
+                className={`aspect-[4/3] w-full rounded-2xl bg-white ring-1 ring-brand-navy/5 ${photos.stock ? 'object-cover' : 'object-contain'}`}
+              />
+              {photos.stock && (
+                <span className="absolute bottom-2 left-2 rounded-lg bg-brand-navy/75 px-2 py-1 text-xs font-semibold text-white">
+                  Sample photo. The actual product may look different.
+                </span>
+              )}
+            </div>
+            {photos.urls.length > 1 && (
               <div className="flex gap-2 overflow-x-auto">
-                {l.imageUrls.map((url, i) => (
+                {photos.urls.map((url, i) => (
                   <button
                     key={url}
                     type="button"
@@ -174,7 +189,7 @@ function ListingDetail() {
           </div>
         )}
         <div className="flex gap-4">
-          {!l.imageUrls?.length && (
+          {photos.urls.length === 0 && (
             <span className="grid h-20 w-20 shrink-0 place-items-center rounded-2xl bg-brand-blue-50 text-brand-blue">
               <CategoryIcon id={l.categoryId} className="h-10 w-10" />
             </span>
