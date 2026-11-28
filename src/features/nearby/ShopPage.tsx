@@ -1,15 +1,11 @@
-import { useState, type FormEvent } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, BadgeCheck, Clock, MapPin, MessageCircle, Phone, Send, Stethoscope } from 'lucide-react';
+import { ArrowLeft, BadgeCheck, Clock, MapPin, MessageCircle, Phone, ShoppingBag, Stethoscope, Truck } from 'lucide-react';
 import { Spinner } from '../../components/ui/Spinner';
 import { SERVICE_CATEGORY_NAMES, formatKes } from '../../../shared/catalog';
-import { formatPhone, normalizePhone, telLink, whatsappLink } from '../../../shared/contact';
+import { formatPhone, telLink, whatsappLink } from '../../../shared/contact';
 import { useAuth } from '../auth/AuthProvider';
-import { ensureUserProfile } from '../auth/userProfile';
-import { auth } from '../../lib/firebase';
-import { createEnquiry, type ContactPreference } from '../enquiries/data';
+import { EnquiryForm } from '../enquiries/EnquiryForm';
 import { DAY_KEYS, DAY_NAMES } from './myShop';
-import { AlertsCard } from '../../components/ui/AlertsCard';
 import { useDiagnosisContext, useShop, type DiagnosisContext, type ShopDetail } from './shopData';
 
 /** Public shop page: details, prices, and the three ways to get in touch (call, WhatsApp, enquiry). */
@@ -89,9 +85,19 @@ export function ShopPage() {
             <span className="font-semibold">Works on:</span> {shop.brands.join(', ')}
           </p>
         )}
+        {shop.offers?.includes('sales') && (
+          <Link to={`/marketplace/seller/${shop.id}`} className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-blue">
+            <ShoppingBag className="h-4 w-4" aria-hidden="true" /> Also sells gadgets: see their products
+            {shop.delivery && (
+              <span className="inline-flex items-center gap-1 text-xs text-ink-muted">
+                <Truck className="h-3.5 w-3.5" aria-hidden="true" /> Delivers
+              </span>
+            )}
+          </Link>
+        )}
         {isMine && (
           <p className="rounded-xl bg-brand-yellow/30 p-3 text-sm">
-            This is how customers see your shop. <Link to="/nearby/my-shop" className="font-semibold text-brand-blue underline">Manage your shop</Link>
+            This is how customers see your shop. <Link to="/business" className="font-semibold text-brand-blue underline">Manage your business</Link>
           </p>
         )}
       </header>
@@ -115,7 +121,13 @@ export function ShopPage() {
                 </a>
               )}
             </div>
-            <EnquiryForm shop={shop} diagnosis={diagnosis} />
+            <EnquiryForm
+              recipientUid={shop.ownerUid ?? shop.id}
+              recipientName={shop.displayName}
+              target={{ type: 'provider', id: shop.id }}
+              subject={diagnosis ? `From Smart Diagnostics${diagnosis.device ? `: ${diagnosis.device}` : ''}` : 'Enquiry'}
+              diagnosis={diagnosis}
+            />
           </section>
         )
       )}
@@ -144,7 +156,7 @@ export function ShopPage() {
   );
 }
 
-function DiagnosisNote({ d }: { d: DiagnosisContext }) {
+export function DiagnosisNote({ d }: { d: DiagnosisContext }) {
   return (
     <p className="flex items-start gap-2 rounded-xl bg-brand-blue-50 p-3 text-sm text-brand-navy">
       <Stethoscope className="mt-0.5 h-4 w-4 shrink-0 text-brand-blue" aria-hidden="true" />
@@ -155,7 +167,7 @@ function DiagnosisNote({ d }: { d: DiagnosisContext }) {
   );
 }
 
-function Hours({ shop }: { shop: ShopDetail }) {
+export function Hours({ shop }: { shop: Pick<ShopDetail, 'hours'> }) {
   if (!shop.hours || Object.keys(shop.hours).length === 0) return null;
   const today = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'][new Date().getDay()];
   return (
@@ -175,136 +187,3 @@ function Hours({ shop }: { shop: ShopDetail }) {
   );
 }
 
-const NAME_KEY = 'techmall.enquiryName';
-function rememberedName(): string {
-  try {
-    return localStorage.getItem(NAME_KEY) ?? '';
-  } catch {
-    return '';
-  }
-}
-
-const PREFS: { id: ContactPreference; label: string }[] = [
-  { id: 'in_app', label: 'Here on TechMtaani' },
-  { id: 'whatsapp', label: 'WhatsApp' },
-  { id: 'phone', label: 'Phone call' },
-];
-
-function EnquiryForm({ shop, diagnosis }: { shop: ShopDetail; diagnosis: DiagnosisContext | null }) {
-  const { user, signInAnonymously } = useAuth();
-  const [name, setName] = useState(() => (user && !user.isAnonymous && user.displayName) || rememberedName());
-  const [message, setMessage] = useState('');
-  const [pref, setPref] = useState<ContactPreference>('in_app');
-  const [contact, setContact] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
-  const [sentId, setSentId] = useState<string | null>(null);
-
-  if (sentId)
-    return (
-      <div className="rounded-xl bg-emerald-50 p-4 text-emerald-900">
-        <p className="font-semibold">Enquiry sent to {shop.displayName}.</p>
-        <p className="text-sm">
-          {pref === 'in_app' ? "You'll see their reply in your enquiries." : `They'll reply by ${pref === 'whatsapp' ? 'WhatsApp' : 'phone'}, and you can also follow it here.`}
-        </p>
-        <Link to={`/enquiries/${sentId}`} className="mt-2 inline-flex font-semibold text-brand-blue underline">
-          Open your enquiry
-        </Link>
-        <div className="mt-3">
-          <AlertsCard who="customer" />
-        </div>
-      </div>
-    );
-
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    const fullMessage = diagnosis
-      ? `${message.trim()}\n\n— From Smart Diagnostics —\n${diagnosis.device ? `Device: ${diagnosis.device}\n` : ''}Problem: ${diagnosis.problem}\n${diagnosis.summary ? `TechMtaani's assessment: ${diagnosis.summary}` : ''}`.trim()
-      : message.trim();
-    if (!name.trim()) return setProblem('Enter your name so the shop knows who is asking.');
-    if (!message.trim() && !diagnosis) return setProblem('Tell the shop what you need help with.');
-    const contactValue = pref === 'in_app' ? null : normalizePhone(contact);
-    if (pref !== 'in_app' && !contactValue) return setProblem('Enter the number the shop should use, e.g. 0712 345 678.');
-    setProblem(null);
-    setBusy(true);
-    try {
-      if (!auth?.currentUser) await signInAnonymously();
-      const me = auth!.currentUser!;
-      await ensureUserProfile(me);
-      const id = await createEnquiry(me, {
-        providerId: shop.id,
-        name,
-        subject: diagnosis ? `From Smart Diagnostics${diagnosis.device ? `: ${diagnosis.device}` : ''}` : 'Enquiry',
-        message: fullMessage.slice(0, 4000),
-        contactPreference: pref,
-        contactValue,
-        diagnosticSessionId: diagnosis?.id ?? null,
-      });
-      setSentId(id);
-      try {
-        localStorage.setItem(NAME_KEY, name.trim());
-      } catch {
-        // Private mode: the name just isn't remembered.
-      }
-    } catch (err) {
-      console.error('enquiry', err);
-      setProblem("We couldn't send your enquiry. Check your connection and try again.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <form onSubmit={submit} className="space-y-3 border-t border-brand-navy/10 pt-3" noValidate>
-      <p className="font-semibold">Or send an enquiry</p>
-      <label className="block space-y-1">
-        <span className="text-sm font-semibold">Your name</span>
-        <input className="input" value={name} maxLength={80} autoComplete="name" onChange={(e) => setName(e.target.value)} />
-      </label>
-      <label className="block space-y-1">
-        <span className="text-sm font-semibold">{diagnosis ? 'Anything to add? (optional)' : 'What do you need?'}</span>
-        <textarea
-          className="input min-h-24"
-          value={message}
-          maxLength={3000}
-          onChange={(e) => setMessage(e.target.value)}
-          placeholder={diagnosis ? 'e.g. Can you fix it today? Roughly how much?' : 'e.g. My Samsung A15 screen is cracked. How much and how long?'}
-        />
-      </label>
-      <fieldset className="space-y-1">
-        <legend className="text-sm font-semibold">How should they reply?</legend>
-        <div className="flex flex-wrap gap-2">
-          {PREFS.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              aria-pressed={pref === p.id}
-              onClick={() => setPref(p.id)}
-              className={`rounded-full px-3.5 py-2 text-sm font-semibold transition ${pref === p.id ? 'bg-brand-navy text-white' : 'bg-surface text-brand-navy ring-1 ring-brand-navy/15'}`}
-            >
-              {p.label}
-            </button>
-          ))}
-        </div>
-      </fieldset>
-      {pref !== 'in_app' && (
-        <label className="block space-y-1">
-          <span className="text-sm font-semibold">Your {pref === 'whatsapp' ? 'WhatsApp' : 'phone'} number</span>
-          <input className="input" type="tel" inputMode="tel" autoComplete="tel" value={contact} onChange={(e) => setContact(e.target.value)} placeholder="0712 345 678" />
-          <span className="block text-xs text-ink-muted">Only {shop.displayName} sees it.</span>
-        </label>
-      )}
-      {!user || user.isAnonymous ? (
-        <p className="text-xs text-ink-muted">No account needed. Replies show under Enquiries on this phone or computer.</p>
-      ) : null}
-      {problem && (
-        <p role="alert" className="text-sm font-medium text-red-700">
-          {problem}
-        </p>
-      )}
-      <button type="submit" className="btn-accent w-full sm:w-auto" disabled={busy}>
-        <Send className="h-4 w-4" aria-hidden="true" /> {busy ? 'Sending…' : 'Send enquiry'}
-      </button>
-    </form>
-  );
-}

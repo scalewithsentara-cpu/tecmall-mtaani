@@ -6,6 +6,8 @@ import type { Provider, Service } from './data';
 export type ShopDetail = Provider & {
   ownerUid: string;
   published?: boolean;
+  offers?: string[];
+  delivery?: boolean;
   contact?: { phone?: string; whatsapp?: string };
   location?: Provider['location'] & { address?: string };
 };

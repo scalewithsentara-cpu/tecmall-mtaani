@@ -17,7 +17,8 @@ import { db } from '../../lib/firebase';
 import { notifyEnquiry } from '../../lib/push';
 
 /**
- * Enquiries between customers and repair shops (docs/data-model.md 3.8). The first
+ * Enquiries between customers and businesses: repair shops, gadget sellers, or a
+ * product a seller lists (docs/data-model.md 3.8). The first
  * message lives on the enquiry; replies go in enquiries/{id}/messages. Rules check
  * that the enquiry reaches the shop's real owner and that only the two sides read it.
  */
@@ -31,7 +32,7 @@ export type Enquiry = {
   fromUid: string;
   fromName: string;
   recipientUid: string;
-  target: { type: 'provider'; id: string };
+  target: EnquiryTarget;
   subject: string;
   message: string;
   contactPreference: ContactPreference;
@@ -43,6 +44,9 @@ export type Enquiry = {
   lastMessageAt?: Timestamp | null;
 };
 
+/** What the enquiry is about: a repair shop, a seller, or one product (listing). */
+export type EnquiryTarget = { type: 'provider' | 'seller' | 'listing'; id: string };
+
 export type Message = { id: string; senderUid: string; body: string; createdAt?: Timestamp | null };
 
 function requireDb() {
@@ -51,7 +55,9 @@ function requireDb() {
 }
 
 export type NewEnquiry = {
-  providerId: string;
+  /** The business owner who receives it (the target's ownerUid). */
+  recipientUid: string;
+  target: EnquiryTarget;
   name: string;
   subject: string;
   message: string;
@@ -60,7 +66,7 @@ export type NewEnquiry = {
   diagnosticSessionId: string | null;
 };
 
-/** Sends an enquiry. If it came from a diagnosis, the diagnosis remembers which shop it led to. */
+/** Sends an enquiry. If it came from a diagnosis, the diagnosis remembers which business it led to. */
 export async function createEnquiry(user: User, e: NewEnquiry): Promise<string> {
   const firestore = requireDb();
   const ref = doc(collection(firestore, 'enquiries'));
@@ -68,9 +74,9 @@ export async function createEnquiry(user: User, e: NewEnquiry): Promise<string> 
   batch.set(ref, {
     fromUid: user.uid,
     fromName: e.name.trim().slice(0, 80),
-    recipientUid: e.providerId,
+    recipientUid: e.recipientUid,
     businessId: null,
-    target: { type: 'provider', id: e.providerId },
+    target: e.target,
     subject: e.subject.slice(0, 140),
     message: e.message.trim(),
     contactPreference: e.contactPreference,
@@ -93,7 +99,7 @@ export async function createEnquiry(user: User, e: NewEnquiry): Promise<string> 
       const status = session.get('outcome.status');
       if (session.exists() && (!status || status === 'pending')) {
         await updateDoc(sessionRef, {
-          outcome: { status: 'pending', providerId: e.providerId, enquiryId: ref.id, reportedAt: serverTimestamp() },
+          outcome: { status: 'pending', providerId: e.recipientUid, enquiryId: ref.id, reportedAt: serverTimestamp() },
           updatedAt: serverTimestamp(),
         });
       }
@@ -199,32 +205,44 @@ export async function saveEnquiryOutcome(e: Enquiry, outcome: EnquiryOutcome) {
   // "resolved with a professional". The diagnosis may have been deleted, so this is best effort.
   if (clean.resolved && e.diagnosticSessionId) {
     await updateDoc(doc(firestore, 'diagnosticSessions', e.diagnosticSessionId), {
-      outcome: { status: 'resolved_with_provider', providerId: e.target.id, enquiryId: e.id, reportedAt: serverTimestamp() },
+      outcome: { status: 'resolved_with_provider', providerId: e.recipientUid, enquiryId: e.id, reportedAt: serverTimestamp() },
       updatedAt: serverTimestamp(),
     }).catch((err) => console.warn('Could not update the diagnosis outcome', err));
   }
 }
 
-/** Public shop names, cached for the customer's list of sent enquiries. */
+/**
+ * Public business names, cached. A business's provider (repairs) or seller (sales)
+ * profile has the name; both use the owner's uid as their id.
+ */
 const names = new Map<string, Promise<string>>();
-export function useShopName(providerId: string): string {
+export function useShopName(ownerUid: string): string {
   const [name, setName] = useState('');
   useEffect(() => {
-    if (!db || !providerId) return;
+    if (!db || !ownerUid) return;
     const firestore = db;
-    if (!names.has(providerId)) {
+    if (!names.has(ownerUid)) {
+      const read = (col: string) =>
+        getDoc(doc(firestore, col, ownerUid))
+          .then((s) => (s.get('displayName') as string) || '')
+          .catch(() => '');
       names.set(
-        providerId,
-        getDoc(doc(firestore, 'providers', providerId))
-          .then((s) => (s.get('displayName') as string) || 'Repair shop')
-          .catch(() => 'Repair shop'),
+        ownerUid,
+        read('providers').then(async (n) => n || (await read('sellers')) || 'Business'),
       );
     }
     let live = true;
-    names.get(providerId)!.then((n) => live && setName(n));
+    names.get(ownerUid)!.then((n) => live && setName(n));
     return () => {
       live = false;
     };
-  }, [providerId]);
+  }, [ownerUid]);
   return name;
+}
+
+/** Where "View shop" goes for an enquiry. */
+export function targetLink(t: EnquiryTarget): { to: string; label: string } {
+  if (t.type === 'listing') return { to: `/marketplace/${t.id}`, label: 'View product' };
+  if (t.type === 'seller') return { to: `/marketplace/seller/${t.id}`, label: 'View shop' };
+  return { to: `/nearby/shop/${t.id}`, label: 'View shop' };
 }

@@ -1,6 +1,6 @@
 import { auth } from '../../lib/firebase';
 
-/** Client side of /api/listing-images (admins only). */
+/** Client side of /api/listing-images (admins, and sellers for their own products). */
 
 const MAX_EDGE = 1600;
 const MAX_BYTES = 4 * 1024 * 1024;
@@ -31,7 +31,7 @@ export async function preparePhoto(file: File): Promise<Blob> {
 
 const messages: Record<string, string> = {
   unauthenticated: 'Please sign in again.',
-  forbidden: 'Only TechMtaani admins can change product photos.',
+  forbidden: 'You can only change photos of your own products.',
   unsupported_type: 'Use a JPG, PNG or WebP photo.',
   too_large: 'This photo is too big. Try a smaller one.',
   too_many: 'This product already has 10 photos. Remove one first.',

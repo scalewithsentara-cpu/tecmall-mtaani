@@ -105,7 +105,7 @@ export function ServicesManager({ uid, shopName, city, categories }: { uid: stri
   );
 }
 
-function DeleteButton({ title, onConfirm }: { title: string; onConfirm: () => void }) {
+export function DeleteButton({ title, onConfirm }: { title: string; onConfirm: () => void }) {
   const [asking, setAsking] = useState(false);
   if (asking)
     return (

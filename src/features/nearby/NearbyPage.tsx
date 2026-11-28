@@ -6,10 +6,8 @@ import { Spinner } from '../../components/ui/Spinner';
 import { SERVICE_CATEGORIES, SERVICE_CATEGORY_NAMES, formatKes, type ServiceMode } from '../../../shared/catalog';
 import { telLink, whatsappLink } from '../../../shared/contact';
 import { distanceKm } from '../../../shared/geo';
-import { RequireAuth } from '../auth/RequireAuth';
 import { useAuth } from '../auth/AuthProvider';
 import { useDirectory, type Provider, type Service } from './data';
-import { MyShopPage } from './MyShopPage';
 import { ShopPage } from './ShopPage';
 
 type Here = { lat: number; lng: number };
@@ -28,8 +26,9 @@ export function NearbyPage() {
     <Routes>
       <Route index element={<Directory />} />
       <Route path="shop/:providerId" element={<ShopPage />} />
-      <Route path="my-shop" element={<RequireAuth><MyShopPage /></RequireAuth>} />
-      <Route path="join" element={<Navigate to="/nearby/my-shop" replace />} />
+      {/* Old links: a shop's home is now the Business Hub. */}
+      <Route path="my-shop" element={<Navigate to="/business" replace />} />
+      <Route path="join" element={<Navigate to="/business" replace />} />
     </Routes>
   );
 }
@@ -132,9 +131,9 @@ function Directory() {
         </>
       )}
 
-      <Link to="/nearby/my-shop" className="card flex items-center justify-between gap-4 bg-brand-yellow ring-0 transition hover:brightness-95">
+      <Link to="/business" className="card flex items-center justify-between gap-4 bg-brand-yellow ring-0 transition hover:brightness-95">
         <span>
-          <span className="block font-bold text-brand-navy">{hasRole('provider') ? 'Manage your shop' : 'Do you run a repair shop?'}</span>
+          <span className="block font-bold text-brand-navy">{hasRole('provider') ? 'Manage your shop' : 'Do you run a repair or gadget shop?'}</span>
           <span className="block text-sm text-brand-navy/75">
             {hasRole('provider') ? 'Enquiries, services, prices and opening hours.' : 'List it free and get enquiries from customers nearby.'}
           </span>
