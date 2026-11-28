@@ -71,6 +71,11 @@ export function ShopPage() {
             </span>
           ))}
         </div>
+        {shop.brands && shop.brands.length > 0 && (
+          <p className="text-sm">
+            <span className="font-semibold">Works on:</span> {shop.brands.join(', ')}
+          </p>
+        )}
         {isMine && (
           <p className="rounded-xl bg-brand-yellow/30 p-3 text-sm">
             This is how customers see your shop. <Link to="/nearby/my-shop" className="font-semibold text-brand-blue underline">Manage your shop</Link>

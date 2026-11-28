@@ -240,6 +240,7 @@ service cloud.firestore {
             && d.contact.keys().hasOnly(['phone', 'whatsapp', 'email', 'website'])
             && optStr(d.contact, 'phone', 20) && optStr(d.contact, 'whatsapp', 20)
             && optStr(d.contact, 'email', 200) && optStr(d.contact, 'website', 300)))
+        && (!('brands' in d) || (d.brands is list && d.brands.size() <= 30))
         && (!('hours' in d) || (d.hours is map
             && d.hours.keys().hasOnly(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'])));
     }

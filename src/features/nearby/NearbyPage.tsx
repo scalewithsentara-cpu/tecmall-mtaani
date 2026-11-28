@@ -57,7 +57,7 @@ function Directory() {
     return providers
       .filter((p) => selected.length === 0 || p.serviceCategoryIds.some((c) => selected.includes(c)))
       .filter((p) => {
-        const hay = `${p.displayName} ${p.headline ?? ''} ${p.location?.area ?? ''} ${p.location?.city ?? ''} ${p.serviceCategoryIds.map((c) => SERVICE_CATEGORY_NAMES[c as keyof typeof SERVICE_CATEGORY_NAMES] ?? c).join(' ')}`.toLowerCase();
+        const hay = `${p.displayName} ${p.headline ?? ''} ${(p.brands ?? []).join(' ')} ${p.location?.area ?? ''} ${p.location?.city ?? ''} ${p.serviceCategoryIds.map((c) => SERVICE_CATEGORY_NAMES[c as keyof typeof SERVICE_CATEGORY_NAMES] ?? c).join(' ')}`.toLowerCase();
         return words.every((w) => hay.includes(w));
       })
       .map((p) => {
@@ -92,7 +92,7 @@ function Directory() {
           <label className="relative block flex-1">
             <span className="sr-only">Search services or areas</span>
             <Search className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-ink-muted" aria-hidden="true" />
-            <input className="input pl-10" placeholder="Search e.g. screen, Westlands, Mombasa" value={text} onChange={(e) => setText(e.target.value)} />
+            <input className="input pl-10" placeholder="Search e.g. screen, Samsung, Westlands" value={text} onChange={(e) => setText(e.target.value)} />
           </label>
           <button type="button" className="btn-accent" onClick={locate} disabled={loc.status === 'asking'}>
             <LocateFixed className="h-4 w-4" aria-hidden="true" />

@@ -12,6 +12,7 @@ export type Provider = {
   serviceCategoryIds: string[];
   serviceModes: ServiceMode[];
   serviceRadiusKm?: number;
+  brands?: string[];
   location?: { geo?: GeoPoint; area?: string; city?: string };
   hours?: Record<string, string>;
   contact?: { phone?: string; whatsapp?: string };

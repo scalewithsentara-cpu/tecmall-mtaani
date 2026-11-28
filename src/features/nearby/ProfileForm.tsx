@@ -1,6 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { House, MonitorSmartphone, Store } from 'lucide-react';
-import { SERVICE_CATEGORIES, SERVICE_CATEGORY_NAMES, type ServiceMode } from '../../../shared/catalog';
+import { DEVICE_BRANDS, SERVICE_CATEGORIES, SERVICE_CATEGORY_NAMES, type ServiceMode } from '../../../shared/catalog';
 import { normalizePhone, formatPhone } from '../../../shared/contact';
 import { LocationPicker } from './LocationPicker';
 import { DAY_KEYS, DAY_NAMES, type DayKey, type ShopProfile } from './myShop';
@@ -98,6 +98,17 @@ export function ProfileForm({
           ))}
         </div>
         <FieldError text={errors.categories} />
+      </Section>
+
+      <Section title="Brands you work on (optional)">
+        <p className="text-sm text-ink-muted">Customers searching for a brand will find you. Leave empty if you work on all brands.</p>
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Brands">
+          {DEVICE_BRANDS.map((b) => (
+            <ToggleChip key={b} on={p.brands.includes(b)} onClick={() => set('brands', toggle(p.brands, b))}>
+              {b}
+            </ToggleChip>
+          ))}
+        </div>
       </Section>
 
       <Section title="How do you serve customers?">
