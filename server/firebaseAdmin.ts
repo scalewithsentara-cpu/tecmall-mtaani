@@ -5,8 +5,11 @@ import { getStorage } from 'firebase-admin/storage';
 
 /**
  * Firebase Admin SDK for server functions. Credentials come from env vars set in
- * the Vercel project (never committed):
- *   FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, FIREBASE_PRIVATE_KEY, FIREBASE_STORAGE_BUCKET
+ * the Vercel project (never committed). Either:
+ *   FIREBASE_SERVICE_ACCOUNT  the whole service account JSON file, pasted as-is (simplest)
+ * or the three separate fields:
+ *   FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, FIREBASE_PRIVATE_KEY
+ * plus FIREBASE_STORAGE_BUCKET when photo uploads are on.
  * With FIREBASE_AUTH_EMULATOR_HOST / FIRESTORE_EMULATOR_HOST set, it talks to the
  * local emulators and needs only the project id.
  */
@@ -15,13 +18,35 @@ export function usingEmulators(): boolean {
   return Boolean(process.env.FIRESTORE_EMULATOR_HOST && process.env.FIREBASE_AUTH_EMULATOR_HOST);
 }
 
+type ServiceAccount = { project_id?: string; client_email?: string; private_key?: string };
+
+function serviceAccount(): ServiceAccount {
+  const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
+  if (!raw) return {};
+  try {
+    return JSON.parse(raw) as ServiceAccount;
+  } catch {
+    console.error('FIREBASE_SERVICE_ACCOUNT is not valid JSON');
+    return {};
+  }
+}
+
 function projectId(): string | undefined {
-  return process.env.FIREBASE_PROJECT_ID || process.env.VITE_FIREBASE_PROJECT_ID;
+  return process.env.FIREBASE_PROJECT_ID || serviceAccount().project_id || process.env.VITE_FIREBASE_PROJECT_ID;
+}
+
+function clientEmail(): string | undefined {
+  return process.env.FIREBASE_CLIENT_EMAIL || serviceAccount().client_email;
+}
+
+function privateKey(): string | undefined {
+  // Vercel stores multi-line values with literal \n.
+  return (process.env.FIREBASE_PRIVATE_KEY || serviceAccount().private_key)?.replace(/\\n/g, '\n');
 }
 
 export function adminConfigured(): boolean {
   if (usingEmulators()) return Boolean(projectId());
-  return Boolean(projectId() && process.env.FIREBASE_CLIENT_EMAIL && process.env.FIREBASE_PRIVATE_KEY);
+  return Boolean(projectId() && clientEmail() && privateKey());
 }
 
 let app: App | undefined;
@@ -35,12 +60,7 @@ export function adminApp(): App {
     app = initializeApp({ projectId: projectId(), storageBucket });
   } else {
     app = initializeApp({
-      credential: cert({
-        projectId: projectId(),
-        clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
-        // Vercel stores multi-line values with literal \n.
-        privateKey: process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, '\n'),
-      }),
+      credential: cert({ projectId: projectId(), clientEmail: clientEmail(), privateKey: privateKey() }),
       storageBucket,
     });
   }

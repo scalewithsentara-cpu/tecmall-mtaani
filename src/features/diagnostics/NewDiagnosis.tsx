@@ -9,7 +9,7 @@ import {
   type DeviceCategoryId,
   type Locale,
 } from '../../../shared/diagnostics';
-import { auth } from '../../lib/firebase';
+import { auth, storage } from '../../lib/firebase';
 import { useAuth } from '../auth/AuthProvider';
 import { ensureUserProfile } from '../auth/userProfile';
 import { createSession, DiagnoseError, type Session } from './data';
@@ -148,34 +148,35 @@ export function NewDiagnosis({ locale, t }: { locale: Locale; t: Strings }) {
         />
       </label>
 
-      <div>
-        <p className="font-semibold">{t.photos}</p>
-        <p className="text-sm text-ink-muted">{t.photosHint}</p>
-        <div className="mt-2 flex flex-wrap gap-3">
-          {photos.map((p, i) => (
-            <div key={p.url} className="relative">
-              <img src={p.url} alt="" className="h-24 w-24 rounded-xl object-cover ring-1 ring-brand-navy/10" />
+      {storage && (
+        <div>
+          <p className="font-semibold">{t.photos}</p>
+          <p className="text-sm text-ink-muted">{t.photosHint}</p>
+          <div className="mt-2 flex flex-wrap gap-3">
+            {photos.map((p, i) => (
+              <div key={p.url} className="relative">
+                <img src={p.url} alt="" className="h-24 w-24 rounded-xl object-cover ring-1 ring-brand-navy/10" />
+                <button
+                  type="button"
+                  onClick={() => removePhoto(i)}
+                  aria-label={t.removePhoto}
+                  className="absolute -right-2 -top-2 grid h-7 w-7 place-items-center rounded-full bg-brand-navy text-white"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+            ))}
+            {photos.length < MAX_ATTACHMENTS && (
               <button
                 type="button"
-                onClick={() => removePhoto(i)}
-                aria-label={t.removePhoto}
-                className="absolute -right-2 -top-2 grid h-7 w-7 place-items-center rounded-full bg-brand-navy text-white"
+                onClick={() => fileInput.current?.click()}
+                className="grid h-24 w-24 place-items-center rounded-xl border-2 border-dashed border-brand-navy/20 text-ink-muted transition hover:border-brand-blue hover:text-brand-blue"
               >
-                <X className="h-4 w-4" aria-hidden="true" />
+                <span className="flex flex-col items-center gap-1 text-xs font-medium">
+                  <ImagePlus className="h-6 w-6" aria-hidden="true" />
+                  {t.addPhoto}
+                </span>
               </button>
-            </div>
-          ))}
-          {photos.length < MAX_ATTACHMENTS && (
-            <button
-              type="button"
-              onClick={() => fileInput.current?.click()}
-              className="grid h-24 w-24 place-items-center rounded-xl border-2 border-dashed border-brand-navy/20 text-ink-muted transition hover:border-brand-blue hover:text-brand-blue"
-            >
-              <span className="flex flex-col items-center gap-1 text-xs font-medium">
-                <ImagePlus className="h-6 w-6" aria-hidden="true" />
-                {t.addPhoto}
-              </span>
-            </button>
           )}
           <input
             ref={fileInput}
@@ -187,6 +188,7 @@ export function NewDiagnosis({ locale, t }: { locale: Locale; t: Strings }) {
           />
         </div>
       </div>
+      )}
 
       {isGuest && (
         <p className="flex gap-2 rounded-xl bg-brand-blue-50 p-3 text-sm text-brand-navy">
