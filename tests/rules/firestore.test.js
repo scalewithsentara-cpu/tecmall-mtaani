@@ -253,6 +253,32 @@ describe('diagnosticSessions', () => {
       outcome: { status: 'made_up', reportedAt: now() }, updatedAt: now(),
     }));
   });
+
+  test('a guest (anonymous account) submits exactly what the app sends, and lists only their own', async () => {
+    const anon = { firebase: { sign_in_provider: 'anonymous' } };
+    await seed(env, { 'users/guest': user(['user']) });
+    const g = db('guest', anon);
+    await assertSucceeds(setDoc(doc(g, 'diagnosticSessions/g1'), session('guest', {
+      device: { categoryId: 'phone', brand: 'Tecno', model: null, description: null },
+      attachmentPaths: ['diagnostics/guest/g1/1.jpg'], locale: 'sw-KE',
+    })));
+    await assertSucceeds(getDocs(query(collection(g, 'diagnosticSessions'), where('uid', '==', 'guest'))));
+    await assertFails(getDocs(query(collection(g, 'diagnosticSessions'), where('uid', '==', 'alice'))));
+  });
+
+  test('owner cannot reset status to re-run or fake an analysis', async () => {
+    await seed(env, { 'diagnosticSessions/d1': {
+      ...session('alice'), status: 'failed', createdAt: new Date(), updatedAt: new Date(),
+    } });
+    await assertFails(updateDoc(doc(db('alice'), 'diagnosticSessions/d1'), { status: 'submitted', updatedAt: now() }));
+  });
+
+  test('rate limit counters are server only', async () => {
+    await seed(env, { 'rateLimits/diagnose_alice_2026-11-28': { count: 3 } });
+    await assertFails(getDoc(doc(db('alice'), 'rateLimits/diagnose_alice_2026-11-28')));
+    await assertFails(setDoc(doc(db('alice'), 'rateLimits/diagnose_alice_2026-11-28'), { count: 0 }));
+    await assertFails(getDoc(doc(db('admin'), 'rateLimits/diagnose_alice_2026-11-28')));
+  });
 });
 
 // --------------------------------------------------------------- enquiries

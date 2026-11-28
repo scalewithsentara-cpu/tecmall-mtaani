@@ -23,7 +23,7 @@ Anything the brief does not decide is marked **Guess:**. Those are the places to
 | Client (React app) | Firebase JS SDK, checked by rules | Profiles, listings, enquiries, diagnostic submissions, outcomes, admin actions |
 | Server | Firebase Admin SDK, bypasses rules | Gemini analysis results, notifications, metric aggregation, account deletion |
 
-**Guess:** the server is a set of Vercel serverless functions (the brief hosts on Vercel and needs somewhere private to hold the Gemini key). Firebase Cloud Functions would work equally well; the data model does not change either way. The app scaffolding thread should settle this.
+**Decided with Smart Diagnostics:** Vercel functions (`api/`). **Original guess:** the server is a set of Vercel serverless functions (the brief hosts on Vercel and needs somewhere private to hold the Gemini key). Firebase Cloud Functions would work equally well; the data model does not change either way. The app scaffolding thread should settle this.
 
 ---
 
@@ -65,7 +65,7 @@ enquiries/{enquiryId}
   messages/{messageId}
 articles/{articleId}       categories/{categoryId}
 reports/{reportId}         auditLogs/{logId}
-config/{configId}          metrics/{...}
+config/{configId}          metrics/{...}          rateLimits/{id}
 ```
 
 ### 3.1 `users/{uid}` — account (private)
@@ -194,9 +194,14 @@ One document per problem a person brings to TechMall.
   suggestedServiceCategoryIds: ["phone-screen-repair"],
   confidence: "low" | "medium" | "high",
   disclaimer: "This is guidance, not a definitive technical assessment.",
+  inScope: true,                  // false when the request is not a gadget problem
+  safetyWarning: "…" | null,      // swollen battery, burning smell, liquid + power
+  followUpQuestions: ["…"],       // up to 3, asked when the model is unsure
   analysedAt: ts
 }
 ```
+
+`inScope`, `safetyWarning` and `followUpQuestions` were added with the first Smart Diagnostics build. They are server-written like the rest of `result`, so no rules change.
 
 The brief requires the product to "communicate uncertainty appropriately". The model enforces that structurally: causes carry a `likelihood` rather than a single verdict, there is an explicit `confidence`, and the disclaimer is stored with the result so the UI always shows the wording the server used. Because `result` is server-only, a client cannot fabricate or edit a diagnosis.
 
@@ -257,6 +262,10 @@ Public sees `published` only. **Guess:** only admins write articles for now. If 
 ### 3.14 `metrics/...`
 
 Server-written aggregates, admin-read only. **Guess:** `metrics/daily/days/{yyyy-mm-dd}` with the counts in section 5, plus `metrics/totals`. Computed by a scheduled job so the admin dashboard never scans raw collections.
+
+### 3.15 `rateLimits/{id}`
+
+Server only; clients can neither read nor write. Daily counters for Smart Diagnostics: `diagnose_{uid}_{yyyy-mm-dd}` per person and `diagnose_all_{yyyy-mm-dd}` for everyone, each with `count`, `day` and `expiresAt`. **Guess:** limits of 3 per guest, 10 per account and 1000 in total per day, overridable with env vars. Turn on a Firestore TTL policy on `expiresAt` so old counters clean themselves up.
 
 ---
 
@@ -408,7 +417,7 @@ npm install
 npm test          # starts the Firestore and Storage emulators and runs every test
 ```
 
-Requires Node 20+ and Java 11+ (for the emulators). The suite has 41 tests covering each row of the matrix above, including the attacks that matter most: self-granting admin, self-verifying, un-removing a moderated listing, injecting a fake AI result, routing an enquiry to the wrong inbox, reading someone else's diagnostic photos, and admin changes without an audit log.
+Requires Node 20+ and Java 11+ (for the emulators). The suite has 44 tests covering each row of the matrix above, including the attacks that matter most: self-granting admin, self-verifying, un-removing a moderated listing, injecting a fake AI result, routing an enquiry to the wrong inbox, reading someone else's diagnostic photos, and admin changes without an audit log.
 
 The tests live in their own folder with their own `package.json`, so they do not depend on the app's toolchain. When the app's `firebase.json` exists it should point at the three rules and index files at the repository root:
 
