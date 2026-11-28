@@ -9,6 +9,7 @@ import { ensureUserProfile } from '../auth/userProfile';
 import { auth } from '../../lib/firebase';
 import { createEnquiry, type ContactPreference } from '../enquiries/data';
 import { DAY_KEYS, DAY_NAMES } from './myShop';
+import { AlertsCard } from '../../components/ui/AlertsCard';
 import { useDiagnosisContext, useShop, type DiagnosisContext, type ShopDetail } from './shopData';
 
 /** Public shop page: details, prices, and the three ways to get in touch (call, WhatsApp, enquiry). */
@@ -209,6 +210,9 @@ function EnquiryForm({ shop, diagnosis }: { shop: ShopDetail; diagnosis: Diagnos
         <Link to={`/enquiries/${sentId}`} className="mt-2 inline-flex font-semibold text-brand-blue underline">
           Open your enquiry
         </Link>
+        <div className="mt-3">
+          <AlertsCard who="customer" />
+        </div>
       </div>
     );
 

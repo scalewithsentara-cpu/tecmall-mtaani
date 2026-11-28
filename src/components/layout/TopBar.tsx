@@ -3,9 +3,12 @@ import { Inbox, LifeBuoy, UserRound } from 'lucide-react';
 import { Logo } from '../ui/Logo';
 import { businessNav, primaryNav } from '../../app/navigation';
 import { useAuth } from '../../features/auth/AuthProvider';
+import { useEnquiries } from '../../features/enquiries/data';
 
 export function TopBar() {
-  const { user } = useAuth();
+  const { user, hasRole } = useAuth();
+  const received = useEnquiries(hasRole('provider') ? user?.uid : undefined, 'received');
+  const fresh = received?.filter((e) => e.status === 'open').length ?? 0;
   const BusinessIcon = businessNav.icon;
 
   return (
@@ -34,8 +37,13 @@ export function TopBar() {
             <LifeBuoy className="h-5 w-5" />
           </Link>
           {user && (
-            <Link to="/enquiries" className="inline-flex rounded-lg p-2 text-white/80 hover:text-white" aria-label="Enquiries">
+            <Link to="/enquiries" className="relative inline-flex rounded-lg p-2 text-white/80 hover:text-white" aria-label={fresh ? `Enquiries, ${fresh} new` : 'Enquiries'}>
               <Inbox className="h-5 w-5" />
+              {fresh > 0 && (
+                <span className="absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-brand-yellow px-1 text-[11px] font-bold text-brand-navy">
+                  {fresh > 9 ? '9+' : fresh}
+                </span>
+              )}
             </Link>
           )}
           <Link

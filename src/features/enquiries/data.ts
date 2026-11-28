@@ -14,6 +14,7 @@ import {
 } from 'firebase/firestore';
 import type { User } from 'firebase/auth';
 import { db } from '../../lib/firebase';
+import { notifyEnquiry } from '../../lib/push';
 
 /**
  * Enquiries between customers and repair shops (docs/data-model.md 3.8). The first
@@ -81,6 +82,7 @@ export async function createEnquiry(user: User, e: NewEnquiry): Promise<string> 
     lastMessageAt: serverTimestamp(),
   });
   await batch.commit();
+  notifyEnquiry(ref.id);
 
   if (e.diagnosticSessionId) {
     // Successful Assistance Outcomes (data-model.md section 5): link the diagnosis to the
@@ -175,6 +177,7 @@ export async function sendMessage(enquiry: Enquiry, uid: string, body: string) {
     updatedAt: serverTimestamp(),
   });
   await batch.commit();
+  notifyEnquiry(enquiry.id);
 }
 
 export async function setEnquiryStatus(id: string, status: EnquiryStatus) {

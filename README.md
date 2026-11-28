@@ -127,5 +127,7 @@ npm run dev
 - `/nearby/my-shop`: a signed-in (non-guest) account adds the `provider` role, creates `providers/{uid}` (map pin via Leaflet + OpenStreetMap, area, services, visit radius, phone, WhatsApp, hours), then manages services (show/hide = `active`/`paused`) and its enquiry inbox.
 - `/nearby/shop/:id`: public shop page with Call, WhatsApp and an enquiry form. Guests can enquire (anonymous sign-in). `?from=<diagnosis id>` attaches the Smart Diagnostics session and records `outcome.providerId/enquiryId` on it.
 - `/enquiries`: both sides' conversations. When the customer says the shop fixed it, a linked diagnosis becomes `resolved_with_provider` (SAO).
-- No email/SMS alerts yet: shops must check the app.
+- Alerts: free Web Push (`api/push.ts`, `public/sw.js`). The server makes its own VAPID keys on first use and keeps them, device subscriptions and the last alert per enquiry in server-only collections (`pushKeys`, `pushSubscriptions`, `pushLog`). On iPhone, push only works once the site is added to the Home Screen. No email or SMS yet.
+- Shops can add brands they work on (`providers.brands`), a logo and up to 6 photos (`api/provider-images.ts`, Vercel Blob), and saved quick replies (`providers/{uid}/private/settings`, owner only).
+- Guests keep their enquiries and diagnoses: signing up links the guest account (same uid); signing in to an existing account calls `api/merge-guest.ts`, which moves them over.
 

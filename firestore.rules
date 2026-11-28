@@ -665,5 +665,19 @@ service cloud.firestore {
     match /rateLimits/{limitId} {
       allow read, write: if false;
     }
+
+    // ----------------------------------------------- enquiry alerts (Web Push)
+    // VAPID keys, each person's device subscriptions and the last alert per enquiry.
+    // Server only (api/push.ts).
+
+    match /pushKeys/{id} {
+      allow read, write: if false;
+    }
+    match /pushSubscriptions/{id} {
+      allow read, write: if false;
+    }
+    match /pushLog/{id} {
+      allow read, write: if false;
+    }
   }
 }
