@@ -229,6 +229,21 @@ service cloud.firestore {
 
     // -------------------------------------------------------- 3.2 providers
 
+    // Public contact and service details a shop sets on its own profile.
+    function validProviderDetails(d) {
+      return optStr(d, 'headline', 120)
+        && optStr(d, 'photoURL', 500)
+        && (!('serviceModes' in d) || (d.serviceModes is list && d.serviceModes.hasOnly(['walk_in', 'home_visit', 'remote'])))
+        && (!('serviceRadiusKm' in d) || d.serviceRadiusKm == null
+            || (d.serviceRadiusKm is number && d.serviceRadiusKm >= 0 && d.serviceRadiusKm <= 200))
+        && (!('contact' in d) || (d.contact is map
+            && d.contact.keys().hasOnly(['phone', 'whatsapp', 'email', 'website'])
+            && optStr(d.contact, 'phone', 20) && optStr(d.contact, 'whatsapp', 20)
+            && optStr(d.contact, 'email', 200) && optStr(d.contact, 'website', 300)))
+        && (!('hours' in d) || (d.hours is map
+            && d.hours.keys().hasOnly(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'])));
+    }
+
     match /providers/{providerId} {
       allow read: if isPublicProfile()
         || (signedIn() && (uid() == providerId || isAdmin()));
@@ -240,6 +255,7 @@ service cloud.firestore {
         && optStr(incoming(), 'bio', 2000)
         && optList(incoming(), 'serviceCategoryIds', 20)
         && optList(incoming(), 'searchTokens', 60)
+        && validProviderDetails(incoming())
         && incoming().published is bool
         && validLocation(incoming())
         && newVerification() && newModeration()
@@ -249,6 +265,7 @@ service cloud.firestore {
       allow update: if hasRole('provider') && uid() == providerId
         && ownerContentUpdateOk()
         && isNonEmptyStr(incoming().displayName, 80)
+        && validProviderDetails(incoming())
         && optStr(incoming(), 'bio', 2000)
         && optList(incoming(), 'serviceCategoryIds', 20)
         && optList(incoming(), 'searchTokens', 60)
@@ -353,7 +370,7 @@ service cloud.firestore {
         && createdNow();
 
       allow update: if active() && canManage(existing())
-        && !changed().hasAny(systemKeys() + ['ownerType', 'businessId'])
+        && !changed().hasAny(systemKeys().concat(['ownerType', 'businessId']))
         && isNonEmptyStr(incoming().title, 120)
         && optStr(incoming(), 'description', 4000)
         && optList(incoming(), 'searchTokens', 60)
@@ -386,7 +403,7 @@ service cloud.firestore {
         && createdNow();
 
       allow update: if active() && canManage(existing())
-        && !changed().hasAny(systemKeys() + ['ownerType', 'businessId'])
+        && !changed().hasAny(systemKeys().concat(['ownerType', 'businessId']))
         && isNonEmptyStr(incoming().title, 140)
         && optStr(incoming(), 'description', 8000)
         && optList(incoming(), 'imagePaths', 10)
@@ -512,10 +529,11 @@ service cloud.firestore {
         && incoming().lastMessageAt == request.time
         && createdNow();
 
-      // Sender: close it and report the outcome (SAO, section 5).
+      // Sender: reply (lastMessageAt), close it and report the outcome (SAO, section 5).
       allow update: if active() && existing().fromUid == uid()
-        && changesOnly(['status', 'outcome', 'updatedAt'])
-        && incoming().status in ['open', 'closed']
+        && changesOnly(['status', 'outcome', 'updatedAt', 'lastMessageAt'])
+        && incoming().status in ['open', 'responded', 'closed']
+        && (!changed().hasAny(['lastMessageAt']) || incoming().lastMessageAt == request.time)
         && (!changed().hasAny(['outcome']) || validEnquiryOutcome(incoming().outcome))
         && updatedNow();
 
@@ -523,6 +541,7 @@ service cloud.firestore {
       allow update: if active() && existing().fromUid != uid() && isParticipant(existing())
         && changesOnly(['status', 'updatedAt', 'lastMessageAt'])
         && incoming().status in ['open', 'responded', 'closed']
+        && (!changed().hasAny(['lastMessageAt']) || incoming().lastMessageAt == request.time)
         && updatedNow();
 
       allow delete: if false;

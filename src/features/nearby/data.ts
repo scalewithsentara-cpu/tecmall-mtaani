@@ -14,6 +14,7 @@ export type Provider = {
   serviceRadiusKm?: number;
   location?: { geo?: GeoPoint; area?: string; city?: string };
   hours?: Record<string, string>;
+  contact?: { phone?: string; whatsapp?: string };
   verification?: { status?: string };
   seed?: boolean;
 };

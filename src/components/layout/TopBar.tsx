@@ -1,5 +1,5 @@
 import { Link, NavLink } from 'react-router-dom';
-import { LifeBuoy, UserRound } from 'lucide-react';
+import { Inbox, LifeBuoy, UserRound } from 'lucide-react';
 import { Logo } from '../ui/Logo';
 import { businessNav, primaryNav } from '../../app/navigation';
 import { useAuth } from '../../features/auth/AuthProvider';
@@ -33,6 +33,11 @@ export function TopBar() {
           <Link to="/support" className="hidden rounded-lg p-2 text-white/80 hover:text-white sm:inline-flex" aria-label="Support Center">
             <LifeBuoy className="h-5 w-5" />
           </Link>
+          {user && (
+            <Link to="/enquiries" className="inline-flex rounded-lg p-2 text-white/80 hover:text-white" aria-label="Enquiries">
+              <Inbox className="h-5 w-5" />
+            </Link>
+          )}
           <Link
             to={businessNav.to}
             className="inline-flex items-center gap-1.5 rounded-lg bg-brand-yellow px-3 py-2 text-sm font-semibold text-brand-navy transition hover:bg-brand-yellow-600"

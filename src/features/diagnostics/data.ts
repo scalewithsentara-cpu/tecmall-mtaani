@@ -36,7 +36,7 @@ export type Session = {
   status: SessionStatus;
   result?: DiagnosisResult & { analysedAt?: Timestamp };
   feedback?: { helpful: boolean; rating?: number | null; comment?: string | null };
-  outcome?: { status: OutcomeStatus; note?: string | null };
+  outcome?: { status: OutcomeStatus; note?: string | null; providerId?: string | null; enquiryId?: string | null };
   followUpAt?: Timestamp;
   createdAt?: Timestamp;
 };
@@ -143,9 +143,13 @@ export async function saveFeedback(id: string, helpful: boolean) {
 }
 
 /** Successful Assistance Outcome, reported by the person (data-model.md section 5). */
-export async function saveOutcome(id: string, status: Exclude<OutcomeStatus, 'pending'>) {
-  await updateDoc(doc(requireDb(), 'diagnosticSessions', id), {
-    outcome: { status, reportedAt: serverTimestamp() },
+export async function saveOutcome(session: Session, status: Exclude<OutcomeStatus, 'pending'>) {
+  // Keep the shop and enquiry this diagnosis led to (set when an enquiry is sent).
+  const links: { providerId?: string; enquiryId?: string } = {};
+  if (session.outcome?.providerId) links.providerId = session.outcome.providerId;
+  if (session.outcome?.enquiryId) links.enquiryId = session.outcome.enquiryId;
+  await updateDoc(doc(requireDb(), 'diagnosticSessions', session.id), {
+    outcome: { status, ...links, reportedAt: serverTimestamp() },
     updatedAt: serverTimestamp(),
   });
 }
