@@ -18,7 +18,7 @@ The app runs without Firebase config (a yellow banner says so), but sign-in stay
 
 1. Create a project in the [Firebase console](https://console.firebase.google.com/).
 2. Add a **Web app** and copy its config values into `.env.local`.
-3. In **Authentication > Sign-in method**, enable **Email/Password** and **Google**.
+3. In **Authentication > Sign-in method**, enable **Email/Password**, **Google** and **Anonymous** (guests trying Smart Diagnostics).
 4. Add your dev and Vercel domains under **Authentication > Settings > Authorized domains**.
 
 Never commit `.env.local`. On Vercel, set the same `VITE_FIREBASE_*` variables in the project's environment settings.
@@ -30,7 +30,9 @@ Never commit `.env.local`. On Vercel, set the same `VITE_FIREBASE_*` variables i
 | `npm run dev` | Start the dev server |
 | `npm run build` | Type-check and build to `dist/` |
 | `npm run preview` | Serve the production build locally |
-| `npm run typecheck` | Type-check only |
+| `npm run typecheck` | Type-check the app and the server functions |
+| `npm test` | Unit tests (no network) |
+| `npm run test:emulators` | Server tests against the Firebase emulators (needs Java and `npm install` in `tests/rules`) |
 
 ## Structure
 
@@ -75,6 +77,31 @@ Roles follow `docs/data-model.md` section 2. Each person has a `users/{uid}` doc
 
 This only shapes the UI. Enforcement lives in `firestore.rules` and `storage.rules`.
 
+## Smart Diagnostics
+
+The first pillar (brief 2.1). A person picks a device, describes the problem and can add up to 3 photos or screenshots. Gemini suggests possible causes, each with a likelihood, safe steps in order, a confidence level, questions that would narrow it down, and whether to see a professional. Guests can try it: the app signs them in anonymously.
+
+```
+browser                          Vercel function api/diagnose.ts            Gemini
+  upload photos → Storage
+  create diagnosticSessions/{id}  (status: submitted, checked by rules)
+  POST /api/diagnose {id} ──────▶ verify ID token, check owner + daily quota,
+                                  status → analysing, load photos ─────────▶
+                                  check and clean the answer      ◀─────────
+                                  write result, status → completed,
+  onSnapshot shows the result ◀── followUpAt = +24h
+  "Was it helpful?" / "Did it solve it?" → feedback / outcome (SAO)
+```
+
+- The server is the only writer of `status` and `result`; the rules stop clients from faking a diagnosis.
+- Honesty is enforced in code as well as the prompt: no causes means low confidence, "high" needs a high-likelihood cause, a safety warning forces a professional recommendation, and the disclaimer is always ours, not the model's.
+- English and Kiswahili: the page has a language switch, and the session `locale` tells Gemini which to answer in.
+- Daily limits per person (guests 3, accounts 10) and across everyone (1000) keep the Gemini bill bounded. Counters live in `rateLimits`, which clients cannot touch.
+
+**Setup:** add the server-only variables from `.env.example` (`GEMINI_API_KEY`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`, ...) to `.env.local` for local work and to the Vercel project for deploys. Enable **Anonymous** sign-in in Firebase Authentication for guest access. `npm run dev` serves `/api/diagnose` locally, so the Vercel CLI is not needed.
+
+**Try it without a key:** run the emulators, set `DIAGNOSE_FAKE_AI=true` and `FIREBASE_PROJECT_ID=demo-techmall` in `.env.local`, and the server answers with a canned diagnosis. This only works with the emulators.
+
 ## Local emulators
 
 `firebase.json` points at the rules files in the repo root. To run fully offline:
@@ -87,4 +114,4 @@ npm run dev
 
 ## Deploy
 
-`vercel.json` rewrites all paths to `index.html` so client-side routes work on Vercel.
+`vercel.json` rewrites all paths except `/api/*` to `index.html` so client-side routes work on Vercel. Files in `api/` deploy as Vercel Functions.
