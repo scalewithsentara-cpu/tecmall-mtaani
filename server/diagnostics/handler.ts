@@ -1,7 +1,7 @@
 import type { DiagnoseErrorCode } from '../../shared/diagnostics.js';
 import { adminAuth, adminBucket, adminConfigured, adminDb, usingEmulators } from '../firebaseAdmin.js';
 import { fakeModel } from './fakeModel.js';
-import { DEFAULT_GEMINI_MODEL, geminiModel, type DiagnoseModel } from './gemini.js';
+import { DEFAULT_FALLBACK_MODELS, DEFAULT_GEMINI_MODEL, geminiModel, type DiagnoseModel } from './gemini.js';
 import { DEFAULT_LIMITS, runDiagnosis, type Deps, type Limits } from './service.js';
 
 /**
@@ -35,7 +35,8 @@ function modelFromEnv(): DiagnoseModel | null {
   if (usingEmulators() && process.env.DIAGNOSE_FAKE_AI === 'true') return fakeModel;
   const key = process.env.GEMINI_API_KEY;
   if (!key) return null;
-  return geminiModel(key, process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL);
+  const fallbacks = process.env.GEMINI_FALLBACK_MODELS?.split(',').map((m) => m.trim()).filter(Boolean);
+  return geminiModel(key, process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL, fallbacks ?? DEFAULT_FALLBACK_MODELS);
 }
 
 export type Verify = (token: string) => Promise<{ uid: string; anonymous: boolean }>;
