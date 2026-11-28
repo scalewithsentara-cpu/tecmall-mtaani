@@ -1,0 +1,370 @@
+import { test, before, after, beforeEach, describe } from 'node:test';
+import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
+import {
+  doc, getDoc, setDoc, updateDoc, deleteDoc, collection, query, where, getDocs, writeBatch,
+} from 'firebase/firestore';
+import { createEnv, seed, now, user, location, baseUsers } from './setup.js';
+
+let env;
+const db = (uid, token) => (uid ? env.authenticatedContext(uid, token) : env.unauthenticatedContext()).firestore();
+
+before(async () => { env = await createEnv(); });
+after(async () => { await env.cleanup(); });
+beforeEach(async () => {
+  await env.clearFirestore();
+  await seed(env, baseUsers);
+});
+
+const providerProfile = (uid, extra = {}) => ({
+  ownerUid: uid, displayName: 'Pat Repairs', headline: 'Phone screens', bio: 'Fast fixes',
+  serviceCategoryIds: ['phone-repair'], published: true, location: location(),
+  verification: { status: 'unverified' }, moderation: { status: 'ok' },
+  createdAt: now(), updatedAt: now(), ...extra,
+});
+
+const seededProvider = (uid, extra = {}) => ({
+  ...providerProfile(uid), createdAt: new Date(), updatedAt: new Date(), ...extra,
+});
+
+// ------------------------------------------------------------------ users
+describe('users', () => {
+  test('new user can create own doc with self-service roles', async () => {
+    await assertSucceeds(setDoc(doc(db('newbie'), 'users/newbie'), {
+      displayName: 'New', roles: ['user', 'provider'], status: 'active', createdAt: now(), updatedAt: now(),
+    }));
+  });
+
+  test('cannot self-assign admin at sign-up', async () => {
+    await assertFails(setDoc(doc(db('newbie'), 'users/newbie'), {
+      roles: ['user', 'admin'], status: 'active', createdAt: now(), updatedAt: now(),
+    }));
+  });
+
+  test('anonymous user can only be a general user', async () => {
+    const anon = db('anon1', { firebase: { sign_in_provider: 'anonymous' } });
+    await assertSucceeds(setDoc(doc(anon, 'users/anon1'), {
+      roles: ['user'], status: 'active', createdAt: now(), updatedAt: now(),
+    }));
+    await assertFails(updateDoc(doc(anon, 'users/anon1'), { roles: ['user', 'seller'], updatedAt: now() }));
+  });
+
+  test('user cannot create doc for someone else', async () => {
+    await assertFails(setDoc(doc(db('alice'), 'users/mo2'), {
+      roles: ['user'], status: 'active', createdAt: now(), updatedAt: now(),
+    }));
+  });
+
+  test('user can add a non-admin role but not admin, and cannot change status', async () => {
+    await assertSucceeds(updateDoc(doc(db('alice'), 'users/alice'), { roles: ['user', 'seller'], updatedAt: now() }));
+    await assertFails(updateDoc(doc(db('alice'), 'users/alice'), { roles: ['user', 'admin'], updatedAt: now() }));
+    await assertFails(updateDoc(doc(db('alice'), 'users/alice'), { status: 'suspended', updatedAt: now() }));
+    await assertFails(updateDoc(doc(db('sus'), 'users/sus'), { displayName: 'x', updatedAt: now() }));
+    await assertFails(updateDoc(doc(db('sus'), 'users/sus'), { status: 'active', updatedAt: now() }));
+  });
+
+  test('user docs are private to owner and admins', async () => {
+    await assertSucceeds(getDoc(doc(db('alice'), 'users/alice')));
+    await assertFails(getDoc(doc(db('mo'), 'users/alice')));
+    await assertFails(getDoc(doc(db(null), 'users/alice')));
+    await assertSucceeds(getDoc(doc(db('admin'), 'users/alice')));
+  });
+
+  test('admin role change requires an audit log in the same batch', async () => {
+    const a = db('admin');
+    await assertFails(updateDoc(doc(a, 'users/alice'), { roles: ['user', 'admin'], updatedAt: now() }));
+
+    const b = writeBatch(a);
+    b.set(doc(a, 'auditLogs/log1'), {
+      actorUid: 'admin', action: 'user.roles.update', targetPath: 'users/alice',
+      changes: { roles: ['user', 'admin'] }, createdAt: now(),
+    });
+    b.update(doc(a, 'users/alice'), { roles: ['user', 'admin'], lastAuditLogId: 'log1', updatedAt: now() });
+    await assertSucceeds(b.commit());
+  });
+
+  test('audit log must name the right target', async () => {
+    const a = db('admin');
+    const b = writeBatch(a);
+    b.set(doc(a, 'auditLogs/log2'), {
+      actorUid: 'admin', action: 'user.suspend', targetPath: 'users/mo', createdAt: now(),
+    });
+    b.update(doc(a, 'users/alice'), { status: 'suspended', lastAuditLogId: 'log2', updatedAt: now() });
+    await assertFails(b.commit());
+  });
+
+  test('audit logs are append-only and admin-only', async () => {
+    await seed(env, { 'auditLogs/old': { actorUid: 'admin', action: 'x', targetPath: 'users/a', createdAt: new Date() } });
+    await assertFails(updateDoc(doc(db('admin'), 'auditLogs/old'), { action: 'y' }));
+    await assertFails(deleteDoc(doc(db('admin'), 'auditLogs/old')));
+    await assertFails(getDoc(doc(db('alice'), 'auditLogs/old')));
+    await assertFails(setDoc(doc(db('alice'), 'auditLogs/new'), {
+      actorUid: 'alice', action: 'x', targetPath: 'users/alice', createdAt: now(),
+    }));
+  });
+});
+
+// -------------------------------------------------------------- providers
+describe('providers', () => {
+  test('provider creates own profile; general user cannot', async () => {
+    await assertSucceeds(setDoc(doc(db('pat'), 'providers/pat'), providerProfile('pat')));
+    await assertFails(setDoc(doc(db('alice'), 'providers/alice'), providerProfile('alice')));
+  });
+
+  test('cannot create profile already verified', async () => {
+    await assertFails(setDoc(doc(db('pat'), 'providers/pat'),
+      providerProfile('pat', { verification: { status: 'verified' } })));
+  });
+
+  test('suspended account cannot create a profile', async () => {
+    await assertFails(setDoc(doc(db('sus'), 'providers/sus'), providerProfile('sus')));
+  });
+
+  test('public sees published profiles via a constrained query only', async () => {
+    await seed(env, {
+      'providers/pat': seededProvider('pat'),
+      'providers/hidden': seededProvider('hidden', { published: false }),
+    });
+    const anon = db(null);
+    await assertSucceeds(getDoc(doc(anon, 'providers/pat')));
+    await assertFails(getDoc(doc(anon, 'providers/hidden')));
+    await assertSucceeds(getDocs(query(collection(anon, 'providers'),
+      where('published', '==', true), where('moderation.status', '==', 'ok'))));
+    await assertFails(getDocs(collection(anon, 'providers')));
+  });
+
+  test('owner can request verification but not grant it', async () => {
+    await seed(env, { 'providers/pat': seededProvider('pat') });
+    const p = db('pat');
+    await assertFails(updateDoc(doc(p, 'providers/pat'), { verification: { status: 'verified' }, updatedAt: now() }));
+    await assertFails(updateDoc(doc(p, 'providers/pat'), { moderation: { status: 'ok', x: 1 }, updatedAt: now() }));
+    await assertSucceeds(updateDoc(doc(p, 'providers/pat'), {
+      verification: { status: 'pending', requestedAt: now() }, updatedAt: now(),
+    }));
+  });
+
+  test('owner can edit content', async () => {
+    await seed(env, { 'providers/pat': seededProvider('pat') });
+    await assertSucceeds(updateDoc(doc(db('pat'), 'providers/pat'), { bio: 'New bio', updatedAt: now() }));
+    await assertFails(updateDoc(doc(db('mo'), 'providers/pat'), { bio: 'Hacked', updatedAt: now() }));
+  });
+
+  test('admin verifies with audit; without audit fails', async () => {
+    await seed(env, { 'providers/pat': seededProvider('pat', { verification: { status: 'pending' } }) });
+    const a = db('admin');
+    const verification = { status: 'verified', reviewedBy: 'admin', reviewedAt: new Date() };
+    await assertFails(updateDoc(doc(a, 'providers/pat'), { verification, updatedAt: now() }));
+    const b = writeBatch(a);
+    b.set(doc(a, 'auditLogs/v1'), { actorUid: 'admin', action: 'provider.verify', targetPath: 'providers/pat', createdAt: now() });
+    b.update(doc(a, 'providers/pat'), { verification, lastAuditLogId: 'v1', updatedAt: now() });
+    await assertSucceeds(b.commit());
+  });
+
+  test('audit log id cannot be reused', async () => {
+    await seed(env, {
+      'providers/pat': seededProvider('pat'),
+      'auditLogs/used': { actorUid: 'admin', action: 'x', targetPath: 'providers/pat', createdAt: new Date() },
+    });
+    await assertFails(updateDoc(doc(db('admin'), 'providers/pat'), {
+      moderation: { status: 'suspended' }, lastAuditLogId: 'used', updatedAt: now(),
+    }));
+  });
+});
+
+// ------------------------------------------------- businesses and listings
+describe('businesses and listings', () => {
+  const biz = {
+    ownerUid: 'bea', memberUids: ['bea'], name: 'Bea Electronics', published: true,
+    verification: { status: 'unverified' }, moderation: { status: 'ok' },
+  };
+  const listing = (owner, extra = {}) => ({
+    ownerUid: owner, ownerType: 'seller', title: 'Pixel 9', categoryId: 'phones',
+    availability: 'in_stock', status: 'active', moderation: { status: 'ok' },
+    createdAt: now(), updatedAt: now(), ...extra,
+  });
+
+  test('business account creates a business with itself as only member', async () => {
+    await assertSucceeds(setDoc(doc(db('bea'), 'businesses/b1'), { ...biz, createdAt: now(), updatedAt: now() }));
+    await assertFails(setDoc(doc(db('bea'), 'businesses/b2'),
+      { ...biz, memberUids: ['bea', 'mo'], createdAt: now(), updatedAt: now() }));
+    await assertFails(setDoc(doc(db('alice'), 'businesses/b3'),
+      { ...biz, ownerUid: 'alice', memberUids: ['alice'], createdAt: now(), updatedAt: now() }));
+  });
+
+  test('only the owner changes membership', async () => {
+    await seed(env, { 'businesses/b1': { ...biz, memberUids: ['bea', 'mo'], createdAt: new Date(), updatedAt: new Date() } });
+    await assertFails(updateDoc(doc(db('mo'), 'businesses/b1'), { memberUids: ['bea', 'mo', 'alice'], updatedAt: now() }));
+    await assertSucceeds(updateDoc(doc(db('mo'), 'businesses/b1'), { description: 'Updated', updatedAt: now() }));
+    await assertSucceeds(updateDoc(doc(db('bea'), 'businesses/b1'), { memberUids: ['bea', 'mo', 'alice'], updatedAt: now() }));
+  });
+
+  test('seller creates a listing; general user cannot', async () => {
+    await assertSucceeds(setDoc(doc(db('sam'), 'listings/l1'), listing('sam')));
+    await assertFails(setDoc(doc(db('alice'), 'listings/l2'), listing('alice')));
+  });
+
+  test('business member creates a business listing; outsider cannot', async () => {
+    await seed(env, { 'businesses/b1': { ...biz, createdAt: new Date(), updatedAt: new Date() } });
+    await assertSucceeds(setDoc(doc(db('bea'), 'listings/l3'), listing('bea', { ownerType: 'business', businessId: 'b1' })));
+    await assertFails(setDoc(doc(db('sam'), 'listings/l4'), listing('sam', { ownerType: 'business', businessId: 'b1' })));
+  });
+
+  test('seller cannot un-remove a listing an admin removed', async () => {
+    await seed(env, { 'listings/l1': { ...listing('sam'), moderation: { status: 'removed' }, createdAt: new Date(), updatedAt: new Date() } });
+    await assertFails(updateDoc(doc(db('sam'), 'listings/l1'), { moderation: { status: 'ok' }, updatedAt: now() }));
+    await assertFails(getDoc(doc(db(null), 'listings/l1')));
+    await assertSucceeds(getDoc(doc(db('sam'), 'listings/l1')));
+  });
+});
+
+// -------------------------------------------------------------- diagnostics
+describe('diagnosticSessions', () => {
+  const session = (uid, extra = {}) => ({
+    uid, device: { categoryId: 'phone', brand: 'Samsung', model: 'A54' },
+    problem: 'Screen flickers after drop', attachmentPaths: [], status: 'submitted',
+    createdAt: now(), updatedAt: now(), ...extra,
+  });
+
+  test('user submits a session; cannot inject an AI result', async () => {
+    await assertSucceeds(setDoc(doc(db('alice'), 'diagnosticSessions/d1'), session('alice')));
+    await assertFails(setDoc(doc(db('alice'), 'diagnosticSessions/d2'),
+      session('alice', { status: 'completed', result: { causes: [] } })));
+    await assertFails(setDoc(doc(db('alice'), 'diagnosticSessions/d3'), session('mo')));
+  });
+
+  test('sessions are private', async () => {
+    await seed(env, { 'diagnosticSessions/d1': { ...session('alice'), createdAt: new Date(), updatedAt: new Date() } });
+    await assertSucceeds(getDoc(doc(db('alice'), 'diagnosticSessions/d1')));
+    await assertFails(getDoc(doc(db('mo'), 'diagnosticSessions/d1')));
+    await assertSucceeds(getDoc(doc(db('admin'), 'diagnosticSessions/d1')));
+  });
+
+  test('owner reports outcome and feedback but cannot edit the result', async () => {
+    await seed(env, { 'diagnosticSessions/d1': {
+      ...session('alice'), status: 'completed', result: { causes: [] }, createdAt: new Date(), updatedAt: new Date(),
+    } });
+    const a = db('alice');
+    await assertSucceeds(updateDoc(doc(a, 'diagnosticSessions/d1'), {
+      outcome: { status: 'resolved_self', reportedAt: now() },
+      feedback: { helpful: true, rating: 5, submittedAt: now() },
+      updatedAt: now(),
+    }));
+    await assertFails(updateDoc(doc(a, 'diagnosticSessions/d1'), { result: { causes: ['fake'] }, updatedAt: now() }));
+    await assertFails(updateDoc(doc(a, 'diagnosticSessions/d1'), {
+      outcome: { status: 'made_up', reportedAt: now() }, updatedAt: now(),
+    }));
+  });
+});
+
+// --------------------------------------------------------------- enquiries
+describe('enquiries', () => {
+  const enquiry = (extra = {}) => ({
+    fromUid: 'alice', fromName: 'Alice', recipientUid: 'pat', businessId: null,
+    target: { type: 'provider', id: 'pat' }, subject: 'Cracked screen', message: 'Can you fix it today?',
+    contactPreference: 'in_app', status: 'open', createdAt: now(), updatedAt: now(), lastMessageAt: now(),
+    ...extra,
+  });
+
+  beforeEach(async () => {
+    await seed(env, { 'providers/pat': seededProvider('pat') });
+  });
+
+  test('user sends enquiry to the real owner of the target', async () => {
+    await assertSucceeds(setDoc(doc(db('alice'), 'enquiries/e1'), enquiry()));
+    await assertFails(setDoc(doc(db('alice'), 'enquiries/e2'), enquiry({ recipientUid: 'mo' })));
+    await assertFails(setDoc(doc(db('alice'), 'enquiries/e3'), enquiry({ fromUid: 'mo' })));
+  });
+
+  test('enquiry can link only your own diagnostic session', async () => {
+    await seed(env, {
+      'diagnosticSessions/mine': { uid: 'alice', status: 'completed' },
+      'diagnosticSessions/theirs': { uid: 'mo', status: 'completed' },
+    });
+    await assertSucceeds(setDoc(doc(db('alice'), 'enquiries/e1'), enquiry({ diagnosticSessionId: 'mine' })));
+    await assertFails(setDoc(doc(db('alice'), 'enquiries/e2'), enquiry({ diagnosticSessionId: 'theirs' })));
+  });
+
+  test('business enquiries reach business members', async () => {
+    await seed(env, { 'businesses/b1': {
+      ownerUid: 'bea', memberUids: ['bea', 'mo'], name: 'B', published: true,
+      verification: { status: 'verified' }, moderation: { status: 'ok' },
+    } });
+    await assertSucceeds(setDoc(doc(db('alice'), 'enquiries/e1'),
+      enquiry({ recipientUid: 'bea', businessId: 'b1', target: { type: 'business', id: 'b1' } })));
+    await assertFails(setDoc(doc(db('alice'), 'enquiries/e2'),
+      enquiry({ recipientUid: 'bea', businessId: null, target: { type: 'business', id: 'b1' } })));
+    await assertSucceeds(getDoc(doc(db('mo'), 'enquiries/e1')));
+    await assertSucceeds(getDocs(query(collection(db('mo'), 'enquiries'), where('businessId', '==', 'b1'))));
+  });
+
+  test('only participants and admins read; sender reports outcome', async () => {
+    await setDoc(doc(db('alice'), 'enquiries/e1'), enquiry());
+    await assertSucceeds(getDoc(doc(db('pat'), 'enquiries/e1')));
+    await assertFails(getDoc(doc(db('mo'), 'enquiries/e1')));
+    await assertSucceeds(getDoc(doc(db('admin'), 'enquiries/e1')));
+    await assertSucceeds(updateDoc(doc(db('alice'), 'enquiries/e1'), {
+      outcome: { connected: true, resolved: true, rating: 4, reportedAt: now() }, updatedAt: now(),
+    }));
+    await assertFails(updateDoc(doc(db('pat'), 'enquiries/e1'), {
+      outcome: { connected: true, resolved: true, reportedAt: now() }, updatedAt: now(),
+    }));
+    await assertSucceeds(updateDoc(doc(db('pat'), 'enquiries/e1'), { status: 'responded', updatedAt: now() }));
+  });
+
+  test('messages: participants only, immutable', async () => {
+    await setDoc(doc(db('alice'), 'enquiries/e1'), enquiry());
+    const msg = (sender) => ({ senderUid: sender, body: 'Hello', createdAt: now() });
+    await assertSucceeds(setDoc(doc(db('pat'), 'enquiries/e1/messages/m1'), msg('pat')));
+    await assertFails(setDoc(doc(db('mo'), 'enquiries/e1/messages/m2'), msg('mo')));
+    await assertFails(setDoc(doc(db('pat'), 'enquiries/e1/messages/m3'), msg('alice')));
+    await assertFails(updateDoc(doc(db('pat'), 'enquiries/e1/messages/m1'), { body: 'edited' }));
+  });
+});
+
+// ------------------------------------------------- content and platform data
+describe('content and platform', () => {
+  test('articles: public reads published only; admin writes', async () => {
+    await seed(env, {
+      'articles/a1': { title: 'T', slug: 't', status: 'published', body: 'x' },
+      'articles/a2': { title: 'D', slug: 'd', status: 'draft', body: 'x' },
+    });
+    await assertSucceeds(getDoc(doc(db(null), 'articles/a1')));
+    await assertFails(getDoc(doc(db(null), 'articles/a2')));
+    await assertFails(setDoc(doc(db('pat'), 'articles/a3'), { title: 'T', slug: 't', status: 'draft', body: 'x' }));
+    await assertSucceeds(setDoc(doc(db('admin'), 'articles/a3'), { title: 'T', slug: 't', status: 'draft', body: 'x' }));
+  });
+
+  test('categories: public read, admin write', async () => {
+    const cat = { kind: 'service', name: 'Phone repair', slug: 'phone-repair', active: true };
+    await assertFails(setDoc(doc(db('alice'), 'categories/c1'), cat));
+    await assertSucceeds(setDoc(doc(db('admin'), 'categories/c1'), cat));
+    await assertSucceeds(getDoc(doc(db(null), 'categories/c1')));
+  });
+
+  test('reports: users file, admins resolve', async () => {
+    const r = { reporterUid: 'alice', target: { type: 'listing', id: 'l1' }, reason: 'fraud', status: 'open', createdAt: now(), updatedAt: now() };
+    await assertSucceeds(setDoc(doc(db('alice'), 'reports/r1'), r));
+    await assertFails(getDoc(doc(db('mo'), 'reports/r1')));
+    await assertFails(updateDoc(doc(db('alice'), 'reports/r1'), { status: 'dismissed', resolvedBy: 'alice', updatedAt: now() }));
+    await assertSucceeds(updateDoc(doc(db('admin'), 'reports/r1'), { status: 'actioned', resolvedBy: 'admin', updatedAt: now() }));
+  });
+
+  test('config: public doc readable, writes audited; metrics admin-only', async () => {
+    await seed(env, { 'config/public': { maintenance: false }, 'metrics/daily': { sao: 3 } });
+    await assertSucceeds(getDoc(doc(db(null), 'config/public')));
+    await assertFails(getDoc(doc(db('alice'), 'metrics/daily')));
+    await assertSucceeds(getDoc(doc(db('admin'), 'metrics/daily')));
+    await assertFails(setDoc(doc(db('admin'), 'config/public'), { maintenance: true, updatedAt: now() }));
+  });
+
+  test('notifications: owner reads and marks read; nobody creates', async () => {
+    await seed(env, { 'users/alice/notifications/n1': { title: 'Hi' } });
+    await assertSucceeds(getDoc(doc(db('alice'), 'users/alice/notifications/n1')));
+    await assertFails(getDoc(doc(db('mo'), 'users/alice/notifications/n1')));
+    await assertSucceeds(updateDoc(doc(db('alice'), 'users/alice/notifications/n1'), { readAt: now() }));
+    await assertFails(setDoc(doc(db('alice'), 'users/alice/notifications/n2'), { title: 'spoof' }));
+  });
+
+  test('unknown collections are denied', async () => {
+    await assertFails(setDoc(doc(db('admin'), 'random/x'), { a: 1 }));
+  });
+});

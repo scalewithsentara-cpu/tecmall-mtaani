@@ -1,0 +1,82 @@
+rules_version = '2';
+
+// TechMall Cloud Storage security rules. See docs/data-model.md section 4.
+// Roles are read from Firestore (cross-service rules), so the same users/{uid}.roles
+// document drives both databases.
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function me() {
+      return firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function active() {
+      return signedIn() && me().status == 'active';
+    }
+
+    function isAdmin() {
+      return active() && 'admin' in me().roles;
+    }
+
+    function isImage(maxMb) {
+      return request.resource.contentType.matches('image/(jpeg|png|webp|heic|heif)')
+        && request.resource.size <= maxMb * 1024 * 1024;
+    }
+
+    function isImageOrPdf(maxMb) {
+      return (request.resource.contentType.matches('image/(jpeg|png|webp|heic|heif)')
+              || request.resource.contentType == 'application/pdf')
+        && request.resource.size <= maxMb * 1024 * 1024;
+    }
+
+    // Private: photos and screenshots attached to a diagnostic session.
+    // Readable by the owner, admins, and the server (Admin SDK) that sends them to Gemini.
+    match /diagnostics/{userId}/{sessionId}/{fileName} {
+      allow read: if signedIn() && (request.auth.uid == userId || isAdmin());
+      allow create: if active() && request.auth.uid == userId && isImage(10);
+      allow delete: if signedIn() && request.auth.uid == userId;
+      allow update: if false;
+    }
+
+    // Public images owned by a person: provider photo, seller logo, listing photos.
+    match /public/users/{userId}/{allPaths=**} {
+      allow read: if true;
+      allow create, update: if active() && request.auth.uid == userId && isImage(5);
+      allow delete: if signedIn() && (request.auth.uid == userId || isAdmin());
+    }
+
+    // Public images owned by a business: logo, gallery, business listing photos.
+    match /public/businesses/{businessId}/{allPaths=**} {
+      function isMember() {
+        return request.auth.uid in
+          firestore.get(/databases/(default)/documents/businesses/$(businessId)).data.memberUids;
+      }
+      allow read: if true;
+      allow create, update: if active() && isMember() && isImage(5);
+      allow delete: if signedIn() && (isMember() || isAdmin());
+    }
+
+    // Private: documents uploaded for provider / seller / business verification.
+    match /verification/{userId}/{fileName} {
+      allow read: if signedIn() && (request.auth.uid == userId || isAdmin());
+      allow create: if active() && request.auth.uid == userId && isImageOrPdf(10);
+      allow delete: if signedIn() && request.auth.uid == userId;
+      allow update: if false;
+    }
+
+    // Article images, managed from the Admin Control Centre.
+    match /public/content/{allPaths=**} {
+      allow read: if true;
+      allow write: if isAdmin() && (request.resource == null || isImage(10));
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

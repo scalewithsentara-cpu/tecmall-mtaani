@@ -1,0 +1,630 @@
+rules_version = '2';
+
+// TechMall Firestore security rules.
+// Design and rationale: docs/data-model.md (section numbers in comments refer to it).
+//
+// Principles
+//  * Deny by default. Every collection is listed explicitly; anything else is denied.
+//  * Roles live in users/{uid}.roles and are read with get(). Clients can never grant
+//    themselves 'admin', and suspended accounts lose all write access.
+//  * Fields the platform owns (verification, moderation, AI results, audit ids) can only
+//    be changed by admins or by the server (Admin SDK, which bypasses these rules).
+//  * Sensitive admin actions must write an auditLogs entry in the same batch (section 6).
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------------------------------------------------------------- helpers
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function uid() {
+      return request.auth.uid;
+    }
+
+    function isAnonymous() {
+      return request.auth.token.firebase.sign_in_provider == 'anonymous';
+    }
+
+    function userDoc(id) {
+      return get(/databases/$(database)/documents/users/$(id));
+    }
+
+    function me() {
+      return userDoc(uid()).data;
+    }
+
+    function active() {
+      return signedIn() && me().status == 'active';
+    }
+
+    function hasRole(role) {
+      return active() && role in me().roles;
+    }
+
+    function isAdmin() {
+      return hasRole('admin');
+    }
+
+    // Roles a person may give themselves. 'admin' is never self-service.
+    function selfServiceRoles() {
+      return ['user', 'provider', 'seller', 'business'];
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function changed() {
+      return incoming().diff(existing()).affectedKeys();
+    }
+
+    function changesOnly(keys) {
+      return changed().hasOnly(keys);
+    }
+
+    function isStr(v, maxLen) {
+      return v is string && v.size() <= maxLen;
+    }
+
+    function isNonEmptyStr(v, maxLen) {
+      return isStr(v, maxLen) && v.size() > 0;
+    }
+
+    function optStr(data, key, maxLen) {
+      return !(key in data) || data[key] == null || isStr(data[key], maxLen);
+    }
+
+    function optList(data, key, maxItems) {
+      return !(key in data) || (data[key] is list && data[key].size() <= maxItems);
+    }
+
+    function createdNow() {
+      return incoming().createdAt == request.time && incoming().updatedAt == request.time;
+    }
+
+    function updatedNow() {
+      return incoming().updatedAt == request.time;
+    }
+
+    function businessDoc(bid) {
+      return get(/databases/$(database)/documents/businesses/$(bid));
+    }
+
+    function isBusinessMember(bid) {
+      return bid != null && uid() in businessDoc(bid).data.memberUids;
+    }
+
+    // Owner of an item, or a member of the business that owns it.
+    function canManage(data) {
+      return data.ownerUid == uid() || isBusinessMember(data.get('businessId', null));
+    }
+
+    // ---- audit trail (section 6)
+    // An admin write to a sensitive field must set lastAuditLogId to the id of a NEW
+    // auditLogs document written in the same batch, by the same admin, for this path.
+    function audited(path) {
+      let logId = incoming().get('lastAuditLogId', null);
+      let log = getAfter(/databases/$(database)/documents/auditLogs/$(logId));
+      return logId is string
+        && logId != (resource == null ? null : existing().get('lastAuditLogId', null))
+        && !exists(/databases/$(database)/documents/auditLogs/$(logId))
+        && log.data.actorUid == uid()
+        && log.data.targetPath == path
+        && log.data.createdAt == request.time;
+    }
+
+    // ---- shared shape of public, moderated content
+    function newVerification() {
+      return incoming().verification == {'status': 'unverified'};
+    }
+
+    function newModeration() {
+      return incoming().moderation == {'status': 'ok'};
+    }
+
+    // Owners may only move verification from unverified/rejected to pending.
+    function verificationRequestOk() {
+      let before = existing().verification;
+      let after = incoming().verification;
+      return after == before
+        || (before.status in ['unverified', 'rejected']
+            && after.keys().hasOnly(['status', 'requestedAt'])
+            && after.status == 'pending'
+            && after.requestedAt == request.time);
+    }
+
+    function systemKeys() {
+      return ['ownerUid', 'createdAt', 'moderation', 'lastAuditLogId'];
+    }
+
+    function ownerContentUpdateOk() {
+      return !changed().hasAny(systemKeys()) && verificationRequestOk() && updatedNow();
+    }
+
+    function validVerification(v) {
+      return v.status in ['unverified', 'pending', 'verified', 'rejected'];
+    }
+
+    function validModeration(m) {
+      return m.status in ['ok', 'suspended', 'removed'];
+    }
+
+    // Admin verification / moderation change on a profile or listing.
+    function adminModerationOk(path) {
+      return isAdmin()
+        && changesOnly(['verification', 'moderation', 'lastAuditLogId', 'updatedAt'])
+        && validVerification(incoming().verification)
+        && validModeration(incoming().moderation)
+        && updatedNow()
+        && audited(path);
+    }
+
+    function isPublicProfile() {
+      return existing().published == true && existing().moderation.status == 'ok';
+    }
+
+    function isPublicItem() {
+      return existing().status == 'active' && existing().moderation.status == 'ok';
+    }
+
+    function validLocation(data) {
+      return !('location' in data) || data.location == null
+        || (data.location.geo is latlng
+            && isNonEmptyStr(data.location.geohash, 12)
+            && data.location.keys().hasOnly(['geo', 'geohash', 'area', 'city', 'country', 'address']));
+    }
+
+    // ------------------------------------------------------------ 3.1 users
+
+    match /users/{userId} {
+      allow read: if signedIn() && (uid() == userId || isAdmin());
+
+      allow create: if signedIn() && uid() == userId
+        && incoming().keys().hasOnly(['displayName', 'photoURL', 'roles', 'status', 'createdAt', 'updatedAt'])
+        && optStr(incoming(), 'displayName', 80)
+        && optStr(incoming(), 'photoURL', 500)
+        && incoming().roles is list
+        && 'user' in incoming().roles
+        && incoming().roles.hasOnly(isAnonymous() ? ['user'] : selfServiceRoles())
+        && incoming().status == 'active'
+        && createdNow();
+
+      // Self-service: profile basics and adding/removing non-admin roles.
+      allow update: if active() && uid() == userId
+        && changesOnly(['displayName', 'photoURL', 'roles', 'updatedAt'])
+        && optStr(incoming(), 'displayName', 80)
+        && optStr(incoming(), 'photoURL', 500)
+        && 'user' in incoming().roles
+        && incoming().roles.toSet().difference(existing().roles.toSet())
+             .hasOnly(isAnonymous() ? [] : selfServiceRoles())
+        && updatedNow();
+
+      // Admin: roles and account status, always audited.
+      allow update: if isAdmin()
+        && changesOnly(['roles', 'status', 'lastAuditLogId', 'updatedAt'])
+        && incoming().roles.hasOnly(['user', 'provider', 'seller', 'business', 'admin'])
+        && incoming().status in ['active', 'suspended']
+        && updatedNow()
+        && audited('users/' + userId);
+
+      // Account deletion goes through the server so related data is cleaned up.
+      allow delete: if false;
+
+      // 3.12 in-app notifications, written by the server only.
+      match /notifications/{notificationId} {
+        allow read: if signedIn() && uid() == userId;
+        allow update: if signedIn() && uid() == userId
+          && changesOnly(['readAt'])
+          && incoming().readAt == request.time;
+        allow create, delete: if false;
+      }
+    }
+
+    // -------------------------------------------------------- 3.2 providers
+
+    match /providers/{providerId} {
+      allow read: if isPublicProfile()
+        || (signedIn() && (uid() == providerId || isAdmin()));
+
+      allow create: if hasRole('provider') && uid() == providerId
+        && incoming().ownerUid == uid()
+        && isNonEmptyStr(incoming().displayName, 80)
+        && optStr(incoming(), 'headline', 120)
+        && optStr(incoming(), 'bio', 2000)
+        && optList(incoming(), 'serviceCategoryIds', 20)
+        && optList(incoming(), 'searchTokens', 60)
+        && incoming().published is bool
+        && validLocation(incoming())
+        && newVerification() && newModeration()
+        && (incoming().get('businessId', null) == null || isBusinessMember(incoming().businessId))
+        && createdNow();
+
+      allow update: if hasRole('provider') && uid() == providerId
+        && ownerContentUpdateOk()
+        && isNonEmptyStr(incoming().displayName, 80)
+        && optStr(incoming(), 'bio', 2000)
+        && optList(incoming(), 'serviceCategoryIds', 20)
+        && optList(incoming(), 'searchTokens', 60)
+        && incoming().published is bool
+        && validLocation(incoming())
+        && (!changed().hasAny(['businessId']) || incoming().businessId == null || isBusinessMember(incoming().businessId));
+
+      allow update: if adminModerationOk('providers/' + providerId);
+
+      allow delete: if signedIn() && uid() == providerId;
+    }
+
+    // ---------------------------------------------------------- 3.3 sellers
+
+    match /sellers/{sellerId} {
+      allow read: if isPublicProfile()
+        || (signedIn() && (uid() == sellerId || isAdmin()));
+
+      allow create: if hasRole('seller') && uid() == sellerId
+        && incoming().ownerUid == uid()
+        && isNonEmptyStr(incoming().displayName, 80)
+        && optStr(incoming(), 'bio', 2000)
+        && incoming().published is bool
+        && validLocation(incoming())
+        && newVerification() && newModeration()
+        && (incoming().get('businessId', null) == null || isBusinessMember(incoming().businessId))
+        && createdNow();
+
+      allow update: if hasRole('seller') && uid() == sellerId
+        && ownerContentUpdateOk()
+        && isNonEmptyStr(incoming().displayName, 80)
+        && optStr(incoming(), 'bio', 2000)
+        && incoming().published is bool
+        && validLocation(incoming())
+        && (!changed().hasAny(['businessId']) || incoming().businessId == null || isBusinessMember(incoming().businessId));
+
+      allow update: if adminModerationOk('sellers/' + sellerId);
+
+      allow delete: if signedIn() && uid() == sellerId;
+    }
+
+    // ------------------------------------------------------- 3.4 businesses
+
+    match /businesses/{businessId} {
+      allow read: if isPublicProfile()
+        || (signedIn() && (uid() in existing().memberUids || isAdmin()));
+
+      allow create: if hasRole('business')
+        && incoming().ownerUid == uid()
+        && incoming().memberUids == [uid()]
+        && isNonEmptyStr(incoming().name, 120)
+        && optStr(incoming(), 'description', 4000)
+        && incoming().published is bool
+        && validLocation(incoming())
+        && newVerification() && newModeration()
+        && createdNow();
+
+      // Any member edits content; only the owner changes membership. memberUids is capped
+      // at 20 so it stays cheap to check in rules (guess, see 7.4).
+      allow update: if active() && uid() in existing().memberUids
+        && ownerContentUpdateOk()
+        && isNonEmptyStr(incoming().name, 120)
+        && optStr(incoming(), 'description', 4000)
+        && incoming().published is bool
+        && validLocation(incoming())
+        && incoming().memberUids is list
+        && incoming().memberUids.size() <= 20
+        && existing().ownerUid in incoming().memberUids
+        && (!changed().hasAny(['memberUids']) || uid() == existing().ownerUid);
+
+      allow update: if adminModerationOk('businesses/' + businessId);
+
+      allow delete: if signedIn() && uid() == existing().ownerUid;
+    }
+
+    // ---------------------------------------------- 3.5 services and 3.6 listings
+    // Both are owned by a person (provider / seller) or by a business.
+
+    function validOwnerForItem(personRole) {
+      return incoming().ownerUid == uid()
+        && ((incoming().ownerType == personRole && hasRole(personRole)
+              && incoming().get('businessId', null) == null)
+            || (incoming().ownerType == 'business' && active()
+              && isBusinessMember(incoming().businessId)));
+    }
+
+    function itemStatusOk() {
+      return incoming().status in ['draft', 'active', 'paused'];
+    }
+
+    match /services/{serviceId} {
+      allow read: if isPublicItem()
+        || (signedIn() && (canManage(existing()) || isAdmin()));
+
+      allow create: if validOwnerForItem('provider')
+        && isNonEmptyStr(incoming().title, 120)
+        && optStr(incoming(), 'description', 4000)
+        && isNonEmptyStr(incoming().categoryId, 100)
+        && optList(incoming(), 'searchTokens', 60)
+        && itemStatusOk()
+        && newModeration()
+        && createdNow();
+
+      allow update: if active() && canManage(existing())
+        && !changed().hasAny(systemKeys() + ['ownerType', 'businessId'])
+        && isNonEmptyStr(incoming().title, 120)
+        && optStr(incoming(), 'description', 4000)
+        && optList(incoming(), 'searchTokens', 60)
+        && itemStatusOk()
+        && updatedNow();
+
+      allow update: if isAdmin()
+        && changesOnly(['moderation', 'lastAuditLogId', 'updatedAt'])
+        && validModeration(incoming().moderation)
+        && updatedNow()
+        && audited('services/' + serviceId);
+
+      allow delete: if active() && canManage(existing());
+    }
+
+    match /listings/{listingId} {
+      allow read: if isPublicItem()
+        || (signedIn() && (canManage(existing()) || isAdmin()));
+
+      allow create: if validOwnerForItem('seller')
+        && isNonEmptyStr(incoming().title, 140)
+        && optStr(incoming(), 'description', 8000)
+        && isNonEmptyStr(incoming().categoryId, 100)
+        && optList(incoming(), 'imagePaths', 10)
+        && optList(incoming(), 'searchTokens', 60)
+        && incoming().availability in ['in_stock', 'limited', 'out_of_stock', 'on_order']
+        && itemStatusOk()
+        && validLocation(incoming())
+        && newModeration()
+        && createdNow();
+
+      allow update: if active() && canManage(existing())
+        && !changed().hasAny(systemKeys() + ['ownerType', 'businessId'])
+        && isNonEmptyStr(incoming().title, 140)
+        && optStr(incoming(), 'description', 8000)
+        && optList(incoming(), 'imagePaths', 10)
+        && optList(incoming(), 'searchTokens', 60)
+        && incoming().availability in ['in_stock', 'limited', 'out_of_stock', 'on_order']
+        && itemStatusOk()
+        && validLocation(incoming())
+        && updatedNow();
+
+      allow update: if isAdmin()
+        && changesOnly(['moderation', 'lastAuditLogId', 'updatedAt'])
+        && validModeration(incoming().moderation)
+        && updatedNow()
+        && audited('listings/' + listingId);
+
+      allow delete: if active() && canManage(existing());
+    }
+
+    // ---------------------------------------------- 3.7 diagnostic sessions
+
+    function validOutcome(o) {
+      return o.keys().hasOnly(['status', 'providerId', 'enquiryId', 'note', 'reportedAt'])
+        && o.status in ['pending', 'resolved_self', 'resolved_with_provider', 'unresolved', 'abandoned']
+        && o.reportedAt == request.time
+        && optStr(o, 'note', 1000);
+    }
+
+    function validFeedback(f) {
+      return f.keys().hasOnly(['helpful', 'rating', 'comment', 'submittedAt'])
+        && f.helpful is bool
+        && (!('rating' in f) || f.rating == null || (f.rating is int && f.rating >= 1 && f.rating <= 5))
+        && optStr(f, 'comment', 1000)
+        && f.submittedAt == request.time;
+    }
+
+    match /diagnosticSessions/{sessionId} {
+      allow read: if signedIn() && (existing().uid == uid() || isAdmin());
+
+      // The client submits; the server (Admin SDK) runs Gemini and writes status/result.
+      allow create: if active() && incoming().uid == uid()
+        && incoming().keys().hasOnly(['uid', 'device', 'problem', 'attachmentPaths', 'locale',
+                                      'status', 'createdAt', 'updatedAt'])
+        && incoming().device is map
+        && incoming().device.keys().hasOnly(['categoryId', 'brand', 'model', 'description'])
+        && isNonEmptyStr(incoming().problem, 4000)
+        && incoming().attachmentPaths is list
+        && incoming().attachmentPaths.size() <= 5
+        && incoming().status == 'submitted'
+        && createdNow();
+
+      // Owner reports feedback and outcome (SAO, section 5). Nothing else.
+      allow update: if active() && existing().uid == uid()
+        && changesOnly(['feedback', 'outcome', 'updatedAt'])
+        && (!changed().hasAny(['feedback']) || validFeedback(incoming().feedback))
+        && (!changed().hasAny(['outcome']) || validOutcome(incoming().outcome))
+        && updatedNow();
+
+      // Admin oversight: flag a session for AI quality review.
+      allow update: if isAdmin()
+        && changesOnly(['review', 'updatedAt'])
+        && incoming().review.keys().hasOnly(['flagged', 'note', 'reviewedBy', 'reviewedAt'])
+        && incoming().review.reviewedBy == uid()
+        && incoming().review.reviewedAt == request.time
+        && updatedNow();
+
+      // People can delete their own diagnostic history (privacy). Aggregates survive.
+      allow delete: if signedIn() && existing().uid == uid();
+    }
+
+    // -------------------------------------------------------- 3.8 enquiries
+
+    function targetCollections() {
+      return {
+        'provider': 'providers',
+        'seller': 'sellers',
+        'business': 'businesses',
+        'service': 'services',
+        'listing': 'listings'
+      };
+    }
+
+    function enquiryTarget(t) {
+      return get(/databases/$(database)/documents/$(targetCollections()[t.type])/$(t.id));
+    }
+
+    function isParticipant(e) {
+      return e.fromUid == uid() || e.recipientUid == uid() || isBusinessMember(e.get('businessId', null));
+    }
+
+    function validEnquiryOutcome(o) {
+      return o.keys().hasOnly(['connected', 'resolved', 'rating', 'reportedAt'])
+        && (!('connected' in o) || o.connected is bool)
+        && (!('resolved' in o) || o.resolved is bool)
+        && (!('rating' in o) || o.rating == null || (o.rating is int && o.rating >= 1 && o.rating <= 5))
+        && o.reportedAt == request.time;
+    }
+
+    match /enquiries/{enquiryId} {
+      allow read: if signedIn() && (isParticipant(existing()) || isAdmin());
+
+      // recipientUid / businessId must match the target's real owner, so nobody can
+      // route an enquiry into someone else's inbox.
+      allow create: if active()
+        && incoming().keys().hasOnly(['fromUid', 'fromName', 'recipientUid', 'businessId', 'target',
+                                      'subject', 'message', 'contactPreference', 'contactValue',
+                                      'diagnosticSessionId', 'status', 'createdAt', 'updatedAt',
+                                      'lastMessageAt'])
+        && incoming().fromUid == uid()
+        && incoming().recipientUid != uid()
+        && incoming().target.type in targetCollections()
+        && enquiryTarget(incoming().target).data.ownerUid == incoming().recipientUid
+        && incoming().get('businessId', null) == (incoming().target.type == 'business'
+             ? incoming().target.id
+             : enquiryTarget(incoming().target).data.get('businessId', null))
+        && isStr(incoming().fromName, 80)
+        && isStr(incoming().subject, 140)
+        && isNonEmptyStr(incoming().message, 4000)
+        && incoming().contactPreference in ['in_app', 'phone', 'whatsapp', 'email']
+        && optStr(incoming(), 'contactValue', 200)
+        && (incoming().get('diagnosticSessionId', null) == null
+            || get(/databases/$(database)/documents/diagnosticSessions/$(incoming().diagnosticSessionId)).data.uid == uid())
+        && incoming().status == 'open'
+        && incoming().lastMessageAt == request.time
+        && createdNow();
+
+      // Sender: close it and report the outcome (SAO, section 5).
+      allow update: if active() && existing().fromUid == uid()
+        && changesOnly(['status', 'outcome', 'updatedAt'])
+        && incoming().status in ['open', 'closed']
+        && (!changed().hasAny(['outcome']) || validEnquiryOutcome(incoming().outcome))
+        && updatedNow();
+
+      // Recipient side: mark responded / closed.
+      allow update: if active() && existing().fromUid != uid() && isParticipant(existing())
+        && changesOnly(['status', 'updatedAt', 'lastMessageAt'])
+        && incoming().status in ['open', 'responded', 'closed']
+        && updatedNow();
+
+      allow delete: if false;
+
+      match /messages/{messageId} {
+        function parent() {
+          return get(/databases/$(database)/documents/enquiries/$(enquiryId)).data;
+        }
+
+        allow read: if signedIn() && (isParticipant(parent()) || isAdmin());
+
+        allow create: if active() && isParticipant(parent())
+          && incoming().keys().hasOnly(['senderUid', 'body', 'createdAt'])
+          && incoming().senderUid == uid()
+          && isNonEmptyStr(incoming().body, 4000)
+          && incoming().createdAt == request.time;
+
+        allow update, delete: if false;
+      }
+    }
+
+    // ------------------------------------------- 3.9 Technology Intelligence
+
+    match /articles/{articleId} {
+      allow read: if existing().status == 'published' || isAdmin();
+
+      allow create, update: if isAdmin()
+        && isNonEmptyStr(incoming().title, 200)
+        && isNonEmptyStr(incoming().slug, 200)
+        && incoming().status in ['draft', 'review', 'published', 'archived']
+        && incoming().body is string
+        && incoming().body.size() <= 200000;
+
+      allow delete: if isAdmin();
+    }
+
+    // ------------------------------------------------------- 3.10 categories
+
+    match /categories/{categoryId} {
+      allow read: if true;
+      allow create, update: if isAdmin()
+        && incoming().kind in ['device', 'service', 'product', 'article']
+        && isNonEmptyStr(incoming().name, 80)
+        && isNonEmptyStr(incoming().slug, 80)
+        && incoming().active is bool;
+      allow delete: if isAdmin();
+    }
+
+    // ---------------------------------------------- 3.11 moderation reports
+
+    match /reports/{reportId} {
+      allow read: if signedIn() && (existing().reporterUid == uid() || isAdmin());
+
+      allow create: if active()
+        && incoming().keys().hasOnly(['reporterUid', 'target', 'reason', 'details', 'status', 'createdAt', 'updatedAt'])
+        && incoming().reporterUid == uid()
+        && incoming().target.type in ['provider', 'seller', 'business', 'service', 'listing', 'article', 'enquiry', 'user']
+        && isNonEmptyStr(incoming().target.id, 200)
+        && incoming().reason in ['spam', 'fraud', 'inappropriate', 'inaccurate', 'other']
+        && optStr(incoming(), 'details', 2000)
+        && incoming().status == 'open'
+        && createdNow();
+
+      allow update: if isAdmin()
+        && changesOnly(['status', 'resolution', 'resolvedBy', 'updatedAt'])
+        && incoming().status in ['open', 'actioned', 'dismissed']
+        && incoming().resolvedBy == uid()
+        && updatedNow();
+
+      allow delete: if false;
+    }
+
+    // ----------------------------------------------------------- 6 audit logs
+
+    match /auditLogs/{logId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin()
+        && incoming().keys().hasOnly(['actorUid', 'action', 'targetPath', 'changes', 'reason', 'createdAt'])
+        && incoming().actorUid == uid()
+        && isNonEmptyStr(incoming().action, 80)
+        && isNonEmptyStr(incoming().targetPath, 300)
+        && optStr(incoming(), 'reason', 1000)
+        && incoming().createdAt == request.time;
+      // Append-only.
+      allow update, delete: if false;
+    }
+
+    // ----------------------------------------------------- 3.13 configuration
+
+    match /config/{configId} {
+      allow read: if configId == 'public' || isAdmin();
+      allow write: if isAdmin()
+        && incoming().updatedAt == request.time
+        && audited('config/' + configId);
+    }
+
+    // -------------------------------------------------------- 3.14 metrics
+    // SAO and supporting metrics, aggregated by the server.
+
+    match /metrics/{document=**} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+  }
+}
