@@ -1,4 +1,4 @@
-import { GoogleGenAI } from '@google/genai';
+import { GoogleGenAI, ThinkingLevel } from '@google/genai';
 import { responseJsonSchema } from './prompt.js';
 
 export type ModelImage = { mimeType: string; data: Buffer };
@@ -17,13 +17,15 @@ export type DiagnoseModel = {
  */
 export const DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash';
 
-const TIMEOUT_MS = 45_000;
+// The function may run for 60 s (api/diagnose.ts); leave room for Firestore writes.
+const TIMEOUT_MS = 50_000;
 
 export function geminiModel(apiKey: string, modelId = DEFAULT_GEMINI_MODEL): DiagnoseModel {
   const ai = new GoogleGenAI({ apiKey });
   return {
     id: modelId,
     async generate({ system, text, images }) {
+      const started = Date.now();
       const response = await ai.models.generateContent({
         model: modelId,
         contents: [
@@ -38,9 +40,15 @@ export function geminiModel(apiKey: string, modelId = DEFAULT_GEMINI_MODEL): Dia
           responseJsonSchema,
           temperature: 0.2,
           maxOutputTokens: 4096,
+          // A diagnosis needs care, not deep reasoning; low thinking keeps replies to seconds.
+          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
           abortSignal: AbortSignal.timeout(TIMEOUT_MS),
         },
+      }).catch((err: unknown) => {
+        console.error('gemini call failed', { model: modelId, ms: Date.now() - started });
+        throw err;
       });
+      console.info('gemini replied', { model: modelId, ms: Date.now() - started, finish: response.candidates?.[0]?.finishReason });
       return response.text;
     },
   };
