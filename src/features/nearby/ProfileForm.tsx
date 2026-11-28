@@ -174,7 +174,7 @@ export function ProfileForm({
             <input className="input" type="tel" inputMode="tel" value={p.whatsapp} onChange={(e) => set('whatsapp', e.target.value)} placeholder="0712 345 678" />
           </Field>
         )}
-        <p className="text-xs text-ink-muted">These numbers are shown publicly on your shop page. Customers can also send you messages here on TechMall.</p>
+        <p className="text-xs text-ink-muted">These numbers are shown publicly on your shop page. Customers can also send you messages here on TechMtaani.</p>
       </Section>
 
       <Section title="Opening hours">

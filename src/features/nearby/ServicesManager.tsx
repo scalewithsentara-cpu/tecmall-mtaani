@@ -72,7 +72,7 @@ export function ServicesManager({ uid, shopName, city, categories }: { uid: stri
                       {shown ? 'Shown' : 'Hidden'}
                     </span>
                     {s.moderation && s.moderation !== 'ok' && (
-                      <span className="ml-2 rounded-full bg-red-50 px-2 py-0.5 text-xs font-semibold text-red-700">Removed by TechMall</span>
+                      <span className="ml-2 rounded-full bg-red-50 px-2 py-0.5 text-xs font-semibold text-red-700">Removed by TechMtaani</span>
                     )}
                   </p>
                   <p className="text-sm text-ink-muted">

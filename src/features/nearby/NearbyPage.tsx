@@ -239,7 +239,7 @@ function ProviderCard({ provider: p, km, services, highlight, from }: { provider
             </a>
           )}
           {p.contact?.whatsapp && (
-            <a href={whatsappLink(p.contact.whatsapp, `Hello ${p.displayName}, I found you on TechMall.`)} target="_blank" rel="noreferrer" className="btn-ghost px-3 py-2 text-sm text-emerald-700">
+            <a href={whatsappLink(p.contact.whatsapp, `Hello ${p.displayName}, I found you on TechMtaani.`)} target="_blank" rel="noreferrer" className="btn-ghost px-3 py-2 text-sm text-emerald-700">
               <MessageCircle className="h-4 w-4" aria-hidden="true" /> WhatsApp
             </a>
           )}

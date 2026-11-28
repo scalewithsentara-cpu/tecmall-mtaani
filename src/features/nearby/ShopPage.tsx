@@ -36,8 +36,8 @@ export function ShopPage() {
   const phone = shop.contact?.phone;
   const whatsapp = shop.contact?.whatsapp;
   const waText = diagnosis
-    ? `Hello ${shop.displayName}, I found you on TechMall. ${diagnosis.device ? `My ${diagnosis.device}: ` : ''}${diagnosis.problem.slice(0, 300)}`
-    : `Hello ${shop.displayName}, I found you on TechMall.`;
+    ? `Hello ${shop.displayName}, I found you on TechMtaani. ${diagnosis.device ? `My ${diagnosis.device}: ` : ''}${diagnosis.problem.slice(0, 300)}`
+    : `Hello ${shop.displayName}, I found you on TechMtaani.`;
 
   return (
     <div className="space-y-4">
@@ -167,7 +167,7 @@ function rememberedName(): string {
 }
 
 const PREFS: { id: ContactPreference; label: string }[] = [
-  { id: 'in_app', label: 'Here on TechMall' },
+  { id: 'in_app', label: 'Here on TechMtaani' },
   { id: 'whatsapp', label: 'WhatsApp' },
   { id: 'phone', label: 'Phone call' },
 ];
@@ -198,7 +198,7 @@ function EnquiryForm({ shop, diagnosis }: { shop: ShopDetail; diagnosis: Diagnos
   async function submit(e: FormEvent) {
     e.preventDefault();
     const fullMessage = diagnosis
-      ? `${message.trim()}\n\n— From Smart Diagnostics —\n${diagnosis.device ? `Device: ${diagnosis.device}\n` : ''}Problem: ${diagnosis.problem}\n${diagnosis.summary ? `TechMall's assessment: ${diagnosis.summary}` : ''}`.trim()
+      ? `${message.trim()}\n\n— From Smart Diagnostics —\n${diagnosis.device ? `Device: ${diagnosis.device}\n` : ''}Problem: ${diagnosis.problem}\n${diagnosis.summary ? `TechMtaani's assessment: ${diagnosis.summary}` : ''}`.trim()
       : message.trim();
     if (!name.trim()) return setProblem('Enter your name so the shop knows who is asking.');
     if (!message.trim() && !diagnosis) return setProblem('Tell the shop what you need help with.');

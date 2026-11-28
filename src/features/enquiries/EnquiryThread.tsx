@@ -81,7 +81,7 @@ export function EnquiryThread() {
 
 function CustomerContact({ e }: { e: Enquiry }) {
   if (e.contactPreference === 'in_app' || !e.contactValue)
-    return <p className="text-sm text-ink-muted">The customer asked for a reply here on TechMall.</p>;
+    return <p className="text-sm text-ink-muted">The customer asked for a reply here on TechMtaani.</p>;
   const n = e.contactValue;
   return (
     <div className="space-y-2">
@@ -92,7 +92,7 @@ function CustomerContact({ e }: { e: Enquiry }) {
         <a href={telLink(n)} className="btn-primary py-2 text-sm">
           <Phone className="h-4 w-4" aria-hidden="true" /> Call
         </a>
-        <a href={whatsappLink(n, `Hello ${e.fromName || ''}, this is about your TechMall enquiry.`)} target="_blank" rel="noreferrer" className="btn-ghost py-2 text-sm text-emerald-700">
+        <a href={whatsappLink(n, `Hello ${e.fromName || ''}, this is about your TechMtaani enquiry.`)} target="_blank" rel="noreferrer" className="btn-ghost py-2 text-sm text-emerald-700">
           <MessageCircle className="h-4 w-4" aria-hidden="true" /> WhatsApp
         </a>
       </div>

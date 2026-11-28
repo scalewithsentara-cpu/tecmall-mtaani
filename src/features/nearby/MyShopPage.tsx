@@ -13,7 +13,7 @@ import { EMPTY_PROFILE, becomeProvider, saveProfile, setPublished, useMyProvider
 type Tab = 'enquiries' | 'services' | 'profile';
 
 /**
- * A repair shop's home on TechMall: sign up (first visit), then enquiries, services and
+ * A repair shop's home on TechMtaani: sign up (first visit), then enquiries, services and
  * profile. Signed-in accounts only; guests are sent to sign in first.
  */
 export function MyShopPage() {
@@ -74,10 +74,10 @@ function Dashboard({ uid, shop }: { uid: string; shop: NonNullable<ReturnType<ty
 
   return (
     <div className="space-y-4">
-      <PageHeader icon={Store} title={shop.displayName} subtitle="Your shop on TechMall">
+      <PageHeader icon={Store} title={shop.displayName} subtitle="Your shop on TechMtaani">
         <div className="flex flex-wrap items-center gap-2">
           <span className={`rounded-full px-3 py-1 text-sm font-semibold ${shop.published && !removed ? 'bg-emerald-400 text-brand-navy' : 'bg-white/15 text-white'}`}>
-            {removed ? 'Removed by TechMall' : shop.published ? 'Live on Nearby Services' : 'Hidden from customers'}
+            {removed ? 'Removed by TechMtaani' : shop.published ? 'Live on Nearby Services' : 'Hidden from customers'}
           </span>
           {!removed && (
             <button
@@ -117,7 +117,7 @@ function Dashboard({ uid, shop }: { uid: string; shop: NonNullable<ReturnType<ty
         <div className="space-y-3">
           <EnquiryList list={enquiries} side="received" />
           <p className="flex items-start gap-1.5 text-xs text-ink-muted">
-            <ListChecks className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" /> Check here often: TechMall doesn't send email or SMS alerts yet. Customers can also call or WhatsApp you directly.
+            <ListChecks className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" /> Check here often: TechMtaani doesn't send email or SMS alerts yet. Customers can also call or WhatsApp you directly.
           </p>
         </div>
       )}

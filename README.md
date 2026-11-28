@@ -119,3 +119,13 @@ npm run dev
 ## Deploy
 
 `vercel.json` rewrites all paths except `/api/*` to `index.html` so client-side routes work on Vercel. Files in `api/` deploy as Vercel Functions.
+
+**Firestore rules deploy with the code.** On Vercel production builds, `scripts/sync-firebase-rules.mjs` (the last step of `npm run build`) publishes `firestore.rules` with the `FIREBASE_SERVICE_ACCOUNT` credentials if they differ from the live rules, then records the hash in `config/public.firestoreRules.sha256`. It never fails the build; check that field, or the build log line starting `[sync-firebase-rules]`, to confirm. Indexes are not synced: the app's queries avoid composite indexes where it can (enquiry lists sort on the device).
+
+## Repair shops and enquiries (Nearby Services)
+
+- `/nearby/my-shop`: a signed-in (non-guest) account adds the `provider` role, creates `providers/{uid}` (map pin via Leaflet + OpenStreetMap, area, services, visit radius, phone, WhatsApp, hours), then manages services (show/hide = `active`/`paused`) and its enquiry inbox.
+- `/nearby/shop/:id`: public shop page with Call, WhatsApp and an enquiry form. Guests can enquire (anonymous sign-in). `?from=<diagnosis id>` attaches the Smart Diagnostics session and records `outcome.providerId/enquiryId` on it.
+- `/enquiries`: both sides' conversations. When the customer says the shop fixed it, a linked diagnosis becomes `resolved_with_provider` (SAO).
+- No email/SMS alerts yet: shops must check the app.
+

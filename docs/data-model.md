@@ -234,6 +234,8 @@ One enquiry covers every "contact this provider / seller / business" action acro
 
 On create, the rules load the target document and check that `recipientUid` and `businessId` match its real owner. Nobody can drop an enquiry into an inbox it was not meant for. A sender can only attach a diagnostic session they own.
 
+**Replies:** each reply is a `messages` doc written in the same batch as an update of `lastMessageAt` on the enquiry. Either side may bump `lastMessageAt` (always to `request.time`); a shop's reply also sets `status: 'responded'`. Lists query by `recipientUid` or `fromUid` and sort on the device, so they need no composite index.
+
 **Guess:** contact preference defaults to in-app messages, with phone and WhatsApp as options, since WhatsApp is the usual way to reach a technician in the target market. Admins can read all enquiries (the brief's "monitor enquiries").
 
 ### 3.9 `articles/{articleId}` — Technology Intelligence
