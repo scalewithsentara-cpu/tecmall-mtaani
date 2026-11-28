@@ -72,6 +72,11 @@ export function SignInPage() {
         </div>
         <div className="card p-6 sm:p-8">
           <h1 className="text-2xl font-bold">{title}</h1>
+          {user?.isAnonymous && mode !== 'reset' && (
+            <p className="mt-2 rounded-xl bg-brand-blue-50 px-3 py-2 text-sm text-brand-navy">
+              Your enquiries and diagnoses from this visit will be kept in your account.
+            </p>
+          )}
           {!configured && (
             <p className="mt-3 rounded-xl bg-brand-yellow/30 px-3 py-2 text-sm">
               Sign-in is disabled until Firebase is configured in <code className="font-mono">.env.local</code>.

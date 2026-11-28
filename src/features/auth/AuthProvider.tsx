@@ -1,8 +1,12 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
+  EmailAuthProvider,
   GoogleAuthProvider,
   createUserWithEmailAndPassword,
-  onAuthStateChanged,
+  linkWithCredential,
+  linkWithPopup,
+  signInWithCredential,
+  onIdTokenChanged,
   sendPasswordResetEmail,
   signInAnonymously as fbSignInAnonymously,
   signInWithEmailAndPassword,
@@ -35,6 +39,30 @@ type AuthState = {
 
 const AuthContext = createContext<AuthState | null>(null);
 
+/**
+ * Keeping a guest's enquiries and diagnoses when they sign up or sign in.
+ * A new account is LINKED to the guest, so the uid (and everything on it) stays.
+ * An existing account gets a new uid, so the server moves the guest's documents over.
+ */
+async function mergeGuestInto(guestToken: string | null) {
+  const me = auth?.currentUser;
+  if (!guestToken || !me || me.isAnonymous) return;
+  try {
+    await fetch('/api/merge-guest', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${await me.getIdToken()}` },
+      body: JSON.stringify({ guestToken }),
+    });
+  } catch (err) {
+    console.warn('Could not keep guest history', err);
+  }
+}
+
+async function guestToken(): Promise<string | null> {
+  const me = auth?.currentUser;
+  return me?.isAnonymous ? me.getIdToken().catch(() => null) : null;
+}
+
 function requireAuth() {
   if (!auth) throw new Error('Firebase is not configured. Copy .env.example to .env.local and fill it in.');
   return auth;
@@ -46,12 +74,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [roles, setRoles] = useState<Role[]>([]);
   const [status, setStatus] = useState<AccountStatus | null>(null);
   const [profileReady, setProfileReady] = useState(true);
+  const [tokenVersion, setTokenVersion] = useState(0);
 
   useEffect(() => {
     if (!auth) return;
-    return onAuthStateChanged(auth, (next) => {
+    // onIdTokenChanged (not onAuthStateChanged) so a guest who links a new account,
+    // keeping the same user object, still re-renders as signed in.
+    let lastUid: string | undefined;
+    return onIdTokenChanged(auth, (next) => {
+      if (next?.uid !== lastUid) setProfileReady(!next);
+      lastUid = next?.uid;
       setUser(next);
-      setProfileReady(!next);
+      setTokenVersion((v) => v + 1);
       setAuthReady(true);
     });
   }, []);
@@ -95,15 +129,37 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       loading: !authReady || !profileReady,
       configured: isFirebaseConfigured,
       async signInWithEmail(email, password) {
+        const guest = await guestToken();
         await signInWithEmailAndPassword(requireAuth(), email, password);
+        await mergeGuestInto(guest);
       },
       async signUpWithEmail(name, email, password) {
-        const cred = await createUserWithEmailAndPassword(requireAuth(), email, password);
+        const a = requireAuth();
+        const current = a.currentUser;
+        const cred = current?.isAnonymous
+          ? await linkWithCredential(current, EmailAuthProvider.credential(email, password))
+          : await createUserWithEmailAndPassword(a, email, password);
         if (name) await updateProfile(cred.user, { displayName: name });
         await ensureUserProfile(cred.user, name || undefined);
       },
       async signInWithGoogle() {
-        await signInWithPopup(requireAuth(), new GoogleAuthProvider());
+        const a = requireAuth();
+        const current = a.currentUser;
+        if (!current?.isAnonymous) {
+          await signInWithPopup(a, new GoogleAuthProvider());
+          return;
+        }
+        try {
+          const cred = await linkWithPopup(current, new GoogleAuthProvider());
+          await ensureUserProfile(cred.user, cred.user.displayName ?? undefined);
+        } catch (err) {
+          // That Google account already has a TechMtaani account: sign in to it and move the guest's things.
+          const existing = GoogleAuthProvider.credentialFromError(err as Parameters<typeof GoogleAuthProvider.credentialFromError>[0]);
+          if ((err as { code?: string }).code !== 'auth/credential-already-in-use' || !existing) throw err;
+          const guest = await guestToken();
+          await signInWithCredential(a, existing);
+          await mergeGuestInto(guest);
+        }
       },
       async signInAnonymously() {
         await fbSignInAnonymously(requireAuth());
@@ -115,7 +171,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await fbSignOut(requireAuth());
       },
     }),
-    [user, roles, status, authReady, profileReady],
+    // tokenVersion: re-render consumers when a guest becomes a full account (same object).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [user, roles, status, authReady, profileReady, tokenVersion],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
