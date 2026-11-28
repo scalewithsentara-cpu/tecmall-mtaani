@@ -346,6 +346,92 @@ describe('enquiries', () => {
   });
 });
 
+// ------------------------------------------- repair shop sign-up and enquiries
+describe('repair shop journey', () => {
+  const shop = (extra = {}) => ({
+    ...providerProfile('alice'),
+    serviceModes: ['walk_in', 'home_visit'], serviceRadiusKm: 10,
+    contact: { phone: '+254712345678', whatsapp: '+254712345678' },
+    hours: { mon: '08:00-18:00', sat: '09:00-14:00' },
+    businessId: null, searchTokens: ['pat'],
+    ...extra,
+  });
+
+  test('a user adds the provider role, then creates and edits their shop', async () => {
+    await assertFails(setDoc(doc(db('alice'), 'providers/alice'), shop()));
+    await assertSucceeds(updateDoc(doc(db('alice'), 'users/alice'), { roles: ['user', 'provider'], updatedAt: now() }));
+    await assertSucceeds(setDoc(doc(db('alice'), 'providers/alice'), shop()));
+    await assertSucceeds(updateDoc(doc(db('alice'), 'providers/alice'), {
+      headline: 'Laptops too', contact: { phone: '+254700000001' }, published: false, updatedAt: now(),
+    }));
+    await assertFails(updateDoc(doc(db('alice'), 'providers/alice'), { contact: { fax: '1' }, updatedAt: now() }));
+    await assertFails(updateDoc(doc(db('alice'), 'providers/alice'), { serviceModes: ['teleport'], updatedAt: now() }));
+    await assertFails(updateDoc(doc(db('alice'), 'providers/alice'), { verification: { status: 'verified' }, updatedAt: now() }));
+  });
+
+  test('a guest cannot become a provider', async () => {
+    const anon = db('anon1', { firebase: { sign_in_provider: 'anonymous' } });
+    await seed(env, { 'users/anon1': user(['user']) });
+    await assertFails(updateDoc(doc(anon, 'users/anon1'), { roles: ['user', 'provider'], updatedAt: now() }));
+  });
+
+  test('a shop publishes, pauses and lists its own services', async () => {
+    const svc = { ownerUid: 'pat', ownerType: 'provider', businessId: null, title: 'Screen swap', categoryId: 'phone-screen-repair',
+      priceFrom: 2500, currency: 'KES', status: 'active', moderation: { status: 'ok' }, createdAt: now(), updatedAt: now() };
+    await assertSucceeds(setDoc(doc(db('pat'), 'services/s1'), svc));
+    await assertSucceeds(updateDoc(doc(db('pat'), 'services/s1'), { status: 'paused', updatedAt: now() }));
+    await assertSucceeds(getDocs(query(collection(db('pat'), 'services'), where('ownerUid', '==', 'pat'))));
+    await assertFails(getDoc(doc(db('mo'), 'services/s1')));
+    await assertFails(updateDoc(doc(db('mo'), 'services/s1'), { status: 'active', updatedAt: now() }));
+    await assertSucceeds(deleteDoc(doc(db('pat'), 'services/s1')));
+  });
+
+  test('guests can enquire; inboxes list by recipient and sender; both sides reply', async () => {
+    await seed(env, { 'providers/pat': seededProvider('pat'), 'users/anon1': user(['user']) });
+    const anon = db('anon1', { firebase: { sign_in_provider: 'anonymous' } });
+    await assertSucceeds(setDoc(doc(anon, 'enquiries/e1'), {
+      fromUid: 'anon1', fromName: 'Guest', recipientUid: 'pat', businessId: null,
+      target: { type: 'provider', id: 'pat' }, subject: '', message: 'Screen broke',
+      contactPreference: 'whatsapp', contactValue: '+254711111111', diagnosticSessionId: null,
+      status: 'open', createdAt: now(), updatedAt: now(), lastMessageAt: now(),
+    }));
+    await assertSucceeds(getDocs(query(collection(db('pat'), 'enquiries'), where('recipientUid', '==', 'pat'))));
+    await assertSucceeds(getDocs(query(collection(anon, 'enquiries'), where('fromUid', '==', 'anon1'))));
+    await assertFails(getDocs(query(collection(db('mo'), 'enquiries'), where('recipientUid', '==', 'pat'))));
+
+    const pat = db('pat');
+    const pb = writeBatch(pat);
+    pb.set(doc(pat, 'enquiries/e1/messages/m1'), { senderUid: 'pat', body: 'Bring it in', createdAt: now() });
+    pb.update(doc(pat, 'enquiries/e1'), { status: 'responded', lastMessageAt: now(), updatedAt: now() });
+    await assertSucceeds(pb.commit());
+
+    const ab = writeBatch(anon);
+    ab.set(doc(anon, 'enquiries/e1/messages/m2'), { senderUid: 'anon1', body: 'On my way', createdAt: now() });
+    ab.update(doc(anon, 'enquiries/e1'), { lastMessageAt: now(), updatedAt: now() });
+    await assertSucceeds(ab.commit());
+    await assertSucceeds(getDocs(collection(db('pat'), 'enquiries/e1/messages')));
+    await assertFails(getDocs(collection(db('mo'), 'enquiries/e1/messages')));
+  });
+
+  test('cannot enquire to yourself', async () => {
+    await assertFails(setDoc(doc(db('pat'), 'enquiries/e1'), {
+      fromUid: 'pat', fromName: 'Pat', recipientUid: 'pat', businessId: null,
+      target: { type: 'provider', id: 'pat' }, subject: '', message: 'Hi',
+      contactPreference: 'in_app', status: 'open', createdAt: now(), updatedAt: now(), lastMessageAt: now(),
+    }));
+  });
+
+  test('a diagnosis records which shop and enquiry it led to', async () => {
+    await seed(env, { 'diagnosticSessions/d1': { uid: 'alice', status: 'completed' } });
+    await assertSucceeds(updateDoc(doc(db('alice'), 'diagnosticSessions/d1'), {
+      outcome: { status: 'pending', providerId: 'pat', enquiryId: 'e1', reportedAt: now() }, updatedAt: now(),
+    }));
+    await assertSucceeds(updateDoc(doc(db('alice'), 'diagnosticSessions/d1'), {
+      outcome: { status: 'resolved_with_provider', providerId: 'pat', enquiryId: 'e1', reportedAt: now() }, updatedAt: now(),
+    }));
+  });
+});
+
 // ------------------------------------------------- content and platform data
 describe('content and platform', () => {
   test('articles: public reads published only; admin writes', async () => {

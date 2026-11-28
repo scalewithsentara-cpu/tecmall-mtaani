@@ -1,11 +1,16 @@
 import { useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { BadgeCheck, Clock, House, Info, LocateFixed, MapPin, MonitorSmartphone, Search, Store } from 'lucide-react';
+import { Link, Navigate, Route, Routes, useSearchParams } from 'react-router-dom';
+import { ArrowRight, BadgeCheck, ChevronRight, Clock, House, Info, LocateFixed, MapPin, MessageCircle, MonitorSmartphone, Phone, Search, Store } from 'lucide-react';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Spinner } from '../../components/ui/Spinner';
 import { SERVICE_CATEGORIES, SERVICE_CATEGORY_NAMES, formatKes, type ServiceMode } from '../../../shared/catalog';
+import { telLink, whatsappLink } from '../../../shared/contact';
 import { distanceKm } from '../../../shared/geo';
+import { RequireAuth } from '../auth/RequireAuth';
+import { useAuth } from '../auth/AuthProvider';
 import { useDirectory, type Provider, type Service } from './data';
+import { MyShopPage } from './MyShopPage';
+import { ShopPage } from './ShopPage';
 
 type Here = { lat: number; lng: number };
 type LocState = { status: 'idle' | 'asking' | 'denied' } | { status: 'ok'; here: Here };
@@ -19,10 +24,24 @@ const modeText: Record<ServiceMode, [string, typeof Store]> = {
 const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 
 export function NearbyPage() {
+  return (
+    <Routes>
+      <Route index element={<Directory />} />
+      <Route path="shop/:providerId" element={<ShopPage />} />
+      <Route path="my-shop" element={<RequireAuth><MyShopPage /></RequireAuth>} />
+      <Route path="join" element={<Navigate to="/nearby/my-shop" replace />} />
+    </Routes>
+  );
+}
+
+function Directory() {
+  const { hasRole } = useAuth();
   const { providers, services, loading, error } = useDirectory();
   const [params, setParams] = useSearchParams();
   // Smart Diagnostics links here with ?categories=a,b
   const selected = useMemo(() => (params.get('categories') ?? '').split(',').filter(Boolean), [params]);
+  // ...and ?from=<diagnosis id>, which follows the person to the shop's enquiry form.
+  const from = params.get('from');
   const [text, setText] = useState('');
   const [loc, setLoc] = useState<LocState>({ status: 'idle' });
 
@@ -48,10 +67,13 @@ export function NearbyPage() {
       .sort((a, b) => (a.km ?? Infinity) - (b.km ?? Infinity) || a.p.displayName.localeCompare(b.p.displayName));
   }, [providers, selected, text, loc]);
 
-  const toggle = (id: string) => {
-    const next = selected.includes(id) ? selected.filter((c) => c !== id) : [...selected, id];
-    setParams(next.length ? { categories: next.join(',') } : {}, { replace: true });
+  const setCategories = (next: string[]) => {
+    const p: Record<string, string> = {};
+    if (next.length) p.categories = next.join(',');
+    if (from) p.from = from;
+    setParams(p, { replace: true });
   };
+  const toggle = (id: string) => setCategories(selected.includes(id) ? selected.filter((c) => c !== id) : [...selected, id]);
 
   const locate = () => {
     if (!navigator.geolocation) return setLoc({ status: 'denied' });
@@ -83,7 +105,7 @@ export function NearbyPage() {
       </PageHeader>
 
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="group" aria-label="Services">
-        <Chip active={selected.length === 0} onClick={() => setParams({}, { replace: true })}>All services</Chip>
+        <Chip active={selected.length === 0} onClick={() => setCategories([])}>All services</Chip>
         {SERVICE_CATEGORIES.map((id) => (
           <Chip key={id} active={selected.includes(id)} onClick={() => toggle(id)}>
             {SERVICE_CATEGORY_NAMES[id]}
@@ -103,12 +125,22 @@ export function NearbyPage() {
           <ul className="grid gap-3 lg:grid-cols-2">
             {shown.map(({ p, km }) => (
               <li key={p.id}>
-                <ProviderCard provider={p} km={km} services={servicesByOwner.get(p.id) ?? []} highlight={selected} />
+                <ProviderCard provider={p} km={km} services={servicesByOwner.get(p.id) ?? []} highlight={selected} from={from} />
               </li>
             ))}
           </ul>
         </>
       )}
+
+      <Link to="/nearby/my-shop" className="card flex items-center justify-between gap-4 bg-brand-yellow ring-0 transition hover:brightness-95">
+        <span>
+          <span className="block font-bold text-brand-navy">{hasRole('provider') ? 'Manage your shop' : 'Do you run a repair shop?'}</span>
+          <span className="block text-sm text-brand-navy/75">
+            {hasRole('provider') ? 'Enquiries, services, prices and opening hours.' : 'List it free and get enquiries from customers nearby.'}
+          </span>
+        </span>
+        <ArrowRight className="h-5 w-5 shrink-0 text-brand-navy" aria-hidden="true" />
+      </Link>
     </div>
   );
 }
@@ -132,14 +164,19 @@ function formatKm(km: number): string {
   return km < 1 ? `${Math.round(km * 1000)} m away` : `${km < 10 ? km.toFixed(1) : Math.round(km)} km away`;
 }
 
-function ProviderCard({ provider: p, km, services, highlight }: { provider: Provider; km: number | null; services: Service[]; highlight: string[] }) {
+function ProviderCard({ provider: p, km, services, highlight, from }: { provider: Provider; km: number | null; services: Service[]; highlight: string[]; from: string | null }) {
   const today = p.hours?.[DAYS[new Date().getDay()]];
   const sorted = [...services].sort((a, b) => Number(highlight.includes(b.categoryId)) - Number(highlight.includes(a.categoryId)));
+  const href = `/nearby/shop/${p.id}${from ? `?from=${encodeURIComponent(from)}` : ''}`;
   return (
     <article className="card flex h-full flex-col gap-3">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="font-bold leading-snug">{p.displayName}</h2>
+          <h2 className="font-bold leading-snug">
+            <Link to={href} className="hover:text-brand-blue hover:underline">
+              {p.displayName}
+            </Link>
+          </h2>
           {p.headline && <p className="text-sm text-ink-muted">{p.headline}</p>}
         </div>
         {p.verification?.status === 'verified' ? (
@@ -190,10 +227,26 @@ function ProviderCard({ provider: p, km, services, highlight }: { provider: Prov
         </ul>
       )}
 
-      {p.seed && (
+      {p.seed ? (
         <p className="mt-auto flex items-start gap-1.5 text-xs text-ink-muted">
           <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" /> An example of how professionals will appear. Contact details and enquiries come with real listings.
         </p>
+      ) : (
+        <div className="mt-auto flex flex-wrap gap-2">
+          {p.contact?.phone && (
+            <a href={telLink(p.contact.phone)} className="btn-primary px-3 py-2 text-sm">
+              <Phone className="h-4 w-4" aria-hidden="true" /> Call
+            </a>
+          )}
+          {p.contact?.whatsapp && (
+            <a href={whatsappLink(p.contact.whatsapp, `Hello ${p.displayName}, I found you on TechMall.`)} target="_blank" rel="noreferrer" className="btn-ghost px-3 py-2 text-sm text-emerald-700">
+              <MessageCircle className="h-4 w-4" aria-hidden="true" /> WhatsApp
+            </a>
+          )}
+          <Link to={href} className="btn-ghost px-3 py-2 text-sm">
+            Send enquiry <ChevronRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        </div>
       )}
     </article>
   );

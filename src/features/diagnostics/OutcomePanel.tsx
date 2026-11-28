@@ -67,7 +67,7 @@ export function OutcomePanel({ session, t }: { session: Session; t: Strings }) {
                   className={`btn-ghost justify-start py-2 text-left text-sm ${outcome === o ? 'border-brand-blue text-brand-blue' : ''}`}
                   onClick={() =>
                     run(async () => {
-                      await saveOutcome(session.id, o);
+                      await saveOutcome(session, o);
                       setEditing(false);
                     })
                   }
