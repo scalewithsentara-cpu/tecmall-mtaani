@@ -6,6 +6,8 @@ import { formatPhone, telLink, whatsappLink } from '../../../shared/contact';
 import { useAuth } from '../auth/AuthProvider';
 import { saveEnquiryOutcome, sendMessage, setEnquiryStatus, useEnquiry, useMessages, useShopName, type Enquiry } from './data';
 import { StatusBadge, when } from './EnquiriesPage';
+import { QuickReplies } from './QuickReplies';
+import { AlertsCard } from '../../components/ui/AlertsCard';
 
 /** One conversation between a customer and a shop. Both sides use this page. */
 export function EnquiryThread() {
@@ -74,6 +76,7 @@ export function EnquiryThread() {
       <div ref={end} />
 
       <Reply e={enquiry} uid={user.uid} isShop={isShop} />
+      <AlertsCard who={isShop ? 'shop' : 'customer'} />
       {!isShop && <OutcomeCard e={enquiry} />}
     </div>
   );
@@ -143,6 +146,7 @@ function Reply({ e, uid, isShop }: { e: Enquiry; uid: string; isShop: boolean })
 
   return (
     <form onSubmit={submit} className="card space-y-2 p-4">
+      {isShop && <QuickReplies uid={uid} onPick={(text) => setBody((b) => (b.trim() ? `${b.trim()} ${text}` : text))} />}
       <label className="sr-only" htmlFor="reply">
         Reply
       </label>

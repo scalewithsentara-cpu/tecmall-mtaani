@@ -4,7 +4,7 @@ import tailwindcss from '@tailwindcss/vite';
 import type { IncomingMessage } from 'node:http';
 
 /**
- * Serves the Vercel functions in api/ during `npm run dev`, so Smart Diagnostics works
+ * Serves the Vercel functions in api/ (api/<name>.ts at /api/<name>) during `npm run dev`, so they work
  * locally without the Vercel CLI. Server-only env vars (GEMINI_API_KEY, FIREBASE_*) are
  * read from .env.local into process.env for the dev server only. They never reach the browser:
  * only VITE_* variables reach client code.
@@ -14,9 +14,11 @@ function devApi(): Plugin {
     name: 'techmall-dev-api',
     apply: 'serve',
     configureServer(server: ViteDevServer) {
-      server.middlewares.use('/api/diagnose', async (req: IncomingMessage, res, next) => {
+      server.middlewares.use('/api', async (req: IncomingMessage, res, next) => {
+        const name = /^\/([a-z0-9-]+)/.exec(req.url ?? '')?.[1];
+        if (!name) return next();
         try {
-          const mod = await server.ssrLoadModule('/api/diagnose.ts');
+          const mod = await server.ssrLoadModule(`/api/${name}.ts`);
           const chunks: Buffer[] = [];
           for await (const chunk of req) chunks.push(chunk as Buffer);
           const url = (req as IncomingMessage & { originalUrl?: string }).originalUrl ?? req.url;

@@ -38,6 +38,7 @@ export type ShopProfile = {
   serviceCategoryIds: ServiceCategoryId[];
   serviceModes: ServiceMode[];
   serviceRadiusKm: number | null;
+  brands: string[];
   area: string;
   city: string;
   address: string;
@@ -49,7 +50,7 @@ export type ShopProfile = {
   published: boolean;
 };
 
-export type MyProvider = ShopProfile & { exists: boolean; verification?: string; moderation?: string };
+export type MyProvider = ShopProfile & { exists: boolean; verification?: string; moderation?: string; photoURL: string | null; photoUrls: string[] };
 
 export const EMPTY_PROFILE: ShopProfile = {
   displayName: '',
@@ -58,6 +59,7 @@ export const EMPTY_PROFILE: ShopProfile = {
   serviceCategoryIds: [],
   serviceModes: ['walk_in'],
   serviceRadiusKm: null,
+  brands: [],
   area: '',
   city: 'Nairobi',
   address: '',
@@ -85,6 +87,7 @@ function fromDoc(d: any): MyProvider {
     serviceCategoryIds: d.serviceCategoryIds ?? [],
     serviceModes: d.serviceModes ?? [],
     serviceRadiusKm: d.serviceRadiusKm ?? null,
+    brands: d.brands ?? [],
     area: d.location?.area ?? '',
     city: d.location?.city ?? '',
     address: d.location?.address ?? '',
@@ -94,6 +97,8 @@ function fromDoc(d: any): MyProvider {
     whatsapp: d.contact?.whatsapp ?? '',
     hours: d.hours ?? {},
     published: d.published ?? false,
+    photoURL: d.photoURL ?? null,
+    photoUrls: d.photoUrls ?? [],
     verification: d.verification?.status,
     moderation: d.moderation?.status,
   };
@@ -130,6 +135,7 @@ function profileFields(p: ShopProfile) {
     serviceCategoryIds: p.serviceCategoryIds,
     serviceModes: p.serviceModes,
     serviceRadiusKm: p.serviceModes.includes('home_visit') ? p.serviceRadiusKm : null,
+    brands: p.brands,
     location: hasPin
       ? {
           geo: new GeoPoint(p.lat!, p.lng!),
@@ -147,6 +153,7 @@ function profileFields(p: ShopProfile) {
       p.displayName,
       p.area,
       p.city,
+      ...p.brands,
       ...p.serviceCategoryIds.map((c) => SERVICE_CATEGORY_NAMES[c]),
     ),
   };

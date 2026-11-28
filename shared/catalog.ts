@@ -39,6 +39,12 @@ export { SERVICE_CATEGORIES };
 /** TechMtaani's own seller profile (sellers/{id}); listings it sells use this ownerUid. */
 export const TECHMALL_SELLER_ID = 'techmall';
 
+/** Brands a repair shop can say it works on (providers.brands). Popular in Kenya first. */
+export const DEVICE_BRANDS = [
+  'Samsung', 'Tecno', 'Infinix', 'itel', 'Apple', 'Xiaomi', 'Oppo', 'Vivo', 'Nokia', 'Huawei', 'Realme', 'Google Pixel',
+  'HP', 'Dell', 'Lenovo', 'Acer', 'ASUS', 'Toshiba', 'MacBook', 'Hisense', 'LG', 'Sony', 'TCL', 'Vitron', 'PlayStation', 'Xbox', 'Canon', 'Epson',
+] as const;
+
 export type Condition = 'new' | 'refurbished' | 'used';
 export type Availability = 'in_stock' | 'limited' | 'out_of_stock' | 'on_order';
 export type ServiceMode = 'walk_in' | 'home_visit' | 'remote';

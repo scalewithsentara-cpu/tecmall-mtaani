@@ -57,7 +57,7 @@ function Directory() {
     return providers
       .filter((p) => selected.length === 0 || p.serviceCategoryIds.some((c) => selected.includes(c)))
       .filter((p) => {
-        const hay = `${p.displayName} ${p.headline ?? ''} ${p.location?.area ?? ''} ${p.location?.city ?? ''} ${p.serviceCategoryIds.map((c) => SERVICE_CATEGORY_NAMES[c as keyof typeof SERVICE_CATEGORY_NAMES] ?? c).join(' ')}`.toLowerCase();
+        const hay = `${p.displayName} ${p.headline ?? ''} ${(p.brands ?? []).join(' ')} ${p.location?.area ?? ''} ${p.location?.city ?? ''} ${p.serviceCategoryIds.map((c) => SERVICE_CATEGORY_NAMES[c as keyof typeof SERVICE_CATEGORY_NAMES] ?? c).join(' ')}`.toLowerCase();
         return words.every((w) => hay.includes(w));
       })
       .map((p) => {
@@ -92,7 +92,7 @@ function Directory() {
           <label className="relative block flex-1">
             <span className="sr-only">Search services or areas</span>
             <Search className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-ink-muted" aria-hidden="true" />
-            <input className="input pl-10" placeholder="Search e.g. screen, Westlands, Mombasa" value={text} onChange={(e) => setText(e.target.value)} />
+            <input className="input pl-10" placeholder="Search e.g. screen, Samsung, Westlands" value={text} onChange={(e) => setText(e.target.value)} />
           </label>
           <button type="button" className="btn-accent" onClick={locate} disabled={loc.status === 'asking'}>
             <LocateFixed className="h-4 w-4" aria-hidden="true" />
@@ -171,7 +171,8 @@ function ProviderCard({ provider: p, km, services, highlight, from }: { provider
   return (
     <article className="card flex h-full flex-col gap-3">
       <div className="flex items-start justify-between gap-3">
-        <div>
+        {p.photoURL && <img src={p.photoURL} alt="" loading="lazy" className="h-11 w-11 shrink-0 rounded-xl object-cover ring-1 ring-brand-navy/10" />}
+        <div className="min-w-0 flex-1">
           <h2 className="font-bold leading-snug">
             <Link to={href} className="hover:text-brand-blue hover:underline">
               {p.displayName}

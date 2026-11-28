@@ -240,6 +240,8 @@ service cloud.firestore {
             && d.contact.keys().hasOnly(['phone', 'whatsapp', 'email', 'website'])
             && optStr(d.contact, 'phone', 20) && optStr(d.contact, 'whatsapp', 20)
             && optStr(d.contact, 'email', 200) && optStr(d.contact, 'website', 300)))
+        && optList(d, 'photoUrls', 6)
+        && (!('brands' in d) || (d.brands is list && d.brands.size() <= 30))
         && (!('hours' in d) || (d.hours is map
             && d.hours.keys().hasOnly(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'])));
     }
@@ -276,6 +278,17 @@ service cloud.firestore {
       allow update: if adminModerationOk('providers/' + providerId);
 
       allow delete: if signedIn() && uid() == providerId;
+
+      // The shop's own working settings (saved quick replies). Never public.
+      match /private/{docId} {
+        allow read, delete: if signedIn() && uid() == providerId;
+        allow create, update: if hasRole('provider') && uid() == providerId
+          && docId == 'settings'
+          && incoming().keys().hasOnly(['quickReplies', 'updatedAt'])
+          && incoming().quickReplies is list
+          && incoming().quickReplies.size() <= 20
+          && updatedNow();
+      }
     }
 
     // ---------------------------------------------------------- 3.3 sellers
@@ -650,6 +663,20 @@ service cloud.firestore {
     // Per-person and global daily counters for Smart Diagnostics. Server only.
 
     match /rateLimits/{limitId} {
+      allow read, write: if false;
+    }
+
+    // ----------------------------------------------- enquiry alerts (Web Push)
+    // VAPID keys, each person's device subscriptions and the last alert per enquiry.
+    // Server only (api/push.ts).
+
+    match /pushKeys/{id} {
+      allow read, write: if false;
+    }
+    match /pushSubscriptions/{id} {
+      allow read, write: if false;
+    }
+    match /pushLog/{id} {
       allow read, write: if false;
     }
   }

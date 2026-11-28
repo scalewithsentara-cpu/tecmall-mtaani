@@ -1,0 +1,47 @@
+/** Shop logo and photos endpoint against the Firestore emulator, with a fake blob store. */
+import { beforeEach, expect, test, vi } from 'vitest';
+import { adminDb } from '../../server/firebaseAdmin.js';
+import { handleProviderImages, MAX_SHOP_PHOTOS, type ProviderImageDeps } from '../../server/providers/images.js';
+
+const db = adminDb();
+const PROJECT = process.env.GCLOUD_PROJECT ?? 'demo-techmall';
+const blob = { put: vi.fn(async (path: string) => `https://blob.example/${path}`), del: vi.fn(async () => undefined) };
+const deps: ProviderImageDeps = { db, blob, verify: async (token) => ({ uid: token }) };
+const png = () => new Blob([new Uint8Array([137, 80, 78, 71, 1])], { type: 'image/png' });
+function post(token: string, kind: string, file: Blob = png()) {
+  const form = new FormData();
+  form.append('kind', kind);
+  form.append('file', file, 'x');
+  return new Request('http://x', { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: form });
+}
+const del = (token: string, url: string) =>
+  new Request('http://x', { method: 'DELETE', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify({ url }) });
+
+beforeEach(async () => {
+  await fetch(`http://${process.env.FIRESTORE_EMULATOR_HOST}/emulator/v1/projects/${PROJECT}/databases/(default)/documents`, { method: 'DELETE' });
+  blob.put.mockClear();
+  blob.del.mockClear();
+  await db.doc('users/pat').set({ roles: ['user', 'provider'], status: 'active' });
+  await db.doc('users/joe').set({ roles: ['user'], status: 'active' });
+  await db.doc('providers/pat').set({ ownerUid: 'pat', displayName: 'Pat' });
+});
+
+test('a shop sets and replaces its logo, adds and removes photos', async () => {
+  const first = (await handleProviderImages(post('pat', 'logo'), deps)).body.url as string;
+  const second = (await handleProviderImages(post('pat', 'logo'), deps)).body.url as string;
+  expect((await db.doc('providers/pat').get()).get('photoURL')).toBe(second);
+  expect(blob.del).toHaveBeenCalledWith(first);
+
+  const photo = (await handleProviderImages(post('pat', 'photo'), deps)).body.url as string;
+  expect((await db.doc('providers/pat').get()).get('photoUrls')).toEqual([photo]);
+  expect((await handleProviderImages(del('pat', photo), deps)).status).toBe(200);
+  expect((await db.doc('providers/pat').get()).get('photoUrls')).toEqual([]);
+});
+
+test('only shop owners, only images, only their own files, at most the limit', async () => {
+  expect((await handleProviderImages(post('joe', 'logo'), deps)).status).toBe(403);
+  expect((await handleProviderImages(post('pat', 'logo', new Blob(['x'], { type: 'text/html' })), deps)).status).toBe(415);
+  expect((await handleProviderImages(del('pat', 'https://blob.example/someone-else.png'), deps)).status).toBe(404);
+  await db.doc('providers/pat').update({ photoUrls: Array.from({ length: MAX_SHOP_PHOTOS }, (_, i) => `u${i}`) });
+  expect((await handleProviderImages(post('pat', 'photo'), deps)).status).toBe(409);
+});

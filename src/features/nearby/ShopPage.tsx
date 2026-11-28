@@ -9,6 +9,7 @@ import { ensureUserProfile } from '../auth/userProfile';
 import { auth } from '../../lib/firebase';
 import { createEnquiry, type ContactPreference } from '../enquiries/data';
 import { DAY_KEYS, DAY_NAMES } from './myShop';
+import { AlertsCard } from '../../components/ui/AlertsCard';
 import { useDiagnosisContext, useShop, type DiagnosisContext, type ShopDetail } from './shopData';
 
 /** Public shop page: details, prices, and the three ways to get in touch (call, WhatsApp, enquiry). */
@@ -47,7 +48,8 @@ export function ShopPage() {
 
       <header className="card space-y-3">
         <div className="flex items-start justify-between gap-3">
-          <div>
+          {shop.photoURL && <img src={shop.photoURL} alt="" className="h-14 w-14 shrink-0 rounded-2xl object-cover ring-1 ring-brand-navy/10" />}
+          <div className="min-w-0 flex-1">
             <h1 className="text-2xl font-bold">{shop.displayName}</h1>
             {shop.headline && <p className="text-ink-muted">{shop.headline}</p>}
           </div>
@@ -64,6 +66,17 @@ export function ShopPage() {
           {[shop.location?.address, shop.location?.area, shop.location?.city].filter(Boolean).join(', ')}
         </p>
         {shop.bio && <p className="whitespace-pre-line">{shop.bio}</p>}
+        {shop.photoUrls && shop.photoUrls.length > 0 && (
+          <ul className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" aria-label="Shop photos">
+            {shop.photoUrls.map((u) => (
+              <li key={u} className="shrink-0">
+                <a href={u} target="_blank" rel="noreferrer">
+                  <img src={u} alt="" loading="lazy" className="h-28 w-36 rounded-xl object-cover ring-1 ring-brand-navy/10" />
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
         <div className="flex flex-wrap gap-1.5">
           {shop.serviceCategoryIds.map((c) => (
             <span key={c} className="rounded-full bg-brand-blue-50 px-2.5 py-1 text-xs font-semibold text-brand-blue">
@@ -71,6 +84,11 @@ export function ShopPage() {
             </span>
           ))}
         </div>
+        {shop.brands && shop.brands.length > 0 && (
+          <p className="text-sm">
+            <span className="font-semibold">Works on:</span> {shop.brands.join(', ')}
+          </p>
+        )}
         {isMine && (
           <p className="rounded-xl bg-brand-yellow/30 p-3 text-sm">
             This is how customers see your shop. <Link to="/nearby/my-shop" className="font-semibold text-brand-blue underline">Manage your shop</Link>
@@ -192,6 +210,9 @@ function EnquiryForm({ shop, diagnosis }: { shop: ShopDetail; diagnosis: Diagnos
         <Link to={`/enquiries/${sentId}`} className="mt-2 inline-flex font-semibold text-brand-blue underline">
           Open your enquiry
         </Link>
+        <div className="mt-3">
+          <AlertsCard who="customer" />
+        </div>
       </div>
     );
 

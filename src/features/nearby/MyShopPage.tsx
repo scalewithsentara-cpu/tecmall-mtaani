@@ -8,6 +8,8 @@ import { EnquiryList } from '../enquiries/EnquiriesPage';
 import { useEnquiries } from '../enquiries/data';
 import { ProfileForm } from './ProfileForm';
 import { ServicesManager } from './ServicesManager';
+import { ShopPhotos } from './ShopPhotos';
+import { AlertsCard } from '../../components/ui/AlertsCard';
 import { EMPTY_PROFILE, becomeProvider, saveProfile, setPublished, useMyProvider, type ShopProfile } from './myShop';
 
 type Tab = 'enquiries' | 'services' | 'profile';
@@ -115,9 +117,10 @@ function Dashboard({ uid, shop }: { uid: string; shop: NonNullable<ReturnType<ty
 
       {tab === 'enquiries' && (
         <div className="space-y-3">
+          <AlertsCard who="shop" />
           <EnquiryList list={enquiries} side="received" />
           <p className="flex items-start gap-1.5 text-xs text-ink-muted">
-            <ListChecks className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" /> Check here often: TechMtaani doesn't send email or SMS alerts yet. Customers can also call or WhatsApp you directly.
+            <ListChecks className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" /> Turn on alerts on each phone or computer you use. Customers can also call or WhatsApp you directly.
           </p>
         </div>
       )}
@@ -127,7 +130,12 @@ function Dashboard({ uid, shop }: { uid: string; shop: NonNullable<ReturnType<ty
         </p>
       )}
       {tab === 'services' && <ServicesManager uid={uid} shopName={shop.displayName} city={shop.city} categories={shop.serviceCategoryIds} />}
-      {tab === 'profile' && <ProfileForm initial={shop} isNew={false} onSave={(p) => saveProfile(uid, p, false)} />}
+      {tab === 'profile' && (
+        <div className="space-y-5">
+          <ShopPhotos logo={shop.photoURL} photos={shop.photoUrls} />
+          <ProfileForm initial={shop} isNew={false} onSave={(p) => saveProfile(uid, p, false)} />
+        </div>
+      )}
     </div>
   );
 }
