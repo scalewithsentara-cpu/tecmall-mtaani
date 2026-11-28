@@ -21,7 +21,11 @@ The app runs without Firebase config (a yellow banner says so), but sign-in stay
 3. In **Authentication > Sign-in method**, enable **Email/Password**, **Google** and **Anonymous** (guests trying Smart Diagnostics).
 4. Add your dev and Vercel domains under **Authentication > Settings > Authorized domains**.
 
-Never commit `.env.local`. On Vercel, set the same `VITE_FIREBASE_*` variables in the project's environment settings.
+Never commit `.env.local`. The live project's public web config (techmall-9d627) is built into `src/lib/firebase.ts`, so Vercel needs no `VITE_FIREBASE_*` variables; set them only to point a build at another Firebase project.
+
+### Live deployment
+
+Vercel project `tecmall-mtaani` (team `tecmtaani`) deploys every push to `main`. It needs two server-only variables, set in Vercel under Settings > Environment Variables: `GEMINI_API_KEY` and `FIREBASE_SERVICE_ACCOUNT` (the whole service account JSON). The Vercel domain must be listed in Firebase Authentication's authorized domains.
 
 ## Scripts
 
