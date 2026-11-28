@@ -1,12 +1,184 @@
-import { ShoppingBag } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Link, Route, Routes, useParams, useSearchParams } from 'react-router-dom';
+import { ArrowLeft, Search, ShoppingBag, Store } from 'lucide-react';
 import { PageHeader } from '../../components/ui/PageHeader';
-import { ComingSoon } from '../../components/ui/ComingSoon';
+import { Spinner } from '../../components/ui/Spinner';
+import { PRODUCT_CATEGORIES, TECHMALL_SELLER_ID } from '../../../shared/catalog';
+import { useListing, useListings, type Listing } from './data';
+import { AvailabilityBadge, CategoryIcon, conditionText, priceText } from './ui';
 
 export function MarketplacePage() {
   return (
+    <Routes>
+      <Route index element={<Catalog />} />
+      <Route path=":id" element={<ListingDetail />} />
+    </Routes>
+  );
+}
+
+const categoryOrder = new Map<string, number>(PRODUCT_CATEGORIES.map((c, i) => [c.id, i]));
+
+function Catalog() {
+  const { data, loading, error } = useListings();
+  const [params, setParams] = useSearchParams();
+  const category = params.get('category') ?? '';
+  const [text, setText] = useState('');
+
+  const shown = useMemo(() => {
+    const words = text.toLowerCase().split(/\s+/).filter(Boolean);
+    return data
+      .filter((l) => !category || l.categoryId === category)
+      .filter((l) => {
+        const hay = `${l.title} ${l.brand} ${l.model} ${l.categoryId}`.toLowerCase();
+        return words.every((w) => hay.includes(w));
+      })
+      .sort((a, b) => (categoryOrder.get(a.categoryId) ?? 99) - (categoryOrder.get(b.categoryId) ?? 99) || (a.price.amount ?? 0) - (b.price.amount ?? 0));
+  }, [data, category, text]);
+
+  const pick = (id: string) => setParams(id ? { category: id } : {}, { replace: true });
+
+  return (
     <div className="space-y-5">
-      <PageHeader icon={ShoppingBag} title="Marketplace" subtitle="Discover gadgets and electronics from trusted sellers." />
-      <ComingSoon phase="Phase 3">Catalogues, categories, brands, search and product enquiries are built here.</ComingSoon>
+      <PageHeader icon={ShoppingBag} title="Marketplace" subtitle="Phones, laptops, TVs and more from TechMall's own store.">
+        <label className="relative block">
+          <span className="sr-only">Search products</span>
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-ink-muted" aria-hidden="true" />
+          <input className="input pl-10" placeholder="Search e.g. Samsung, PS5, router" value={text} onChange={(e) => setText(e.target.value)} />
+        </label>
+      </PageHeader>
+
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="group" aria-label="Categories">
+        <Chip active={!category} onClick={() => pick('')}>All</Chip>
+        {PRODUCT_CATEGORIES.map((c) => (
+          <Chip key={c.id} active={category === c.id} onClick={() => pick(c.id)}>
+            <CategoryIcon id={c.id} className="h-4 w-4" /> {c.name}
+          </Chip>
+        ))}
+      </div>
+
+      {loading ? (
+        <Spinner label="Loading products" />
+      ) : error ? (
+        <p className="card text-ink-muted">We couldn't load products right now. Please refresh the page.</p>
+      ) : shown.length === 0 ? (
+        <p className="card text-ink-muted">No products match yet. Try another word or category.</p>
+      ) : (
+        <>
+          <p className="text-sm text-ink-muted">{shown.length} products · prices in Kenya shillings</p>
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {shown.map((l) => (
+              <li key={l.id}>
+                <ProductCard listing={l} />
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
     </div>
+  );
+}
+
+function Chip({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-semibold transition ${
+        active ? 'bg-brand-navy text-white' : 'bg-surface-raised text-brand-navy ring-1 ring-brand-navy/10 hover:ring-brand-blue'
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
+
+function ProductCard({ listing: l }: { listing: Listing }) {
+  const specs = Object.values(l.specs ?? {}).slice(0, 3);
+  return (
+    <Link to={l.id} className="card group flex h-full gap-4 transition hover:-translate-y-0.5 hover:ring-brand-blue/40">
+      <span className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-brand-blue-50 text-brand-blue transition group-hover:bg-brand-blue group-hover:text-white">
+        <CategoryIcon id={l.categoryId} className="h-8 w-8" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="flex flex-wrap items-center gap-1.5 text-xs text-ink-muted">
+          {l.brand}
+          {l.condition !== 'new' && <span className="rounded-full bg-brand-yellow/40 px-2 py-0.5 font-semibold text-brand-navy">{conditionText[l.condition]}</span>}
+        </span>
+        <span className="mt-0.5 block font-semibold leading-snug">{l.title}</span>
+        {specs.length > 0 && <span className="mt-1 block truncate text-xs text-ink-muted">{specs.join(' · ')}</span>}
+        <span className="mt-2 flex flex-wrap items-center gap-2">
+          <span className="text-lg font-bold text-brand-blue">{priceText(l.price)}</span>
+          <AvailabilityBadge value={l.availability} />
+        </span>
+      </span>
+    </Link>
+  );
+}
+
+function ListingDetail() {
+  const { id } = useParams();
+  const { data: l, loading } = useListing(id);
+  if (loading) return <Spinner label="Loading product" />;
+  if (!l)
+    return (
+      <div className="space-y-4">
+        <BackLink />
+        <p className="card text-ink-muted">This product is no longer available.</p>
+      </div>
+    );
+
+  return (
+    <div className="space-y-4">
+      <BackLink />
+      <article className="card space-y-5">
+        <div className="flex gap-4">
+          <span className="grid h-20 w-20 shrink-0 place-items-center rounded-2xl bg-brand-blue-50 text-brand-blue">
+            <CategoryIcon id={l.categoryId} className="h-10 w-10" />
+          </span>
+          <div>
+            <p className="text-sm text-ink-muted">
+              {l.brand} · {conditionText[l.condition]}
+            </p>
+            <h1 className="text-2xl font-bold leading-tight">{l.title}</h1>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <span className="text-2xl font-bold text-brand-blue">{priceText(l.price)}</span>
+              <AvailabilityBadge value={l.availability} />
+            </div>
+          </div>
+        </div>
+
+        <p>{l.description}</p>
+
+        {Object.keys(l.specs ?? {}).length > 0 && (
+          <dl className="grid gap-x-6 gap-y-2 rounded-2xl bg-surface p-4 sm:grid-cols-2">
+            {Object.entries(l.specs).map(([k, v]) => (
+              <div key={k} className="flex justify-between gap-3 border-b border-brand-navy/5 pb-2 text-sm">
+                <dt className="capitalize text-ink-muted">{k}</dt>
+                <dd className="text-right font-medium">{v}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+
+        {l.ownerUid === TECHMALL_SELLER_ID && (
+          <p className="flex items-center gap-2 text-sm text-ink-muted">
+            <Store className="h-4 w-4 text-brand-blue" aria-hidden="true" /> Sold by TechMall. Prices are a guide and may change.
+          </p>
+        )}
+
+        <div className="rounded-2xl bg-brand-yellow/30 p-4 text-sm text-brand-navy">
+          Ordering and product enquiries are coming soon.
+        </div>
+      </article>
+    </div>
+  );
+}
+
+function BackLink() {
+  return (
+    <Link to="/marketplace" className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-blue">
+      <ArrowLeft className="h-4 w-4" aria-hidden="true" /> All products
+    </Link>
   );
 }
