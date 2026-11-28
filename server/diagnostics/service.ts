@@ -146,12 +146,13 @@ export async function runDiagnosis(deps: Deps, caller: Caller, sessionId: string
   // 3. Ask the model, then check and clean what it said before storing it.
   const locale = toLocale(session.locale);
   try {
-    const text = await model.generate({
+    const reply = await model.generate({
       system: systemInstruction(locale),
       text: userText(session as SessionInput),
       images,
     });
-    const result = normalizeResult(parseModelJson(text), { model: model.id, locale });
+    const { text, model: answeredBy } = typeof reply === 'object' ? reply : { text: reply, model: model.id };
+    const result = normalizeResult(parseModelJson(text), { model: answeredBy, locale });
     await ref.update({
       status: 'completed',
       result: { ...result, analysedAt: FieldValue.serverTimestamp() },
