@@ -1,0 +1,51 @@
+@import 'tailwindcss';
+
+/* TechMall design tokens (brand spec from the handoff brief, section 6). */
+@theme {
+  --font-sans: 'Outfit', ui-sans-serif, system-ui, sans-serif;
+
+  --color-brand-blue: #075bff;
+  --color-brand-blue-600: #0049d6;
+  --color-brand-blue-50: #e8f0ff;
+  --color-brand-yellow: #ffd43b;
+  --color-brand-yellow-600: #e6b800;
+  --color-brand-navy: #10234a;
+  --color-brand-navy-800: #0b1a38;
+  --color-brand-navy-700: #1a3263;
+
+  /* "Avoid excessively white layouts": a tinted surface instead of pure white. */
+  --color-surface: #eef3fb;
+  --color-surface-raised: #ffffff;
+  --color-ink: #10234a;
+  --color-ink-muted: #4a5a7a;
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-surface font-sans text-ink antialiased;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-brand-blue;
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-brand-blue px-4 py-3 font-semibold text-white transition hover:bg-brand-blue-600 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .btn-accent {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-brand-yellow px-4 py-3 font-semibold text-brand-navy transition hover:bg-brand-yellow-600 active:scale-[0.98];
+  }
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-brand-navy/15 bg-surface-raised px-4 py-3 font-semibold text-brand-navy transition hover:border-brand-blue hover:text-brand-blue active:scale-[0.98] disabled:opacity-60;
+  }
+  .card {
+    @apply rounded-2xl bg-surface-raised p-5 shadow-sm ring-1 ring-brand-navy/5;
+  }
+  .input {
+    @apply w-full rounded-xl border border-brand-navy/15 bg-surface-raised px-4 py-3 text-ink placeholder:text-ink-muted/70 focus:border-brand-blue focus:outline-none focus:ring-2 focus:ring-brand-blue/20;
+  }
+}
