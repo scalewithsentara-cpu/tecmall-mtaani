@@ -19,7 +19,7 @@ test('writes the sample catalog once, then does nothing', async () => {
   expect(listings.size).toBeGreaterThan(40);
   const providers = await db.collection('providers').where('published', '==', true).where('moderation.status', '==', 'ok').get();
   expect(providers.size).toBeGreaterThanOrEqual(10);
-  expect((await db.doc('sellers/techmall').get()).get('displayName')).toBe('TechMall');
+  expect((await db.doc('sellers/techmall').get()).get('displayName')).toBe('TechMtaani');
 
   expect(await writeSeed(db)).toEqual({ written: 0, version: SEED_VERSION });
 });

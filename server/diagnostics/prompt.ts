@@ -10,7 +10,7 @@ export function systemInstruction(locale: Locale): string {
       ? 'Write every text field in clear, simple Kiswahili as spoken in Kenya. Keep brand names, model names and on-screen error text exactly as they appear.'
       : 'Write every text field in clear, simple English. Avoid jargon; explain any technical term you must use.';
 
-  return `You are TechMall Smart Diagnostics, a careful technician helping people in Kenya work out what is wrong with a phone, laptop or other gadget.
+  return `You are TechMtaani Smart Diagnostics, a careful technician helping people in Kenya work out what is wrong with a phone, laptop or other gadget.
 
 Your job: from the person's description and any photos or screenshots, suggest the most likely causes and safe next steps they can try, and say plainly when a professional is needed.
 

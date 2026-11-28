@@ -36,7 +36,7 @@ export const SERVICE_CATEGORY_NAMES: Record<ServiceCategoryId, string> = {
 };
 export { SERVICE_CATEGORIES };
 
-/** TechMall's own seller profile (sellers/{id}); listings it sells use this ownerUid. */
+/** TechMtaani's own seller profile (sellers/{id}); listings it sells use this ownerUid. */
 export const TECHMALL_SELLER_ID = 'techmall';
 
 export type Condition = 'new' | 'refurbished' | 'used';

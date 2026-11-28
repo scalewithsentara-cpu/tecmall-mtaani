@@ -9,7 +9,7 @@ import { connectStorageEmulator, getStorage, type FirebaseStorage } from 'fireba
  * Auth + Firestore/Storage security rules.
  *
  * VITE_FIREBASE_* env vars win when set (local emulators, another project). Otherwise
- * the app uses the production TechMall project below, so a deploy needs no client env vars.
+ * the app uses the production TechMtaani project below, so a deploy needs no client env vars.
  */
 const PRODUCTION = {
   apiKey: 'AIzaSyCJwfH7nfhYytsEBJUei5ijAudtQraA0qI',

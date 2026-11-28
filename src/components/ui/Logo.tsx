@@ -13,10 +13,10 @@ export function LogoMark({ className = 'h-8 w-8' }: { className?: string }) {
 
 export function Logo({ tone = 'dark' }: { tone?: 'dark' | 'light' }) {
   return (
-    <Link to="/" className="flex items-center gap-2" aria-label="TechMall home">
+    <Link to="/" className="flex items-center gap-2" aria-label="TechMtaani home">
       <LogoMark />
       <span className={`text-xl font-bold tracking-tight ${tone === 'light' ? 'text-white' : 'text-brand-navy'}`}>
-        Tech<span className="text-brand-yellow">Mall</span>
+        Tech<span className="text-brand-yellow">Mtaani</span>
       </span>
     </Link>
   );

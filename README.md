@@ -1,4 +1,4 @@
-# TechMall
+# TechMtaani
 
 **The Technology Destination.** Diagnose gadget problems, find nearby technology professionals, discover products, learn, and bring tech businesses onto one platform.
 
