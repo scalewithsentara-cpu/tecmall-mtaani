@@ -175,8 +175,13 @@ describe('runDiagnosis', () => {
     const throwing = fakeModel(async () => Promise.reject(new Error('quota')));
     expect(await runDiagnosis(deps(throwing.model), alice, 's1')).toMatchObject({ code: 'ai_failed' });
 
+    // Failed tries are given back, so only the successful one counts against the quota.
+    const quotaPath = `rateLimits/diagnose_alice_${new Date().toISOString().slice(0, 10)}`;
+    expect((await db.doc(quotaPath).get()).get('count')).toBe(0);
+
     const good = fakeModel();
     expect(await runDiagnosis(deps(good.model), alice, 's1')).toEqual({ ok: true, status: 'completed' });
+    expect((await db.doc(quotaPath).get()).get('count')).toBe(1);
   });
 
   test('suspended accounts cannot run analyses', async () => {

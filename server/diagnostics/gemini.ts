@@ -20,13 +20,24 @@ export const DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash';
 // The function may run for 60 s (api/diagnose.ts); leave room for Firestore writes.
 const TIMEOUT_MS = 50_000;
 
+/** Waits before each retry when Gemini says it is overloaded (common on the free tier). */
+const RETRY_DELAYS_MS = [2_000, 5_000];
+
+export function isOverloaded(err: unknown): boolean {
+  const status = (err as { status?: unknown } | null)?.status;
+  if (status === 429 || status === 503) return true;
+  const message = err instanceof Error ? err.message : String(err);
+  return /"code":\s*(429|503)|UNAVAILABLE|RESOURCE_EXHAUSTED|high demand/.test(message);
+}
+
 export function geminiModel(apiKey: string, modelId = DEFAULT_GEMINI_MODEL): DiagnoseModel {
   const ai = new GoogleGenAI({ apiKey });
   return {
     id: modelId,
     async generate({ system, text, images }) {
       const started = Date.now();
-      const response = await ai.models.generateContent({
+      const deadline = AbortSignal.timeout(TIMEOUT_MS);
+      const call = () => ai.models.generateContent({
         model: modelId,
         contents: [
           {
@@ -42,12 +53,21 @@ export function geminiModel(apiKey: string, modelId = DEFAULT_GEMINI_MODEL): Dia
           maxOutputTokens: 4096,
           // A diagnosis needs care, not deep reasoning; low thinking keeps replies to seconds.
           thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-          abortSignal: AbortSignal.timeout(TIMEOUT_MS),
+          abortSignal: deadline,
         },
-      }).catch((err: unknown) => {
-        console.error('gemini call failed', { model: modelId, ms: Date.now() - started });
-        throw err;
       });
+      let response;
+      for (let attempt = 0; ; attempt++) {
+        try {
+          response = await call();
+          break;
+        } catch (err) {
+          const retry = attempt < RETRY_DELAYS_MS.length && isOverloaded(err) && !deadline.aborted;
+          console.error('gemini call failed', { model: modelId, ms: Date.now() - started, attempt, retry });
+          if (!retry) throw err;
+          await new Promise((r) => setTimeout(r, RETRY_DELAYS_MS[attempt]));
+        }
+      }
       console.info('gemini replied', { model: modelId, ms: Date.now() - started, finish: response.candidates?.[0]?.finishReason });
       return response.text;
     },

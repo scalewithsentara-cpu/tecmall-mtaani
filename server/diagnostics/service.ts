@@ -74,16 +74,16 @@ export async function runDiagnosis(deps: Deps, caller: Caller, sessionId: string
   if (!SESSION_ID.test(sessionId)) return { ok: false, code: 'bad_request', httpStatus: 400 };
 
   const ref = db.collection('diagnosticSessions').doc(sessionId);
+  const today = dayKey(now());
+  const quotaRef = db.collection('rateLimits').doc(`diagnose_${caller.uid}_${today}`);
+  const globalRef = db.collection('rateLimits').doc(`diagnose_all_${today}`);
   let session: DocumentData;
 
   // 1. Claim the session and spend quota in one transaction, so a double tap or two
   //    tabs cannot run (and pay for) the same analysis twice.
   try {
     session = await db.runTransaction(async (tx) => {
-      const today = dayKey(now());
       const userRef = db.collection('users').doc(caller.uid);
-      const quotaRef = db.collection('rateLimits').doc(`diagnose_${caller.uid}_${today}`);
-      const globalRef = db.collection('rateLimits').doc(`diagnose_all_${today}`);
       const [snap, userSnap, quotaSnap, globalSnap] = await Promise.all([
         tx.get(ref),
         tx.get(userRef),
@@ -161,6 +161,9 @@ export async function runDiagnosis(deps: Deps, caller: Caller, sessionId: string
     return { ok: true, status: 'completed' };
   } catch (err) {
     console.error('diagnosis failed', { sessionId, error: err instanceof Error ? err.message : String(err) });
+    // The person got nothing, so give the try back (Gemini overload is common on the free tier).
+    const refund = { count: FieldValue.increment(-1) };
+    await Promise.all([quotaRef.update(refund), globalRef.update(refund)]).catch(() => undefined);
     return fail('ai_failed', 502);
   }
 }
