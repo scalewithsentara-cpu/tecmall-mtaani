@@ -33,7 +33,7 @@ export function HomePage() {
       </section>
 
       <section aria-labelledby="pillars" className="space-y-3">
-        <h2 id="pillars" className="text-lg font-bold">Explore TechMall</h2>
+        <h2 id="pillars" className="text-lg font-bold">Explore TechMtaani</h2>
         <div className="grid gap-3 sm:grid-cols-2">
           {pillars.map(({ to, label, icon: Icon }) => (
             <Link key={to} to={to} className="card group flex items-start gap-4 transition hover:-translate-y-0.5 hover:ring-brand-blue/40">

@@ -2,7 +2,7 @@ import { adminConfigured, adminDb } from '../server/firebaseAdmin.js';
 import { writeSeed } from '../server/seed/seed.js';
 
 /**
- * POST /api/seed writes TechMall's sample catalog (server/seed/data.ts) into Firestore.
+ * POST /api/seed writes TechMtaani's sample catalog (server/seed/data.ts) into Firestore.
  * It is idempotent: once config/seed holds the current version it writes nothing, so
  * repeated calls cost one read. All sample documents carry seed: true for cleanup.
  */

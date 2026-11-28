@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// TechMall Cloud Storage security rules. See docs/data-model.md section 4.
+// TechMtaani Cloud Storage security rules. See docs/data-model.md section 4.
 // Roles are read from Firestore (cross-service rules), so the same users/{uid}.roles
 // document drives both databases.
 

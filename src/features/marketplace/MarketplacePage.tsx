@@ -43,7 +43,7 @@ function Catalog() {
 
   return (
     <div className="space-y-5">
-      <PageHeader icon={ShoppingBag} title="Marketplace" subtitle="Phones, laptops, TVs and more from TechMall's own store.">
+      <PageHeader icon={ShoppingBag} title="Marketplace" subtitle="Phones, laptops, TVs and more from TechMtaani's own store.">
         <label className="relative block">
           <span className="sr-only">Search products</span>
           <Search className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-ink-muted" aria-hidden="true" />
@@ -206,7 +206,7 @@ function ListingDetail() {
 
         {l.ownerUid === TECHMALL_SELLER_ID && (
           <p className="flex items-center gap-2 text-sm text-ink-muted">
-            <Store className="h-4 w-4 text-brand-blue" aria-hidden="true" /> Sold by TechMall. Prices are a guide and may change.
+            <Store className="h-4 w-4 text-brand-blue" aria-hidden="true" /> Sold by TechMtaani. Prices are a guide and may change.
           </p>
         )}
 

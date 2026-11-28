@@ -47,7 +47,7 @@ export function PhotosPage() {
         <div className="card flex items-start gap-3">
           <Lock className="mt-0.5 h-5 w-5 shrink-0 text-brand-blue" aria-hidden="true" />
           <p>
-            Only TechMall admins can manage product photos.{' '}
+            Only TechMtaani admins can manage product photos.{' '}
             {!user || user.isAnonymous ? (
               <Link to="/sign-in" className="font-semibold text-brand-blue">
                 Sign in

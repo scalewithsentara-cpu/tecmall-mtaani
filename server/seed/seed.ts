@@ -9,14 +9,14 @@ import { SEED_LISTINGS, SEED_PROVIDERS } from './data.js';
  * Bump when the sample data changes, so the next seed call rewrites it.
  * config/seed records the version last written; a call with the same version writes nothing.
  */
-export const SEED_VERSION = 1;
+export const SEED_VERSION = 2; // 2: renamed TechMall to TechMtaani
 
 const NAIROBI_CBD = { lat: -1.2841, lng: 36.8233 };
 
 /** Firestore documents for the sample catalog, keyed by path. Every one has seed: true. */
 export function seedDocuments(): Map<string, Record<string, unknown>> {
   const docs = new Map<string, Record<string, unknown>>();
-  const stamp = { seed: true, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() };
+  const stamp = { seed: true, updatedAt: FieldValue.serverTimestamp() };
   const location = (lat: number, lng: number, area: string, city: string) => ({
     geo: new GeoPoint(lat, lng),
     geohash: geohash(lat, lng),
@@ -34,8 +34,8 @@ export function seedDocuments(): Map<string, Record<string, unknown>> {
 
   docs.set(`sellers/${TECHMALL_SELLER_ID}`, {
     ownerUid: TECHMALL_SELLER_ID,
-    displayName: 'TechMall',
-    bio: "TechMall's own store: new and refurbished gadgets, checked by our technicians.",
+    displayName: 'TechMtaani',
+    bio: "TechMtaani's own store: new and refurbished gadgets, checked by our technicians.",
     location: location(NAIROBI_CBD.lat, NAIROBI_CBD.lng, 'CBD', 'Nairobi'),
     contact: {},
     businessId: null,
@@ -119,7 +119,8 @@ export async function writeSeed(db: Firestore): Promise<{ written: number; versi
   const docs = [...seedDocuments()];
   for (let i = 0; i < docs.length; i += 400) {
     const batch = db.batch();
-    for (const [path, data] of docs.slice(i, i + 400)) batch.set(db.doc(path), data);
+    // merge keeps fields added since seeding, such as product photos (imageUrls).
+    for (const [path, data] of docs.slice(i, i + 400)) batch.set(db.doc(path), data, { merge: true });
     await batch.commit();
   }
   await marker.set({ version: SEED_VERSION, documents: docs.length, seededAt: FieldValue.serverTimestamp() });

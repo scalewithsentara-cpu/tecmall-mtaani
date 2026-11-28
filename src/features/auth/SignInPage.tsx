@@ -128,7 +128,7 @@ export function SignInPage() {
               <>
                 <button type="button" className="text-brand-blue hover:underline" onClick={() => setMode('reset')}>Forgot password?</button>
                 <span className="text-ink-muted">
-                  New to TechMall?{' '}
+                  New to TechMtaani?{' '}
                   <button type="button" className="font-semibold text-brand-blue hover:underline" onClick={() => setMode('sign-up')}>Create an account</button>
                 </span>
               </>

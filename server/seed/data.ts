@@ -5,7 +5,7 @@ import type { Availability, Condition, ProductCategoryId, ServiceMode } from '..
  * Sample content so the pilot does not look empty. Every document written from here
  * carries `seed: true` so it can be found and removed before production.
  *
- * Products: TechMall's own stock. Prices are typical Kenyan retail prices in KES,
+ * Products: TechMtaani's own stock. Prices are typical Kenyan retail prices in KES,
  * checked against Kenyan price lists (priceinkenya.com, dealfit.co.ke,
  * citygadgetskenya.co.ke, kenyaprice.com) in November 2026, otherwise estimated.
  * Guess: they are a guide, not live prices.
@@ -124,7 +124,7 @@ export const SEED_LISTINGS: SeedListing[] = [
   p('sandisk-ultra-microsd-128', 'accessories', 'SanDisk', 'Ultra microSDXC 128 GB', 1_800, { capacity: '128 GB', speed: 'Up to 140 MB/s', class: 'A1, Class 10' }, 'Extra storage for phones, cameras and dashcams.'),
   p('samsung-25w-charger', 'accessories', 'Samsung', '25W USB-C Super Fast Charger', 2_500, { output: '25 W', port: 'USB-C', plug: 'UK 3-pin' }, 'Original fast charger for Samsung phones.'),
   p('anker-20w-charger', 'accessories', 'Anker', '20W USB-C Charger', 2_300, { output: '20 W', port: 'USB-C', compatibility: 'iPhone and Android' }, 'Fast, safe charging for iPhone and Android.'),
-  p('tempered-glass-protector', 'accessories', 'TechMall', 'Tempered Glass Screen Protector', 500, { fit: 'Most popular models', fitting: 'Free fitting in store' }, 'Protect your screen before the first crack.'),
+  p('tempered-glass-protector', 'accessories', 'TechMtaani', 'Tempered Glass Screen Protector', 500, { fit: 'Most popular models', fitting: 'Free fitting in store' }, 'Protect your screen before the first crack.'),
 ];
 
 export type SeedService = { id: string; title: string; categoryId: ServiceCategoryId; priceFrom: number; turnaround: string; description: string };

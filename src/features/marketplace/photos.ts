@@ -31,7 +31,7 @@ export async function preparePhoto(file: File): Promise<Blob> {
 
 const messages: Record<string, string> = {
   unauthenticated: 'Please sign in again.',
-  forbidden: 'Only TechMall admins can change product photos.',
+  forbidden: 'Only TechMtaani admins can change product photos.',
   unsupported_type: 'Use a JPG, PNG or WebP photo.',
   too_large: 'This photo is too big. Try a smaller one.',
   too_many: 'This product already has 10 photos. Remove one first.',

@@ -1,6 +1,6 @@
-# TechMall data model and access rules
+# TechMtaani data model and access rules
 
-Status: proposal for review · Phase 1 (Foundation) · Source: *TechMall Greenfield Development Handoff*
+Status: proposal for review · Phase 1 (Foundation) · Source: *TechMall Greenfield Development Handoff* (the brief's original name for the product)
 
 This document defines the Cloud Firestore data model, the Cloud Storage layout, and the security rules that enforce role permissions on the server. The rules live in [`firestore.rules`](../firestore.rules) and [`storage.rules`](../storage.rules), the query indexes in [`firestore.indexes.json`](../firestore.indexes.json), and the rules tests in [`tests/rules/`](../tests/rules/).
 
@@ -95,7 +95,7 @@ The document id is the owner's uid, so each person has at most one provider prof
 | `location` | map | `geo` (geopoint), `geohash`, `area`, `city`, `country`, `address` |
 | `contact` | map | `phone`, `whatsapp`, `email`, `website` (public) |
 | `hours` | map | e.g. `{ mon: "08:00-18:00" }` |
-| `businessId` | string \| null | if they work for a business on TechMall |
+| `businessId` | string \| null | if they work for a business on TechMtaani |
 | `published` | bool | owner's on/off switch |
 | `verification` | map | `status`: `unverified` → `pending` → `verified` \| `rejected`; `requestedAt`, `reviewedBy`, `reviewedAt`, `note` |
 | `moderation` | map | *admin*. `status`: `ok` \| `suspended` \| `removed`; `reason` |
@@ -164,7 +164,7 @@ No cart, order or payment fields. The brief defers transactions; enquiries are t
 
 ### 3.7 `diagnosticSessions/{sessionId}` — Smart Diagnostics
 
-One document per problem a person brings to TechMall.
+One document per problem a person brings to TechMtaani.
 
 | Field | Type | Writer | Notes |
 |---|---|---|---|
@@ -289,7 +289,7 @@ Storage rules read the same `users/{uid}` document from Firestore for roles and 
 
 ## 5. Successful Assistance Outcomes (SAO)
 
-The brief makes SAO the primary metric: *did the person get the help they came for?* TechMall has two places where help happens, so outcomes are captured in both, always reported by the person who needed help.
+The brief makes SAO the primary metric: *did the person get the help they came for?* TechMtaani has two places where help happens, so outcomes are captured in both, always reported by the person who needed help.
 
 **Diagnostic outcome** (`diagnosticSessions.outcome`):
 
@@ -441,4 +441,4 @@ The tests live in their own folder with their own `package.json`, so they do not
 
 ## 11. Sample data (pilot only)
 
-`POST /api/seed` (api/seed.ts) writes the sample catalog in `server/seed/data.ts`: TechMall's own products (`sellers/techmall`, `listings/seed-*`), made-up repair shops (`providers/seed-*`, `services/seed-*`) and the product and service `categories`. Every sample document has `seed: true`, and the app labels sample providers "Sample listing". `config/seed.version` records what was written, so repeat calls write nothing; bump `SEED_VERSION` to rewrite. **Before production:** delete every document where `seed == true` (keep `categories` if they are still wanted), and remove api/seed.ts.
+`POST /api/seed` (api/seed.ts) writes the sample catalog in `server/seed/data.ts`: TechMtaani's own products (`sellers/techmall`, `listings/seed-*`), made-up repair shops (`providers/seed-*`, `services/seed-*`) and the product and service `categories`. Every sample document has `seed: true`, and the app labels sample providers "Sample listing". `config/seed.version` records what was written, so repeat calls write nothing; bump `SEED_VERSION` to rewrite. **Before production:** delete every document where `seed == true` (keep `categories` if they are still wanted), and remove api/seed.ts.
