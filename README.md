@@ -65,9 +65,25 @@ Font: **Outfit** (Google Fonts). Shared component classes: `btn-primary`, `btn-a
 
 Following section 7 of the handoff brief: the mobile bottom bar (and desktop top bar) holds **Home, Diagnostics, Nearby, Marketplace, Learn**. **Business Hub** has its own dedicated entry button in the header, and **Support Center** is reachable from the header icon.
 
-## Roles
+## Users and roles
 
-`src/features/auth/roles.ts` reads a `role` custom claim from the Firebase ID token (`user`, `provider`, `seller`, `business`, `admin`). This only shapes the UI. Real enforcement must live in Firestore/Storage security rules and server code.
+Roles follow `docs/data-model.md` section 2. Each person has a `users/{uid}` document with a `roles` list (always includes `user`; can also hold `provider`, `seller`, `business`, `admin`) and a `status` of `active` or `suspended`.
+
+- `AuthProvider` subscribes to that document and exposes `roles`, `status` and `hasRole()`.
+- On first sign-in the app creates the document with exactly `displayName`, `photoURL`, `roles: ['user']`, `status: 'active'`, `createdAt`, `updatedAt` (see `src/features/auth/userProfile.ts`), which is what the security rules accept.
+- `signInAnonymously()` gives guest access, intended for trying Smart Diagnostics before signing up.
+
+This only shapes the UI. Enforcement lives in `firestore.rules` and `storage.rules`.
+
+## Local emulators
+
+`firebase.json` points at the rules files in the repo root. To run fully offline:
+
+```bash
+npx firebase-tools emulators:start --only auth,firestore,storage --project demo-techmall
+# .env.local: VITE_FIREBASE_PROJECT_ID=demo-techmall, VITE_USE_FIREBASE_EMULATORS=true, other values any placeholder
+npm run dev
+```
 
 ## Deploy
 

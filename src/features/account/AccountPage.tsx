@@ -3,7 +3,7 @@ import { PageHeader } from '../../components/ui/PageHeader';
 import { useAuth } from '../auth/AuthProvider';
 
 export function AccountPage() {
-  const { user, role, signOut } = useAuth();
+  const { user, roles, status, signOut } = useAuth();
   if (!user) return null;
 
   return (
@@ -12,7 +12,11 @@ export function AccountPage() {
       <div className="card space-y-3">
         <div className="flex justify-between text-sm">
           <span className="text-ink-muted">Account type</span>
-          <span className="font-semibold capitalize">{role ?? 'user'}</span>
+          <span className="font-semibold capitalize">{user.isAnonymous ? 'Guest' : roles.join(', ')}</span>
+        </div>
+        <div className="flex justify-between text-sm">
+          <span className="text-ink-muted">Status</span>
+          <span className={`font-semibold capitalize ${status === 'suspended' ? 'text-red-600' : ''}`}>{status ?? '…'}</span>
         </div>
         <div className="flex justify-between text-sm">
           <span className="text-ink-muted">Email verified</span>

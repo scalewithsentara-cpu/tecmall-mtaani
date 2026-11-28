@@ -2,25 +2,33 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import {
   GoogleAuthProvider,
   createUserWithEmailAndPassword,
-  onIdTokenChanged,
+  onAuthStateChanged,
   sendPasswordResetEmail,
+  signInAnonymously as fbSignInAnonymously,
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut as fbSignOut,
   updateProfile,
   type User,
 } from 'firebase/auth';
-import { auth, isFirebaseConfigured } from '../../lib/firebase';
-import { toRole, type Role } from './roles';
+import { doc, onSnapshot } from 'firebase/firestore';
+import { auth, db, isFirebaseConfigured } from '../../lib/firebase';
+import { toRoles, toStatus, type AccountStatus, type Role } from './roles';
+import { ensureUserProfile } from './userProfile';
 
 type AuthState = {
   user: User | null;
-  role: Role | null;
+  /** From users/{uid}.roles. Empty while signed out or before the profile loads. */
+  roles: Role[];
+  status: AccountStatus | null;
+  hasRole: (role: Role) => boolean;
   loading: boolean;
   configured: boolean;
   signInWithEmail: (email: string, password: string) => Promise<void>;
   signUpWithEmail: (name: string, email: string, password: string) => Promise<void>;
   signInWithGoogle: () => Promise<void>;
+  /** Guest access, e.g. to try Smart Diagnostics before creating an account. */
+  signInAnonymously: () => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
   signOut: () => Promise<void>;
 };
@@ -34,29 +42,57 @@ function requireAuth() {
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
-  const [role, setRole] = useState<Role | null>(null);
-  const [loading, setLoading] = useState(isFirebaseConfigured);
+  const [authReady, setAuthReady] = useState(!isFirebaseConfigured);
+  const [roles, setRoles] = useState<Role[]>([]);
+  const [status, setStatus] = useState<AccountStatus | null>(null);
+  const [profileReady, setProfileReady] = useState(true);
 
   useEffect(() => {
     if (!auth) return;
-    // onIdTokenChanged also fires when custom claims refresh, so role stays current.
-    return onIdTokenChanged(auth, async (next) => {
+    return onAuthStateChanged(auth, (next) => {
       setUser(next);
-      if (next) {
-        const token = await next.getIdTokenResult();
-        setRole(toRole(token.claims.role));
-      } else {
-        setRole(null);
-      }
-      setLoading(false);
+      setProfileReady(!next);
+      setAuthReady(true);
     });
   }, []);
+
+  // Subscribe to users/{uid}; create it on first sign-in.
+  useEffect(() => {
+    if (!user || !db) {
+      setRoles([]);
+      setStatus(null);
+      return;
+    }
+    return onSnapshot(
+      doc(db, 'users', user.uid),
+      (snap) => {
+        if (!snap.exists()) {
+          if (!snap.metadata.fromCache) {
+            ensureUserProfile(user).catch((err) => console.error('Could not create user profile', err));
+          }
+          return;
+        }
+        const data = snap.data();
+        setRoles(toRoles(data.roles));
+        setStatus(toStatus(data.status));
+        setProfileReady(true);
+      },
+      (err) => {
+        console.error('Could not load user profile', err);
+        setRoles(['user']);
+        setStatus(null);
+        setProfileReady(true);
+      },
+    );
+  }, [user]);
 
   const value = useMemo<AuthState>(
     () => ({
       user,
-      role,
-      loading,
+      roles,
+      status,
+      hasRole: (role) => status === 'active' && roles.includes(role),
+      loading: !authReady || !profileReady,
       configured: isFirebaseConfigured,
       async signInWithEmail(email, password) {
         await signInWithEmailAndPassword(requireAuth(), email, password);
@@ -64,9 +100,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       async signUpWithEmail(name, email, password) {
         const cred = await createUserWithEmailAndPassword(requireAuth(), email, password);
         if (name) await updateProfile(cred.user, { displayName: name });
+        await ensureUserProfile(cred.user, name || undefined);
       },
       async signInWithGoogle() {
         await signInWithPopup(requireAuth(), new GoogleAuthProvider());
+      },
+      async signInAnonymously() {
+        await fbSignInAnonymously(requireAuth());
       },
       async resetPassword(email) {
         await sendPasswordResetEmail(requireAuth(), email);
@@ -75,7 +115,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await fbSignOut(requireAuth());
       },
     }),
-    [user, role, loading],
+    [user, roles, status, authReady, profileReady],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

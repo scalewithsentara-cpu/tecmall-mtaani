@@ -31,7 +31,7 @@ export function SignInPage() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  if (user) return <Navigate to={from} replace />;
+  if (user && !user.isAnonymous) return <Navigate to={from} replace />;
 
   async function run(action: () => Promise<void>) {
     setBusy(true);

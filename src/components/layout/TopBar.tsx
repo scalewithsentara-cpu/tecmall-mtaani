@@ -41,7 +41,7 @@ export function TopBar() {
             <span className="hidden sm:inline">{businessNav.label}</span>
             <span className="sm:hidden">{businessNav.short}</span>
           </Link>
-          {user ? (
+          {user && !user.isAnonymous ? (
             <Link to="/account" className="grid h-9 w-9 place-items-center overflow-hidden rounded-full bg-brand-blue" aria-label="Your account">
               {user.photoURL ? (
                 <img src={user.photoURL} alt="" className="h-full w-full object-cover" referrerPolicy="no-referrer" />
