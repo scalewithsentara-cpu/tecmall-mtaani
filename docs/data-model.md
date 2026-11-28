@@ -437,3 +437,7 @@ The tests live in their own folder with their own `package.json`, so they do not
 3. Server platform: Vercel functions or Firebase Cloud Functions? (Section 1.)
 4. Exact SAO definition and follow-up timing. (Section 5.)
 5. Launch city or cities, which drives currency (`KES` assumed), locale (`en-KE`, `sw-KE` assumed) and geohash precision.
+
+## 11. Sample data (pilot only)
+
+`POST /api/seed` (api/seed.ts) writes the sample catalog in `server/seed/data.ts`: TechMall's own products (`sellers/techmall`, `listings/seed-*`), made-up repair shops (`providers/seed-*`, `services/seed-*`) and the product and service `categories`. Every sample document has `seed: true`, and the app labels sample providers "Sample listing". `config/seed.version` records what was written, so repeat calls write nothing; bump `SEED_VERSION` to rewrite. **Before production:** delete every document where `seed == true` (keep `categories` if they are still wanted), and remove api/seed.ts.
