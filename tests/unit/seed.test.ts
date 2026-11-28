@@ -5,6 +5,7 @@ import { SERVICE_CATEGORIES } from '../../shared/diagnostics.js';
 import { PRODUCT_CATEGORIES } from '../../shared/catalog.js';
 import { SEED_LISTINGS, SEED_PROVIDERS } from '../../server/seed/data.js';
 import { seedDocuments } from '../../server/seed/seed.js';
+import { STOCK_PHOTOS } from '../../server/seed/photos.js';
 
 describe('geo helpers', () => {
   test('geohash matches the reference encoding', () => {
@@ -61,4 +62,21 @@ describe('sample catalog', () => {
       expect(l.price).toBeLessThanOrEqual(300_000);
     }
   });
+});
+
+test('stock photos point at real sample products and only free Unsplash images', () => {
+  const ids = new Set(SEED_LISTINGS.map((l) => l.id));
+  for (const id of Object.keys(STOCK_PHOTOS)) expect(ids.has(id), id).toBe(true);
+  expect(Object.keys(STOCK_PHOTOS).length).toBeGreaterThanOrEqual(50);
+  const docs = seedDocuments();
+  for (const l of SEED_LISTINGS) {
+    const url = docs.get(`listings/seed-${l.id}`)!.stockImageUrl as string | null;
+    if (!STOCK_PHOTOS[l.id]) expect(url).toBeNull();
+    else expect(url).toMatch(/^https:\/\/images\.unsplash\.com\/photo-[\w-]+\?/);
+  }
+});
+
+test('Apple stock photos are only used on Apple products', () => {
+  const apple = new Set(['1634403665481-74948d815f03', '1523206489230-c012c64b2b48', '1611186871348-b1ce696e52c9', '1561154464-82e9adf32764', '1606841837239-c5a1a4a07af7', '1546868871-7041f2a55e12']);
+  for (const l of SEED_LISTINGS) if (apple.has(STOCK_PHOTOS[l.id])) expect(l.brand, l.id).toBe('Apple');
 });

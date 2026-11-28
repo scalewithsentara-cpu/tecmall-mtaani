@@ -4,12 +4,13 @@ import { SERVICE_CATEGORIES } from '../../shared/diagnostics.js';
 import { geohash } from '../../shared/geo.js';
 import { searchTokens } from '../../shared/search.js';
 import { SEED_LISTINGS, SEED_PROVIDERS } from './data.js';
+import { STOCK_PHOTOS, stockPhotoUrl } from './photos.js';
 
 /**
  * Bump when the sample data changes, so the next seed call rewrites it.
  * config/seed records the version last written; a call with the same version writes nothing.
  */
-export const SEED_VERSION = 2; // 2: renamed TechMall to TechMtaani
+export const SEED_VERSION = 3; // 2: renamed TechMall to TechMtaani. 3: stock photos.
 
 const NAIROBI_CBD = { lat: -1.2841, lng: 36.8233 };
 
@@ -59,6 +60,8 @@ export function seedDocuments(): Map<string, Record<string, unknown>> {
       price: { amount: l.price, currency: 'KES' },
       specs: l.specs,
       imagePaths: [],
+      // Illustrative stock photo, shown only while the listing has no uploaded photos.
+      stockImageUrl: STOCK_PHOTOS[l.id] ? stockPhotoUrl(STOCK_PHOTOS[l.id]) : null,
       availability: l.availability,
       location: location(NAIROBI_CBD.lat, NAIROBI_CBD.lng, 'CBD', 'Nairobi'),
       status: 'active',
