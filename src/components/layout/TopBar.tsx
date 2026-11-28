@@ -1,0 +1,62 @@
+import { Link, NavLink } from 'react-router-dom';
+import { LifeBuoy, UserRound } from 'lucide-react';
+import { Logo } from '../ui/Logo';
+import { businessNav, primaryNav } from '../../app/navigation';
+import { useAuth } from '../../features/auth/AuthProvider';
+
+export function TopBar() {
+  const { user } = useAuth();
+  const BusinessIcon = businessNav.icon;
+
+  return (
+    <header className="sticky top-0 z-30 bg-brand-navy/95 pt-[env(safe-area-inset-top)] text-white backdrop-blur">
+      <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4">
+        <Logo tone="light" />
+
+        {/* Desktop: pillars sit in the top bar. Mobile uses the bottom tab bar. */}
+        <nav aria-label="Primary" className="ml-6 hidden items-center gap-1 lg:flex">
+          {primaryNav.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.to === '/'}
+              className={({ isActive }) =>
+                `rounded-lg px-3 py-2 text-sm font-medium transition ${isActive ? 'bg-white/10 text-brand-yellow' : 'text-white/80 hover:text-white'}`
+              }
+            >
+              {item.label}
+            </NavLink>
+          ))}
+        </nav>
+
+        <div className="ml-auto flex items-center gap-2">
+          <Link to="/support" className="hidden rounded-lg p-2 text-white/80 hover:text-white sm:inline-flex" aria-label="Support Center">
+            <LifeBuoy className="h-5 w-5" />
+          </Link>
+          <Link
+            to={businessNav.to}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-brand-yellow px-3 py-2 text-sm font-semibold text-brand-navy transition hover:bg-brand-yellow-600"
+          >
+            <BusinessIcon className="h-4 w-4" aria-hidden="true" />
+            <span className="hidden sm:inline">{businessNav.label}</span>
+            <span className="sm:hidden">{businessNav.short}</span>
+          </Link>
+          {user && !user.isAnonymous ? (
+            <Link to="/account" className="grid h-9 w-9 place-items-center overflow-hidden rounded-full bg-brand-blue" aria-label="Your account">
+              {user.photoURL ? (
+                <img src={user.photoURL} alt="" className="h-full w-full object-cover" referrerPolicy="no-referrer" />
+              ) : (
+                <span className="text-sm font-bold">{(user.displayName || user.email || '?').charAt(0).toUpperCase()}</span>
+              )}
+            </Link>
+          ) : (
+            <Link to="/sign-in" className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold text-white hover:bg-white/10">
+              <UserRound className="h-4 w-4" aria-hidden="true" />
+              Sign in
+            </Link>
+          )}
+        </div>
+      </div>
+    </header>
+  );
+}
