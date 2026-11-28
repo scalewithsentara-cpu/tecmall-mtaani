@@ -278,6 +278,17 @@ service cloud.firestore {
       allow update: if adminModerationOk('providers/' + providerId);
 
       allow delete: if signedIn() && uid() == providerId;
+
+      // The shop's own working settings (saved quick replies). Never public.
+      match /private/{docId} {
+        allow read, delete: if signedIn() && uid() == providerId;
+        allow create, update: if hasRole('provider') && uid() == providerId
+          && docId == 'settings'
+          && incoming().keys().hasOnly(['quickReplies', 'updatedAt'])
+          && incoming().quickReplies is list
+          && incoming().quickReplies.size() <= 20
+          && updatedNow();
+      }
     }
 
     // ---------------------------------------------------------- 3.3 sellers

@@ -413,6 +413,16 @@ describe('repair shop journey', () => {
     await assertFails(getDocs(collection(db('mo'), 'enquiries/e1/messages')));
   });
 
+  test('saved quick replies are private to the shop', async () => {
+    const settings = { quickReplies: ['We are open till 6pm'], updatedAt: now() };
+    await assertSucceeds(setDoc(doc(db('pat'), 'providers/pat/private/settings'), settings));
+    await assertSucceeds(getDoc(doc(db('pat'), 'providers/pat/private/settings')));
+    await assertFails(getDoc(doc(db('alice'), 'providers/pat/private/settings')));
+    await assertFails(getDoc(doc(db(null), 'providers/pat/private/settings')));
+    await assertFails(setDoc(doc(db('alice'), 'providers/alice/private/settings'), settings));
+    await assertFails(setDoc(doc(db('pat'), 'providers/pat/private/settings'), { ...settings, secret: 1 }));
+  });
+
   test('cannot enquire to yourself', async () => {
     await assertFails(setDoc(doc(db('pat'), 'enquiries/e1'), {
       fromUid: 'pat', fromName: 'Pat', recipientUid: 'pat', businessId: null,
