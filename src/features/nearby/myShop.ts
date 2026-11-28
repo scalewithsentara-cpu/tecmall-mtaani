@@ -50,7 +50,7 @@ export type ShopProfile = {
   published: boolean;
 };
 
-export type MyProvider = ShopProfile & { exists: boolean; verification?: string; moderation?: string };
+export type MyProvider = ShopProfile & { exists: boolean; verification?: string; moderation?: string; photoURL: string | null; photoUrls: string[] };
 
 export const EMPTY_PROFILE: ShopProfile = {
   displayName: '',
@@ -97,6 +97,8 @@ function fromDoc(d: any): MyProvider {
     whatsapp: d.contact?.whatsapp ?? '',
     hours: d.hours ?? {},
     published: d.published ?? false,
+    photoURL: d.photoURL ?? null,
+    photoUrls: d.photoUrls ?? [],
     verification: d.verification?.status,
     moderation: d.moderation?.status,
   };

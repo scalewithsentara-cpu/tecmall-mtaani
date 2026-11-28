@@ -8,6 +8,7 @@ import { EnquiryList } from '../enquiries/EnquiriesPage';
 import { useEnquiries } from '../enquiries/data';
 import { ProfileForm } from './ProfileForm';
 import { ServicesManager } from './ServicesManager';
+import { ShopPhotos } from './ShopPhotos';
 import { EMPTY_PROFILE, becomeProvider, saveProfile, setPublished, useMyProvider, type ShopProfile } from './myShop';
 
 type Tab = 'enquiries' | 'services' | 'profile';
@@ -127,7 +128,12 @@ function Dashboard({ uid, shop }: { uid: string; shop: NonNullable<ReturnType<ty
         </p>
       )}
       {tab === 'services' && <ServicesManager uid={uid} shopName={shop.displayName} city={shop.city} categories={shop.serviceCategoryIds} />}
-      {tab === 'profile' && <ProfileForm initial={shop} isNew={false} onSave={(p) => saveProfile(uid, p, false)} />}
+      {tab === 'profile' && (
+        <div className="space-y-5">
+          <ShopPhotos logo={shop.photoURL} photos={shop.photoUrls} />
+          <ProfileForm initial={shop} isNew={false} onSave={(p) => saveProfile(uid, p, false)} />
+        </div>
+      )}
     </div>
   );
 }

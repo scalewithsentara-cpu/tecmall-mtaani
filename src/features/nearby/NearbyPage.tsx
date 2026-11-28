@@ -171,7 +171,8 @@ function ProviderCard({ provider: p, km, services, highlight, from }: { provider
   return (
     <article className="card flex h-full flex-col gap-3">
       <div className="flex items-start justify-between gap-3">
-        <div>
+        {p.photoURL && <img src={p.photoURL} alt="" loading="lazy" className="h-11 w-11 shrink-0 rounded-xl object-cover ring-1 ring-brand-navy/10" />}
+        <div className="min-w-0 flex-1">
           <h2 className="font-bold leading-snug">
             <Link to={href} className="hover:text-brand-blue hover:underline">
               {p.displayName}

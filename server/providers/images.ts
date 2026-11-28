@@ -1,0 +1,89 @@
+import { FieldValue, type Firestore } from 'firebase-admin/firestore';
+import type { BlobStore } from '../listings/images.js';
+
+/**
+ * A repair shop's own logo and shop photos (POST /api/provider-images), stored in Vercel
+ * Blob like product photos. Only the shop's owner, holding the provider role on an
+ * active account, can change them. The logo is providers/{uid}.photoURL; shop photos
+ * are providers/{uid}.photoUrls (first = cover).
+ */
+
+export const MAX_SHOP_PHOTOS = 6;
+const MAX_BYTES = 4 * 1024 * 1024;
+const TYPES: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
+
+export type ProviderImageDeps = { db: Firestore; blob: BlobStore; verify: (token: string) => Promise<{ uid: string }> };
+type Result = { status: number; body: Record<string, unknown> };
+const fail = (status: number, code: string): Result => ({ status, body: { ok: false, code } });
+
+async function owner(deps: ProviderImageDeps, request: Request): Promise<string | Result> {
+  const header = request.headers.get('authorization') ?? '';
+  const token = header.startsWith('Bearer ') ? header.slice(7) : '';
+  if (!token) return fail(401, 'unauthenticated');
+  let uid: string;
+  try {
+    uid = (await deps.verify(token)).uid;
+  } catch {
+    return fail(401, 'unauthenticated');
+  }
+  const user = await deps.db.doc(`users/${uid}`).get();
+  const roles = user.get('roles');
+  if (!Array.isArray(roles) || !roles.includes('provider') || user.get('status') !== 'active') return fail(403, 'forbidden');
+  return uid;
+}
+
+/** POST multipart { kind: 'logo' | 'photo', file }; DELETE json { url }. */
+export async function handleProviderImages(request: Request, deps: ProviderImageDeps): Promise<Result> {
+  const uid = await owner(deps, request);
+  if (typeof uid !== 'string') return uid;
+  const ref = deps.db.doc(`providers/${uid}`);
+  const snap = await ref.get();
+  if (!snap.exists) return fail(404, 'no_shop');
+  const logo: string | null = snap.get('photoURL') ?? null;
+  const photos: string[] = snap.get('photoUrls') ?? [];
+
+  if (request.method === 'POST') {
+    let form: FormData;
+    try {
+      form = await request.formData();
+    } catch {
+      return fail(400, 'bad_request');
+    }
+    const kind = form.get('kind');
+    const file = form.get('file');
+    if ((kind !== 'logo' && kind !== 'photo') || !(file instanceof Blob)) return fail(400, 'bad_request');
+    const ext = TYPES[file.type];
+    if (!ext) return fail(415, 'unsupported_type');
+    if (file.size === 0 || file.size > MAX_BYTES) return fail(413, 'too_large');
+    if (kind === 'photo' && photos.length >= MAX_SHOP_PHOTOS) return fail(409, 'too_many');
+
+    const url = await deps.blob.put(`providers/${uid}/${kind}-${crypto.randomUUID()}.${ext}`, Buffer.from(await file.arrayBuffer()), file.type);
+    if (kind === 'logo') {
+      await ref.update({ photoURL: url, updatedAt: FieldValue.serverTimestamp() });
+      if (logo) await deps.blob.del(logo).catch(() => undefined);
+    } else {
+      await ref.update({ photoUrls: FieldValue.arrayUnion(url), updatedAt: FieldValue.serverTimestamp() });
+    }
+    return { status: 200, body: { ok: true, url } };
+  }
+
+  if (request.method === 'DELETE') {
+    let body: { url?: unknown };
+    try {
+      body = (await request.json()) as typeof body;
+    } catch {
+      return fail(400, 'bad_request');
+    }
+    const url = body.url;
+    // Only files this shop uses, so the endpoint can't delete anyone else's blobs.
+    if (typeof url !== 'string' || (url !== logo && !photos.includes(url))) return fail(404, 'not_found');
+    await ref.update(
+      url === logo
+        ? { photoURL: null, updatedAt: FieldValue.serverTimestamp() }
+        : { photoUrls: FieldValue.arrayRemove(url), updatedAt: FieldValue.serverTimestamp() },
+    );
+    await deps.blob.del(url).catch((err) => console.error('blob delete failed', err instanceof Error ? err.message : err));
+    return { status: 200, body: { ok: true } };
+  }
+  return fail(405, 'bad_request');
+}

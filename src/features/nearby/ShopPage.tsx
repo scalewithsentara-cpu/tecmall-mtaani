@@ -47,7 +47,8 @@ export function ShopPage() {
 
       <header className="card space-y-3">
         <div className="flex items-start justify-between gap-3">
-          <div>
+          {shop.photoURL && <img src={shop.photoURL} alt="" className="h-14 w-14 shrink-0 rounded-2xl object-cover ring-1 ring-brand-navy/10" />}
+          <div className="min-w-0 flex-1">
             <h1 className="text-2xl font-bold">{shop.displayName}</h1>
             {shop.headline && <p className="text-ink-muted">{shop.headline}</p>}
           </div>
@@ -64,6 +65,17 @@ export function ShopPage() {
           {[shop.location?.address, shop.location?.area, shop.location?.city].filter(Boolean).join(', ')}
         </p>
         {shop.bio && <p className="whitespace-pre-line">{shop.bio}</p>}
+        {shop.photoUrls && shop.photoUrls.length > 0 && (
+          <ul className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" aria-label="Shop photos">
+            {shop.photoUrls.map((u) => (
+              <li key={u} className="shrink-0">
+                <a href={u} target="_blank" rel="noreferrer">
+                  <img src={u} alt="" loading="lazy" className="h-28 w-36 rounded-xl object-cover ring-1 ring-brand-navy/10" />
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
         <div className="flex flex-wrap gap-1.5">
           {shop.serviceCategoryIds.map((c) => (
             <span key={c} className="rounded-full bg-brand-blue-50 px-2.5 py-1 text-xs font-semibold text-brand-blue">
