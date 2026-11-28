@@ -14,6 +14,8 @@ export type Listing = {
   condition: Condition;
   price: { amount?: number; currency?: string; priceOnRequest?: boolean };
   specs: Record<string, string>;
+  /** Public photo URLs (Vercel Blob); the first is the cover. */
+  imageUrls?: string[];
   availability: Availability;
   ownerUid: string;
   seed?: boolean;

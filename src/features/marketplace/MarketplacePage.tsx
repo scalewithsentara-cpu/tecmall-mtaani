@@ -1,16 +1,19 @@
 import { useMemo, useState } from 'react';
 import { Link, Route, Routes, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Search, ShoppingBag, Store } from 'lucide-react';
+import { ArrowLeft, Camera, Search, ShoppingBag, Store } from 'lucide-react';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Spinner } from '../../components/ui/Spinner';
 import { PRODUCT_CATEGORIES, TECHMALL_SELLER_ID } from '../../../shared/catalog';
 import { useListing, useListings, type Listing } from './data';
 import { AvailabilityBadge, CategoryIcon, conditionText, priceText } from './ui';
+import { useAuth } from '../auth/AuthProvider';
+import { PhotosPage } from './PhotosPage';
 
 export function MarketplacePage() {
   return (
     <Routes>
       <Route index element={<Catalog />} />
+      <Route path="photos" element={<PhotosPage />} />
       <Route path=":id" element={<ListingDetail />} />
     </Routes>
   );
@@ -23,6 +26,7 @@ function Catalog() {
   const [params, setParams] = useSearchParams();
   const category = params.get('category') ?? '';
   const [text, setText] = useState('');
+  const { hasRole } = useAuth();
 
   const shown = useMemo(() => {
     const words = text.toLowerCase().split(/\s+/).filter(Boolean);
@@ -55,6 +59,12 @@ function Catalog() {
           </Chip>
         ))}
       </div>
+
+      {hasRole('admin') && (
+        <Link to="photos" className="btn-ghost w-full sm:w-auto">
+          <Camera className="h-4 w-4" aria-hidden="true" /> Manage product photos
+        </Link>
+      )}
 
       {loading ? (
         <Spinner label="Loading products" />
@@ -97,9 +107,13 @@ function ProductCard({ listing: l }: { listing: Listing }) {
   const specs = Object.values(l.specs ?? {}).slice(0, 3);
   return (
     <Link to={l.id} className="card group flex h-full gap-4 transition hover:-translate-y-0.5 hover:ring-brand-blue/40">
-      <span className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-brand-blue-50 text-brand-blue transition group-hover:bg-brand-blue group-hover:text-white">
-        <CategoryIcon id={l.categoryId} className="h-8 w-8" />
-      </span>
+      {l.imageUrls?.[0] ? (
+        <img src={l.imageUrls[0]} alt="" loading="lazy" className="h-20 w-20 shrink-0 rounded-2xl bg-white object-contain ring-1 ring-brand-navy/5" />
+      ) : (
+        <span className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-brand-blue-50 text-brand-blue transition group-hover:bg-brand-blue group-hover:text-white">
+          <CategoryIcon id={l.categoryId} className="h-8 w-8" />
+        </span>
+      )}
       <span className="min-w-0 flex-1">
         <span className="flex flex-wrap items-center gap-1.5 text-xs text-ink-muted">
           {l.brand}
@@ -119,6 +133,8 @@ function ProductCard({ listing: l }: { listing: Listing }) {
 function ListingDetail() {
   const { id } = useParams();
   const { data: l, loading } = useListing(id);
+  const { hasRole } = useAuth();
+  const [shownImage, setShownImage] = useState(0);
   if (loading) return <Spinner label="Loading product" />;
   if (!l)
     return (
@@ -132,10 +148,37 @@ function ListingDetail() {
     <div className="space-y-4">
       <BackLink />
       <article className="card space-y-5">
+        {l.imageUrls && l.imageUrls.length > 0 && (
+          <div className="space-y-2">
+            <img
+              src={l.imageUrls[Math.min(shownImage, l.imageUrls.length - 1)]}
+              alt={l.title}
+              className="aspect-[4/3] w-full rounded-2xl bg-white object-contain ring-1 ring-brand-navy/5"
+            />
+            {l.imageUrls.length > 1 && (
+              <div className="flex gap-2 overflow-x-auto">
+                {l.imageUrls.map((url, i) => (
+                  <button
+                    key={url}
+                    type="button"
+                    onClick={() => setShownImage(i)}
+                    aria-label={`Photo ${i + 1}`}
+                    aria-pressed={i === shownImage}
+                    className={`shrink-0 rounded-xl ring-2 ${i === shownImage ? 'ring-brand-blue' : 'ring-transparent'}`}
+                  >
+                    <img src={url} alt="" className="h-16 w-16 rounded-xl bg-white object-contain" />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
         <div className="flex gap-4">
-          <span className="grid h-20 w-20 shrink-0 place-items-center rounded-2xl bg-brand-blue-50 text-brand-blue">
-            <CategoryIcon id={l.categoryId} className="h-10 w-10" />
-          </span>
+          {!l.imageUrls?.length && (
+            <span className="grid h-20 w-20 shrink-0 place-items-center rounded-2xl bg-brand-blue-50 text-brand-blue">
+              <CategoryIcon id={l.categoryId} className="h-10 w-10" />
+            </span>
+          )}
           <div>
             <p className="text-sm text-ink-muted">
               {l.brand} · {conditionText[l.condition]}
@@ -170,6 +213,12 @@ function ListingDetail() {
         <div className="rounded-2xl bg-brand-yellow/30 p-4 text-sm text-brand-navy">
           Ordering and product enquiries are coming soon.
         </div>
+
+        {hasRole('admin') && (
+          <Link to={`/marketplace/photos?product=${l.id}`} className="btn-ghost">
+            <Camera className="h-4 w-4" aria-hidden="true" /> Manage photos
+          </Link>
+        )}
       </article>
     </div>
   );
