@@ -153,7 +153,8 @@ Only the owner can change `memberUids`, and the owner can never be removed. **Gu
 | `condition` | `new` \| `refurbished` \| `used` | |
 | `price` | map | `amount` (number), `currency`; or `priceOnRequest: true` |
 | `specs` | map | free-form key/value, e.g. `{ ram: "8 GB" }` |
-| `imagePaths` | array ≤10 | Storage paths under `public/` |
+| `imagePaths` | array ≤10 | Storage paths under `public/` (for when Cloud Storage is on) |
+| `imageUrls` | array ≤10 | Public photo URLs in Vercel Blob, written only by the server (`/api/listing-images`, admins). The first is the cover. Used while Cloud Storage needs the paid plan |
 | `availability` | `in_stock` \| `limited` \| `out_of_stock` \| `on_order` | |
 | `location` | map | optional, for "near me" product search |
 | `status`, `moderation`, `searchTokens`, timestamps | | as services |
