@@ -2,11 +2,11 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 import { Timestamp } from 'firebase-admin/firestore';
 import { adminDb } from '../../server/firebaseAdmin.js';
-import { handlePush, type PushDeps } from '../../server/push/push.js';
+import { handlePush, type PushDeps, type Sender } from '../../server/push/push.js';
 
 const db = adminDb();
 const PROJECT = process.env.GCLOUD_PROJECT ?? 'demo-techmall';
-const send = vi.fn(async () => ({ statusCode: 201 }));
+const send = vi.fn<Sender>(async () => ({ statusCode: 201 }));
 const generateKeys = vi.fn(() => ({ publicKey: 'PUB', privateKey: 'PRIV' }));
 const deps: PushDeps = { db, send, generateKeys, verify: async (t) => ({ uid: t }) };
 const call = (body: unknown, token?: string) =>
