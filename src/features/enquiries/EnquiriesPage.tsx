@@ -18,14 +18,14 @@ export function EnquiriesPage() {
 
 function EnquiryLists() {
   const { user, hasRole } = useAuth();
-  const isShop = hasRole('provider');
+  const isShop = hasRole('provider') || hasRole('seller');
   const [tab, setTab] = useState<'received' | 'sent'>(isShop ? 'received' : 'sent');
   const side = isShop ? tab : 'sent';
   const list = useEnquiries(user?.uid, side);
 
   return (
     <div className="space-y-4">
-      <PageHeader icon={Inbox} title="Enquiries" subtitle={isShop ? 'Messages from customers, and enquiries you sent.' : 'Your messages with repair shops.'} />
+      <PageHeader icon={Inbox} title="Enquiries" subtitle={isShop ? 'Messages from customers, and enquiries you sent.' : 'Your messages with shops and businesses.'} />
       {isShop && (
         <div role="tablist" className="inline-flex rounded-xl bg-surface-raised p-1 ring-1 ring-brand-navy/10">
           {(['received', 'sent'] as const).map((t) => (
@@ -52,7 +52,7 @@ export function EnquiryList({ list, side }: { list: Enquiry[] | undefined; side:
     return (
       <p className="card text-ink-muted">
         {side === 'received' ? (
-          'No customer enquiries yet. They appear here as soon as someone contacts your shop.'
+          'No customer enquiries yet. They appear here as soon as someone contacts your business.'
         ) : (
           <>
             You haven't contacted a shop yet. <Link to="/nearby" className="font-semibold text-brand-blue underline">Find a professional nearby</Link>.
@@ -72,7 +72,7 @@ export function EnquiryList({ list, side }: { list: Enquiry[] | undefined; side:
 }
 
 function Row({ e, side }: { e: Enquiry; side: 'received' | 'sent' }) {
-  const shopName = useShopName(side === 'sent' ? e.target.id : '');
+  const shopName = useShopName(side === 'sent' ? e.recipientUid : '');
   const who = side === 'received' ? e.fromName || 'Customer' : shopName;
   const needsReply = side === 'received' && e.status === 'open';
   return (
@@ -87,6 +87,7 @@ function Row({ e, side }: { e: Enquiry; side: 'received' | 'sent' }) {
             </span>
           )}
         </span>
+        {e.target.type === 'listing' && e.subject && <span className="mt-0.5 block truncate text-xs font-semibold text-brand-blue">{e.subject}</span>}
         <span className={`mt-0.5 block truncate text-sm ${needsReply ? 'font-medium text-ink' : 'text-ink-muted'}`}>{e.message}</span>
         <span className="block text-xs text-ink-muted">{when(e.lastMessageAt?.toDate())}</span>
       </span>

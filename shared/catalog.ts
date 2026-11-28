@@ -52,3 +52,5 @@ export type ServiceMode = 'walk_in' | 'home_visit' | 'remote';
 export function formatKes(amount: number): string {
   return `KES ${Math.round(amount).toLocaleString('en-KE')}`;
 }
+
+export const PRODUCT_CATEGORY_NAMES = Object.fromEntries(PRODUCT_CATEGORIES.map((c) => [c.id, c.name])) as Record<ProductCategoryId, string>;

@@ -62,3 +62,25 @@ test('rejects non-images, missing products and URLs the product does not use', a
   expect(del.status).toBe(404);
   expect(blob.del).not.toHaveBeenCalled();
 });
+
+test("a seller changes photos of their own products only, without audit entries", async () => {
+  await db.doc('users/sam').set({ roles: ['user', 'seller'], status: 'active' });
+  await db.doc('listings/mine').set({ title: 'Laptop', status: 'active', ownerUid: 'sam' });
+  const added = await handleListingImages(post('sam', 'mine', png()), deps);
+  expect(added.status).toBe(200);
+  expect((await db.doc('listings/mine').get()).get('imageUrls')).toEqual([added.body.url]);
+  expect((await db.collection('auditLogs').get()).size).toBe(0);
+
+  // Someone else's product (l1 has no owner match).
+  expect((await handleListingImages(post('sam', 'l1', png()), deps)).status).toBe(403);
+  const del = await handleListingImages(
+    new Request('http://x', { method: 'DELETE', headers: { authorization: 'Bearer sam' }, body: JSON.stringify({ listingId: 'l1', url: 'https://blob.example/x' }) }),
+    deps,
+  );
+  expect(del.status).toBe(403);
+  expect(blob.put).toHaveBeenCalledTimes(1);
+
+  // A suspended seller is refused.
+  await db.doc('users/sam').update({ status: 'suspended' });
+  expect((await handleListingImages(post('sam', 'mine', png()), deps)).status).toBe(403);
+});

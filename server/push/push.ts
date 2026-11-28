@@ -118,8 +118,9 @@ export async function handlePush(request: Request, deps: PushDeps): Promise<Resu
       const latest = await enquiry.ref.collection('messages').orderBy('createdAt', 'desc').limit(1).get();
       text = latest.empty ? (enquiry.get('message') as string) : (latest.docs[0].get('body') as string);
     } else {
-      const shop = await db.doc(`providers/${recipientUid}`).get();
-      title = `${(shop.get('displayName') as string) || 'The shop'} replied`;
+      // Repair shops have a provider profile, gadget sellers a seller profile (or both).
+      const [provider, seller] = await Promise.all([db.doc(`providers/${recipientUid}`).get(), db.doc(`sellers/${recipientUid}`).get()]);
+      title = `${(provider.get('displayName') as string) || (seller.get('displayName') as string) || 'The shop'} replied`;
       const latest = await enquiry.ref.collection('messages').orderBy('createdAt', 'desc').limit(1).get();
       text = latest.empty ? '' : (latest.docs[0].get('body') as string);
     }

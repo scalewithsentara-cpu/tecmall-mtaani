@@ -20,8 +20,62 @@ export type Listing = {
   stockImageUrl?: string | null;
   availability: Availability;
   ownerUid: string;
+  location?: { area?: string; city?: string } | null;
   seed?: boolean;
 };
+
+/** A gadget seller's public profile (sellers/{uid}). */
+export type Seller = {
+  id: string;
+  ownerUid: string;
+  displayName: string;
+  headline?: string;
+  bio?: string;
+  photoURL?: string | null;
+  photoUrls?: string[];
+  offers?: string[];
+  productCategoryIds?: string[];
+  delivery?: boolean;
+  brands?: string[];
+  contact?: { phone?: string; whatsapp?: string };
+  hours?: Record<string, string>;
+  location?: { area?: string; city?: string; address?: string } | null;
+  verification?: { status?: string };
+  seed?: boolean;
+};
+
+/** One seller. undefined while loading, null if missing, hidden or removed. */
+export function useSeller(id: string | undefined): Seller | null | undefined {
+  const [state, setState] = useState<Seller | null | undefined>(undefined);
+  useEffect(() => {
+    setState(undefined);
+    if (!db || !id) return setState(null);
+    let live = true;
+    getDoc(doc(db, 'sellers', id))
+      .then((snap) => live && setState(snap.exists() ? ({ id: snap.id, ...snap.data() } as Seller) : null))
+      .catch(() => live && setState(null)); // hidden sellers aren't readable by the public
+    return () => {
+      live = false;
+    };
+  }, [id]);
+  return state;
+}
+
+/** A seller's shown products. Equality filters only, so no composite index is needed. */
+export function useSellerListings(ownerUid: string | undefined): Listing[] | undefined {
+  const [state, setState] = useState<Listing[] | undefined>(undefined);
+  useEffect(() => {
+    if (!db || !ownerUid) return setState([]);
+    let live = true;
+    getDocs(query(collection(db, 'listings'), where('ownerUid', '==', ownerUid), where('status', '==', 'active'), where('moderation.status', '==', 'ok')))
+      .then((snap) => live && setState(snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Listing).sort((a, b) => a.title.localeCompare(b.title))))
+      .catch(() => live && setState([]));
+    return () => {
+      live = false;
+    };
+  }, [ownerUid]);
+  return state;
+}
 
 /** The photos to show: uploaded ones first, else the sample stock photo (flagged so the UI can label it). */
 export function listingPhotos(l: Listing): { urls: string[]; stock: boolean } {

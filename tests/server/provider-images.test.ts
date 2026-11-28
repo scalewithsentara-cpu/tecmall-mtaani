@@ -45,3 +45,18 @@ test('only shop owners, only images, only their own files, at most the limit', a
   await db.doc('providers/pat').update({ photoUrls: Array.from({ length: MAX_SHOP_PHOTOS }, (_, i) => `u${i}`) });
   expect((await handleProviderImages(post('pat', 'photo'), deps)).status).toBe(409);
 });
+
+test('a gadget seller has a logo too, and a business that does both keeps both profiles in step', async () => {
+  await db.doc('users/sue').set({ roles: ['user', 'seller'], status: 'active' });
+  await db.doc('sellers/sue').set({ ownerUid: 'sue', displayName: 'Sue Gadgets' });
+  const logo = (await handleProviderImages(post('sue', 'logo'), deps)).body.url as string;
+  expect((await db.doc('sellers/sue').get()).get('photoURL')).toBe(logo);
+
+  await db.doc('users/pat').update({ roles: ['user', 'provider', 'seller'] });
+  await db.doc('sellers/pat').set({ ownerUid: 'pat', displayName: 'Pat' });
+  const photo = (await handleProviderImages(post('pat', 'photo'), deps)).body.url as string;
+  expect((await db.doc('providers/pat').get()).get('photoUrls')).toEqual([photo]);
+  expect((await db.doc('sellers/pat').get()).get('photoUrls')).toEqual([photo]);
+  expect((await handleProviderImages(del('pat', photo), deps)).status).toBe(200);
+  expect((await db.doc('sellers/pat').get()).get('photoUrls')).toEqual([]);
+});

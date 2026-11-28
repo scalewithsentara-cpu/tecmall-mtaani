@@ -7,7 +7,7 @@ import { useEnquiries } from '../../features/enquiries/data';
 
 export function TopBar() {
   const { user, hasRole } = useAuth();
-  const received = useEnquiries(hasRole('provider') ? user?.uid : undefined, 'received');
+  const received = useEnquiries(hasRole('provider') || hasRole('seller') ? user?.uid : undefined, 'received');
   const fresh = received?.filter((e) => e.status === 'open').length ?? 0;
   const BusinessIcon = businessNav.icon;
 

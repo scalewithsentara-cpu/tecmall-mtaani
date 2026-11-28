@@ -113,6 +113,8 @@ The document id is the owner's uid, so each person has at most one provider prof
 
 Same shape and rules as providers, without the service fields: `ownerUid`, `displayName`, `bio`, `logoURL`, `location`, `contact`, `businessId`, `published`, `verification`, `moderation`, `stats`, timestamps.
 
+Shares the provider's business details (`headline`, `photoURL`, `photoUrls`, `contact`, `hours`, `brands`, `searchTokens`) plus `productCategoryIds` (≤20) and `delivery` (bool). Both profiles carry `offers` (`['repairs']`, `['sales']` or both). A business that repairs and sells has both `providers/{uid}` and `sellers/{uid}`; the Business Hub (`/business`) edits them as one, and a profile for something the business stopped doing is kept but unpublished. Quick replies live at `providers/{uid}/private/settings` for either role. Sellers manage their own `listings` (ownerType `seller`); listing photos (`imageUrls`) are written only by `/api/listing-images`, which accepts admins (audited) and the listing's owner.
+
 ### 3.4 `businesses/{businessId}` — Business Hub
 
 | Field | Type | Notes |

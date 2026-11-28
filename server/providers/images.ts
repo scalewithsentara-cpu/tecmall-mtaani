@@ -2,10 +2,11 @@ import { FieldValue, type Firestore } from 'firebase-admin/firestore';
 import type { BlobStore } from '../listings/images.js';
 
 /**
- * A repair shop's own logo and shop photos (POST /api/provider-images), stored in Vercel
- * Blob like product photos. Only the shop's owner, holding the provider role on an
- * active account, can change them. The logo is providers/{uid}.photoURL; shop photos
- * are providers/{uid}.photoUrls (first = cover).
+ * A business's own logo and photos (POST /api/provider-images), stored in Vercel Blob
+ * like product photos. Only the owner, holding the provider or seller role on an active
+ * account, can change them. The logo is photoURL and the photos photoUrls (first = cover)
+ * on providers/{uid} and sellers/{uid}; a business that repairs and sells has both
+ * documents, and both get the same values.
  */
 
 export const MAX_SHOP_PHOTOS = 6;
@@ -28,7 +29,7 @@ async function owner(deps: ProviderImageDeps, request: Request): Promise<string 
   }
   const user = await deps.db.doc(`users/${uid}`).get();
   const roles = user.get('roles');
-  if (!Array.isArray(roles) || !roles.includes('provider') || user.get('status') !== 'active') return fail(403, 'forbidden');
+  if (!Array.isArray(roles) || !(roles.includes('provider') || roles.includes('seller')) || user.get('status') !== 'active') return fail(403, 'forbidden');
   return uid;
 }
 
@@ -36,11 +37,16 @@ async function owner(deps: ProviderImageDeps, request: Request): Promise<string 
 export async function handleProviderImages(request: Request, deps: ProviderImageDeps): Promise<Result> {
   const uid = await owner(deps, request);
   if (typeof uid !== 'string') return uid;
-  const ref = deps.db.doc(`providers/${uid}`);
-  const snap = await ref.get();
-  if (!snap.exists) return fail(404, 'no_shop');
+  const snaps = (await Promise.all([deps.db.doc(`providers/${uid}`).get(), deps.db.doc(`sellers/${uid}`).get()])).filter((s) => s.exists);
+  if (!snaps.length) return fail(404, 'no_shop');
+  const snap = snaps[0];
   const logo: string | null = snap.get('photoURL') ?? null;
   const photos: string[] = snap.get('photoUrls') ?? [];
+  const update = async (fields: Record<string, unknown>) => {
+    const batch = deps.db.batch();
+    for (const s of snaps) batch.update(s.ref, { ...fields, updatedAt: FieldValue.serverTimestamp() });
+    await batch.commit();
+  };
 
   if (request.method === 'POST') {
     let form: FormData;
@@ -59,10 +65,10 @@ export async function handleProviderImages(request: Request, deps: ProviderImage
 
     const url = await deps.blob.put(`providers/${uid}/${kind}-${crypto.randomUUID()}.${ext}`, Buffer.from(await file.arrayBuffer()), file.type);
     if (kind === 'logo') {
-      await ref.update({ photoURL: url, updatedAt: FieldValue.serverTimestamp() });
+      await update({ photoURL: url });
       if (logo) await deps.blob.del(logo).catch(() => undefined);
     } else {
-      await ref.update({ photoUrls: FieldValue.arrayUnion(url), updatedAt: FieldValue.serverTimestamp() });
+      await update({ photoUrls: FieldValue.arrayUnion(url) });
     }
     return { status: 200, body: { ok: true, url } };
   }
@@ -77,11 +83,7 @@ export async function handleProviderImages(request: Request, deps: ProviderImage
     const url = body.url;
     // Only files this shop uses, so the endpoint can't delete anyone else's blobs.
     if (typeof url !== 'string' || (url !== logo && !photos.includes(url))) return fail(404, 'not_found');
-    await ref.update(
-      url === logo
-        ? { photoURL: null, updatedAt: FieldValue.serverTimestamp() }
-        : { photoUrls: FieldValue.arrayRemove(url), updatedAt: FieldValue.serverTimestamp() },
-    );
+    await update(url === logo ? { photoURL: null } : { photoUrls: FieldValue.arrayRemove(url) });
     await deps.blob.del(url).catch((err) => console.error('blob delete failed', err instanceof Error ? err.message : err));
     return { status: 200, body: { ok: true } };
   }

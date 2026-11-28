@@ -442,6 +442,91 @@ describe('repair shop journey', () => {
   });
 });
 
+describe('gadget seller journey', () => {
+  const sellerProfile = (uid, extra = {}) => ({
+    ownerUid: uid, displayName: 'Sam Gadgets', headline: 'Ex-UK laptops', bio: '', offers: ['sales'],
+    productCategoryIds: ['phones', 'laptops'], delivery: true, brands: ['HP'], published: true, location: location(),
+    contact: { phone: '+254712345678', whatsapp: '+254712345678' }, hours: { mon: '08:00-18:00' },
+    photoURL: null, photoUrls: [], searchTokens: ['sam'], businessId: null,
+    verification: { status: 'unverified' }, moderation: { status: 'ok' }, createdAt: now(), updatedAt: now(), ...extra,
+  });
+  const product = (owner, extra = {}) => ({
+    ownerUid: owner, ownerType: 'seller', businessId: null, title: 'Galaxy A15', description: '', categoryId: 'phones',
+    brand: 'Samsung', model: 'A15', condition: 'new', price: { amount: 18500, currency: 'KES' }, specs: {},
+    availability: 'in_stock', status: 'active', location: location(), searchTokens: ['galaxy'],
+    moderation: { status: 'ok' }, createdAt: now(), updatedAt: now(), ...extra,
+  });
+
+  test('a user adds the seller role, then creates and edits their seller profile', async () => {
+    await assertFails(setDoc(doc(db('alice'), 'sellers/alice'), sellerProfile('alice')));
+    await assertSucceeds(updateDoc(doc(db('alice'), 'users/alice'), { roles: ['user', 'seller'], updatedAt: now() }));
+    await assertSucceeds(setDoc(doc(db('alice'), 'sellers/alice'), sellerProfile('alice')));
+    await assertSucceeds(updateDoc(doc(db('alice'), 'sellers/alice'), { delivery: false, productCategoryIds: ['tvs'], published: false, updatedAt: now() }));
+    await assertFails(updateDoc(doc(db('alice'), 'sellers/alice'), { offers: ['teleport'], updatedAt: now() }));
+    await assertFails(updateDoc(doc(db('alice'), 'sellers/alice'), { offers: [], updatedAt: now() }));
+    await assertFails(updateDoc(doc(db('alice'), 'sellers/alice'), { contact: { fax: '1' }, updatedAt: now() }));
+    await assertFails(updateDoc(doc(db('alice'), 'sellers/alice'), { delivery: 'yes', updatedAt: now() }));
+    await assertFails(updateDoc(doc(db('alice'), 'sellers/alice'), { verification: { status: 'verified' }, updatedAt: now() }));
+    await assertFails(setDoc(doc(db('mo'), 'sellers/sam'), sellerProfile('sam')));
+  });
+
+  test('a business that repairs and sells keeps both profiles; the public reads only shown ones', async () => {
+    await seed(env, { 'users/pat': user(['user', 'provider', 'seller']) });
+    const pat = db('pat');
+    const b = writeBatch(pat);
+    b.set(doc(pat, 'providers/pat'), { ...providerProfile('pat'), offers: ['repairs', 'sales'], businessId: null });
+    b.set(doc(pat, 'sellers/pat'), sellerProfile('pat', { offers: ['repairs', 'sales'], published: false }));
+    await assertSucceeds(b.commit());
+    await assertSucceeds(getDoc(doc(db(null), 'providers/pat')));
+    await assertFails(getDoc(doc(db(null), 'sellers/pat')));
+    await assertSucceeds(getDocs(query(collection(db(null), 'sellers'), where('published', '==', true), where('moderation.status', '==', 'ok'))));
+  });
+
+  test('quick replies work for a seller-only business', async () => {
+    await assertSucceeds(setDoc(doc(db('sam'), 'providers/sam/private/settings'), { quickReplies: ['Yes, in stock'], updatedAt: now() }));
+    await assertFails(setDoc(doc(db('mo'), 'providers/mo/private/settings'), { quickReplies: [], updatedAt: now() }));
+  });
+
+  test('a seller adds, edits, hides and deletes their own products', async () => {
+    await assertSucceeds(setDoc(doc(db('sam'), 'listings/p1'), product('sam')));
+    await assertSucceeds(setDoc(doc(db('sam'), 'listings/p2'), product('sam', { price: { currency: 'KES', priceOnRequest: true }, condition: 'used' })));
+    await assertSucceeds(updateDoc(doc(db('sam'), 'listings/p1'), { availability: 'limited', updatedAt: now() }));
+    await assertSucceeds(updateDoc(doc(db('sam'), 'listings/p1'), { status: 'paused', price: { amount: 17000, currency: 'KES' }, updatedAt: now() }));
+    await assertSucceeds(getDocs(query(collection(db('sam'), 'listings'), where('ownerUid', '==', 'sam'))));
+    await assertFails(updateDoc(doc(db('mo'), 'listings/p1'), { status: 'active', updatedAt: now() }));
+    await assertSucceeds(deleteDoc(doc(db('sam'), 'listings/p2')));
+  });
+
+  test('products: bad prices and conditions are refused; photos are server-only', async () => {
+    await assertFails(setDoc(doc(db('sam'), 'listings/x1'), product('sam', { price: { amount: -5, currency: 'KES' } })));
+    await assertFails(setDoc(doc(db('sam'), 'listings/x2'), product('sam', { price: { amount: 5, currency: 'USD' } })));
+    await assertFails(setDoc(doc(db('sam'), 'listings/x3'), product('sam', { condition: 'broken' })));
+    await assertFails(setDoc(doc(db('sam'), 'listings/x4'), product('sam', { imageUrls: ['https://evil.example/x.png'] })));
+    await assertFails(setDoc(doc(db('sam'), 'listings/x5'), product('sam', { seed: true })));
+    await assertSucceeds(setDoc(doc(db('sam'), 'listings/p1'), product('sam')));
+    await assertFails(updateDoc(doc(db('sam'), 'listings/p1'), { imageUrls: ['https://evil.example/x.png'], updatedAt: now() }));
+    await assertFails(updateDoc(doc(db('sam'), 'listings/p1'), { stockImageUrl: 'https://evil.example/x.png', updatedAt: now() }));
+  });
+
+  test('customers and guests enquire about a product or a seller; it reaches the real owner', async () => {
+    await seed(env, {
+      'sellers/sam': { ...sellerProfile('sam'), createdAt: new Date(), updatedAt: new Date() },
+      'listings/p1': { ...product('sam'), createdAt: new Date(), updatedAt: new Date() },
+      'users/anon1': user(['user']),
+    });
+    const enquiry = (extra) => ({
+      fromUid: 'anon1', fromName: 'Guest', recipientUid: 'sam', businessId: null, subject: 'About: Galaxy A15',
+      message: 'Still available?', contactPreference: 'in_app', contactValue: null, diagnosticSessionId: null,
+      status: 'open', createdAt: now(), updatedAt: now(), lastMessageAt: now(), ...extra,
+    });
+    const anon = db('anon1', { firebase: { sign_in_provider: 'anonymous' } });
+    await assertSucceeds(setDoc(doc(anon, 'enquiries/e1'), enquiry({ target: { type: 'listing', id: 'p1' } })));
+    await assertSucceeds(setDoc(doc(anon, 'enquiries/e2'), enquiry({ target: { type: 'seller', id: 'sam' } })));
+    await assertFails(setDoc(doc(anon, 'enquiries/e3'), enquiry({ target: { type: 'listing', id: 'p1' }, recipientUid: 'mo' })));
+    await assertSucceeds(getDocs(query(collection(db('sam'), 'enquiries'), where('recipientUid', '==', 'sam'))));
+  });
+});
+
 // ------------------------------------------------- content and platform data
 describe('content and platform', () => {
   test('articles: public reads published only; admin writes', async () => {

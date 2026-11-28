@@ -8,21 +8,23 @@ import {
   onSnapshot,
   query,
   serverTimestamp,
-  setDoc,
   updateDoc,
   where,
   arrayUnion,
+  writeBatch,
 } from 'firebase/firestore';
 import { db } from '../../lib/firebase';
-import { SERVICE_CATEGORY_NAMES, type ServiceMode } from '../../../shared/catalog';
+import { PRODUCT_CATEGORY_NAMES, SERVICE_CATEGORY_NAMES, type ProductCategoryId, type ServiceMode } from '../../../shared/catalog';
 import type { ServiceCategoryId } from '../../../shared/diagnostics';
 import { geohash } from '../../../shared/geo';
 import { searchTokens } from '../../../shared/search';
 
 /**
- * A repair shop's own side of Nearby Services: its providers/{uid} profile and its
- * services (docs/data-model.md 3.2, 3.5). Every write uses exactly the shape the
- * Firestore rules accept.
+ * A business's own side of TechMtaani. A business can repair devices (providers/{uid},
+ * shown on Nearby Services), sell gadgets (sellers/{uid}, shown on the Marketplace), or
+ * both. Both profiles share the same name, location, contact and hours, so the owner
+ * edits one form and we keep the two documents in step (docs/data-model.md 3.2, 3.3, 3.5).
+ * Every write uses exactly the shape the Firestore rules accept.
  */
 
 export const DAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
@@ -31,13 +33,19 @@ export const DAY_NAMES: Record<DayKey, string> = {
   mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday', sat: 'Saturday', sun: 'Sunday',
 };
 
+/** What the business does: 'repairs' (Nearby Services) and/or 'sales' (Marketplace). */
+export type Offer = 'repairs' | 'sales';
+
 export type ShopProfile = {
+  offers: Offer[];
   displayName: string;
   headline: string;
   bio: string;
   serviceCategoryIds: ServiceCategoryId[];
   serviceModes: ServiceMode[];
   serviceRadiusKm: number | null;
+  productCategoryIds: ProductCategoryId[];
+  delivery: boolean;
   brands: string[];
   area: string;
   city: string;
@@ -50,15 +58,28 @@ export type ShopProfile = {
   published: boolean;
 };
 
-export type MyProvider = ShopProfile & { exists: boolean; verification?: string; moderation?: string; photoURL: string | null; photoUrls: string[] };
+export type MyProvider = ShopProfile & {
+  exists: boolean;
+  /** Which of the two profile documents exist. */
+  hasProvider: boolean;
+  hasSeller: boolean;
+  verification?: string;
+  moderation?: string;
+  photoURL: string | null;
+  photoUrls: string[];
+};
+export type MyBusiness = MyProvider;
 
 export const EMPTY_PROFILE: ShopProfile = {
+  offers: [],
   displayName: '',
   headline: '',
   bio: '',
   serviceCategoryIds: [],
   serviceModes: ['walk_in'],
   serviceRadiusKm: null,
+  productCategoryIds: [],
+  delivery: false,
   brands: [],
   area: '',
   city: 'Nairobi',
@@ -76,17 +97,29 @@ function requireDb() {
   return db;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function fromDoc(d: any): MyProvider {
+type Raw = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+
+/** Merges the provider and seller documents into one business. The provider doc leads. */
+export function mergeBusiness(provider: Raw | null, seller: Raw | null): MyBusiness | null {
+  const d = provider ?? seller;
+  if (!d) return null;
   const geo = d.location?.geo as GeoPoint | undefined;
+  // Profiles made before businesses could sell have no `offers`: they only repair.
+  const offers: Offer[] = (d.offers as Offer[] | undefined) ?? [...(provider ? ['repairs' as const] : []), ...(seller ? ['sales' as const] : [])];
+  const mods = [provider?.moderation?.status, seller?.moderation?.status].filter(Boolean) as string[];
   return {
     exists: true,
+    hasProvider: Boolean(provider),
+    hasSeller: Boolean(seller),
+    offers,
     displayName: d.displayName ?? '',
     headline: d.headline ?? '',
     bio: d.bio ?? '',
-    serviceCategoryIds: d.serviceCategoryIds ?? [],
-    serviceModes: d.serviceModes ?? [],
-    serviceRadiusKm: d.serviceRadiusKm ?? null,
+    serviceCategoryIds: provider?.serviceCategoryIds ?? d.serviceCategoryIds ?? [],
+    serviceModes: provider?.serviceModes ?? d.serviceModes ?? ['walk_in'],
+    serviceRadiusKm: provider?.serviceRadiusKm ?? null,
+    productCategoryIds: seller?.productCategoryIds ?? d.productCategoryIds ?? [],
+    delivery: seller?.delivery ?? d.delivery ?? false,
     brands: d.brands ?? [],
     area: d.location?.area ?? '',
     city: d.location?.city ?? '',
@@ -96,45 +129,57 @@ function fromDoc(d: any): MyProvider {
     phone: d.contact?.phone ?? '',
     whatsapp: d.contact?.whatsapp ?? '',
     hours: d.hours ?? {},
-    published: d.published ?? false,
+    published: Boolean(provider?.published || seller?.published),
     photoURL: d.photoURL ?? null,
     photoUrls: d.photoUrls ?? [],
     verification: d.verification?.status,
-    moderation: d.moderation?.status,
+    moderation: mods.find((m) => m !== 'ok') ?? mods[0],
   };
 }
 
-/** Live view of the signed-in person's provider profile. undefined while loading, null if none. */
-export function useMyProvider(uid: string | undefined): MyProvider | null | undefined {
-  const [state, setState] = useState<MyProvider | null | undefined>(undefined);
+/**
+ * Live view of the signed-in person's business (provider and/or seller profile).
+ * undefined while loading, null if they have neither.
+ */
+export function useMyBusiness(uid: string | undefined): MyBusiness | null | undefined {
+  const [docs, setDocs] = useState<{ provider?: Raw | null; seller?: Raw | null }>({});
   useEffect(() => {
-    if (!uid || !db) return setState(null);
-    return onSnapshot(
-      doc(db, 'providers', uid),
-      (snap) => setState(snap.exists() ? fromDoc(snap.data()) : null),
-      (err) => {
-        console.error('my provider', err);
-        setState(null);
-      },
-    );
+    setDocs({});
+    if (!uid || !db) return setDocs({ provider: null, seller: null });
+    const watch = (col: 'providers' | 'sellers', key: 'provider' | 'seller') =>
+      onSnapshot(
+        doc(db!, col, uid),
+        (snap) => setDocs((prev) => ({ ...prev, [key]: snap.exists() ? snap.data() : null })),
+        (err) => {
+          console.error(`my ${key}`, err);
+          setDocs((prev) => ({ ...prev, [key]: null }));
+        },
+      );
+    const a = watch('providers', 'provider');
+    const b = watch('sellers', 'seller');
+    return () => {
+      a();
+      b();
+    };
   }, [uid]);
-  return state;
+  if (docs.provider === undefined || docs.seller === undefined) return undefined;
+  return mergeBusiness(docs.provider, docs.seller);
 }
 
-/** Self-service role (rules allow it for signed-in, non-guest accounts). */
-export async function becomeProvider(uid: string) {
-  await updateDoc(doc(requireDb(), 'users', uid), { roles: arrayUnion('provider'), updatedAt: serverTimestamp() });
+/** Self-service roles (rules allow them for signed-in, non-guest accounts). */
+export async function addBusinessRoles(uid: string, offers: Offer[], has: { provider: boolean; seller: boolean }) {
+  const add = [...(offers.includes('repairs') && !has.provider ? ['provider'] : []), ...(offers.includes('sales') && !has.seller ? ['seller'] : [])];
+  if (!add.length) return;
+  await updateDoc(doc(requireDb(), 'users', uid), { roles: arrayUnion(...add), updatedAt: serverTimestamp() });
 }
 
-function profileFields(p: ShopProfile) {
+function sharedFields(p: ShopProfile) {
   const hasPin = p.lat != null && p.lng != null;
   return {
+    offers: p.offers,
     displayName: p.displayName.trim(),
     headline: p.headline.trim(),
     bio: p.bio.trim(),
-    serviceCategoryIds: p.serviceCategoryIds,
-    serviceModes: p.serviceModes,
-    serviceRadiusKm: p.serviceModes.includes('home_visit') ? p.serviceRadiusKm : null,
     brands: p.brands,
     location: hasPin
       ? {
@@ -148,36 +193,68 @@ function profileFields(p: ShopProfile) {
       : null,
     contact: { phone: p.phone, whatsapp: p.whatsapp },
     hours: p.hours,
-    published: p.published,
-    searchTokens: searchTokens(
-      p.displayName,
-      p.area,
-      p.city,
-      ...p.brands,
-      ...p.serviceCategoryIds.map((c) => SERVICE_CATEGORY_NAMES[c]),
-    ),
   };
 }
 
-export async function saveProfile(uid: string, p: ShopProfile, isNew: boolean) {
-  const ref = doc(requireDb(), 'providers', uid);
-  if (isNew) {
-    await setDoc(ref, {
-      ownerUid: uid,
-      ...profileFields(p),
-      businessId: null,
-      verification: { status: 'unverified' },
-      moderation: { status: 'ok' },
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
-  } else {
-    await updateDoc(ref, { ...profileFields(p), updatedAt: serverTimestamp() });
-  }
+function providerFields(p: ShopProfile) {
+  return {
+    ...sharedFields(p),
+    serviceCategoryIds: p.serviceCategoryIds,
+    serviceModes: p.serviceModes,
+    serviceRadiusKm: p.serviceModes.includes('home_visit') ? p.serviceRadiusKm : null,
+    published: p.published && p.offers.includes('repairs'),
+    searchTokens: searchTokens(p.displayName, p.area, p.city, ...p.brands, ...p.serviceCategoryIds.map((c) => SERVICE_CATEGORY_NAMES[c])),
+  };
 }
 
-export async function setPublished(uid: string, published: boolean) {
-  await updateDoc(doc(requireDb(), 'providers', uid), { published, updatedAt: serverTimestamp() });
+function sellerFields(p: ShopProfile) {
+  return {
+    ...sharedFields(p),
+    productCategoryIds: p.productCategoryIds,
+    delivery: p.delivery,
+    published: p.published && p.offers.includes('sales'),
+    searchTokens: searchTokens(p.displayName, p.area, p.city, ...p.brands, ...p.productCategoryIds.map((c) => PRODUCT_CATEGORY_NAMES[c])),
+  };
+}
+
+/**
+ * Saves the business. Creates the provider and/or seller profile it now needs, updates the
+ * ones that exist, and hides (never deletes) a profile for something it stopped doing, so
+ * services, products and enquiries survive if it starts again.
+ */
+export async function saveBusiness(uid: string, p: ShopProfile, current: MyBusiness | null, roles: { provider: boolean; seller: boolean }) {
+  const firestore = requireDb();
+  // Roles first: the rules read them from the committed users doc.
+  await addBusinessRoles(uid, p.offers, roles);
+  const batch = writeBatch(firestore);
+  const media = current ? { photoURL: current.photoURL, photoUrls: current.photoUrls } : {};
+  const write = (col: 'providers' | 'sellers', exists: boolean, offered: boolean, fields: Record<string, unknown>) => {
+    const ref = doc(firestore, col, uid);
+    if (exists) batch.update(ref, { ...fields, updatedAt: serverTimestamp() });
+    else if (offered)
+      batch.set(ref, {
+        ownerUid: uid,
+        ...fields,
+        ...media,
+        businessId: null,
+        verification: { status: 'unverified' },
+        moderation: { status: 'ok' },
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+  };
+  write('providers', Boolean(current?.hasProvider), p.offers.includes('repairs'), providerFields(p));
+  write('sellers', Boolean(current?.hasSeller), p.offers.includes('sales'), sellerFields(p));
+  await batch.commit();
+}
+
+/** Shows or hides the whole business. Only what it actually offers goes live. */
+export async function setPublished(uid: string, published: boolean, biz: Pick<MyBusiness, 'offers' | 'hasProvider' | 'hasSeller'>) {
+  const firestore = requireDb();
+  const batch = writeBatch(firestore);
+  if (biz.hasProvider) batch.update(doc(firestore, 'providers', uid), { published: published && biz.offers.includes('repairs'), updatedAt: serverTimestamp() });
+  if (biz.hasSeller) batch.update(doc(firestore, 'sellers', uid), { published: published && biz.offers.includes('sales'), updatedAt: serverTimestamp() });
+  await batch.commit();
 }
 
 // ------------------------------------------------------------------ services

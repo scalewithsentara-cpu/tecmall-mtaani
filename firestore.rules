@@ -229,10 +229,12 @@ service cloud.firestore {
 
     // -------------------------------------------------------- 3.2 providers
 
-    // Public contact and service details a shop sets on its own profile.
-    function validProviderDetails(d) {
+    // Public contact and business details an owner sets on a provider (repairs) or
+    // seller (sells gadgets) profile. A business that does both keeps the two in step.
+    function validBusinessDetails(d) {
       return optStr(d, 'headline', 120)
         && optStr(d, 'photoURL', 500)
+        && (!('offers' in d) || (d.offers is list && d.offers.size() > 0 && d.offers.hasOnly(['repairs', 'sales'])))
         && (!('serviceModes' in d) || (d.serviceModes is list && d.serviceModes.hasOnly(['walk_in', 'home_visit', 'remote'])))
         && (!('serviceRadiusKm' in d) || d.serviceRadiusKm == null
             || (d.serviceRadiusKm is number && d.serviceRadiusKm >= 0 && d.serviceRadiusKm <= 200))
@@ -242,8 +244,16 @@ service cloud.firestore {
             && optStr(d.contact, 'email', 200) && optStr(d.contact, 'website', 300)))
         && optList(d, 'photoUrls', 6)
         && (!('brands' in d) || (d.brands is list && d.brands.size() <= 30))
+        && optList(d, 'serviceCategoryIds', 20)
+        && optList(d, 'productCategoryIds', 20)
+        && (!('delivery' in d) || d.delivery is bool)
+        && optList(d, 'searchTokens', 60)
         && (!('hours' in d) || (d.hours is map
             && d.hours.keys().hasOnly(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'])));
+    }
+
+    function isBusinessOwner() {
+      return hasRole('provider') || hasRole('seller');
     }
 
     match /providers/{providerId} {
@@ -257,7 +267,7 @@ service cloud.firestore {
         && optStr(incoming(), 'bio', 2000)
         && optList(incoming(), 'serviceCategoryIds', 20)
         && optList(incoming(), 'searchTokens', 60)
-        && validProviderDetails(incoming())
+        && validBusinessDetails(incoming())
         && incoming().published is bool
         && validLocation(incoming())
         && newVerification() && newModeration()
@@ -267,7 +277,7 @@ service cloud.firestore {
       allow update: if hasRole('provider') && uid() == providerId
         && ownerContentUpdateOk()
         && isNonEmptyStr(incoming().displayName, 80)
-        && validProviderDetails(incoming())
+        && validBusinessDetails(incoming())
         && optStr(incoming(), 'bio', 2000)
         && optList(incoming(), 'serviceCategoryIds', 20)
         && optList(incoming(), 'searchTokens', 60)
@@ -279,10 +289,11 @@ service cloud.firestore {
 
       allow delete: if signedIn() && uid() == providerId;
 
-      // The shop's own working settings (saved quick replies). Never public.
+      // The business's own working settings (saved quick replies), shared by repair shops
+      // and gadget sellers. Never public.
       match /private/{docId} {
         allow read, delete: if signedIn() && uid() == providerId;
-        allow create, update: if hasRole('provider') && uid() == providerId
+        allow create, update: if isBusinessOwner() && uid() == providerId
           && docId == 'settings'
           && incoming().keys().hasOnly(['quickReplies', 'updatedAt'])
           && incoming().quickReplies is list
@@ -301,6 +312,7 @@ service cloud.firestore {
         && incoming().ownerUid == uid()
         && isNonEmptyStr(incoming().displayName, 80)
         && optStr(incoming(), 'bio', 2000)
+        && validBusinessDetails(incoming())
         && incoming().published is bool
         && validLocation(incoming())
         && newVerification() && newModeration()
@@ -311,6 +323,7 @@ service cloud.firestore {
         && ownerContentUpdateOk()
         && isNonEmptyStr(incoming().displayName, 80)
         && optStr(incoming(), 'bio', 2000)
+        && validBusinessDetails(incoming())
         && incoming().published is bool
         && validLocation(incoming())
         && (!changed().hasAny(['businessId']) || incoming().businessId == null || isBusinessMember(incoming().businessId));
@@ -399,6 +412,23 @@ service cloud.firestore {
       allow delete: if active() && canManage(existing());
     }
 
+    function validPrice(d) {
+      return !('price' in d) || (d.price is map
+        && d.price.keys().hasOnly(['amount', 'currency', 'priceOnRequest'])
+        && (!('amount' in d.price) || d.price.amount == null
+            || (d.price.amount is number && d.price.amount >= 0 && d.price.amount <= 100000000))
+        && (!('currency' in d.price) || d.price.currency == 'KES')
+        && (!('priceOnRequest' in d.price) || d.price.priceOnRequest is bool));
+    }
+
+    function validListingDetails(d) {
+      return optStr(d, 'brand', 60)
+        && optStr(d, 'model', 80)
+        && (!('condition' in d) || d.condition in ['new', 'refurbished', 'used'])
+        && (!('specs' in d) || (d.specs is map && d.specs.size() <= 20))
+        && validPrice(d);
+    }
+
     match /listings/{listingId} {
       allow read: if isPublicItem()
         || (signedIn() && (canManage(existing()) || isAdmin()));
@@ -410,18 +440,22 @@ service cloud.firestore {
         && optList(incoming(), 'imagePaths', 10)
         && optList(incoming(), 'searchTokens', 60)
         && incoming().availability in ['in_stock', 'limited', 'out_of_stock', 'on_order']
+        && validListingDetails(incoming())
+        // Photos are added through /api/listing-images (server), never written directly.
+        && !incoming().keys().hasAny(['imageUrls', 'stockImageUrl', 'seed'])
         && itemStatusOk()
         && validLocation(incoming())
         && newModeration()
         && createdNow();
 
       allow update: if active() && canManage(existing())
-        && !changed().hasAny(systemKeys().concat(['ownerType', 'businessId']))
+        && !changed().hasAny(systemKeys().concat(['ownerType', 'businessId', 'imageUrls', 'stockImageUrl', 'seed']))
         && isNonEmptyStr(incoming().title, 140)
         && optStr(incoming(), 'description', 8000)
         && optList(incoming(), 'imagePaths', 10)
         && optList(incoming(), 'searchTokens', 60)
         && incoming().availability in ['in_stock', 'limited', 'out_of_stock', 'on_order']
+        && validListingDetails(incoming())
         && itemStatusOk()
         && validLocation(incoming())
         && updatedNow();

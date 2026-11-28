@@ -4,7 +4,7 @@ import { handleListingImages } from '../server/listings/images.js';
 
 /**
  * POST (multipart: listingId, file) adds a product photo; DELETE (json: listingId, url)
- * removes one. Admins only. Vercel Blob credentials come from the project's connected
+ * removes one. Admins, or the seller who owns the listing. Vercel Blob credentials come from the project's connected
  * store (BLOB_STORE_ID with Vercel's built-in OIDC token), so there is no secret to set.
  */
 async function handle(request: Request): Promise<Response> {

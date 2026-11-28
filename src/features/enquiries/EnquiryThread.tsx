@@ -4,7 +4,7 @@ import { ArrowLeft, CheckCircle2, MessageCircle, Phone, Send, Star, Stethoscope 
 import { Spinner } from '../../components/ui/Spinner';
 import { formatPhone, telLink, whatsappLink } from '../../../shared/contact';
 import { useAuth } from '../auth/AuthProvider';
-import { saveEnquiryOutcome, sendMessage, setEnquiryStatus, useEnquiry, useMessages, useShopName, type Enquiry } from './data';
+import { saveEnquiryOutcome, sendMessage, setEnquiryStatus, targetLink, useEnquiry, useMessages, useShopName, type Enquiry } from './data';
 import { StatusBadge, when } from './EnquiriesPage';
 import { QuickReplies } from './QuickReplies';
 import { AlertsCard } from '../../components/ui/AlertsCard';
@@ -15,7 +15,7 @@ export function EnquiryThread() {
   const { user } = useAuth();
   const enquiry = useEnquiry(enquiryId);
   const messages = useMessages(enquiry ? enquiryId : undefined);
-  const shopName = useShopName(enquiry?.target.id ?? '');
+  const shopName = useShopName(enquiry?.recipientUid ?? '');
   const end = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -60,9 +60,10 @@ export function EnquiryThread() {
           </p>
         )}
         {isShop && <CustomerContact e={enquiry} />}
-        {!isShop && (
-          <Link to={`/nearby/shop/${enquiry.target.id}`} className="text-sm font-semibold text-brand-blue underline">
-            View shop
+        {enquiry.subject && enquiry.subject !== 'Enquiry' && <p className="text-sm font-medium">{enquiry.subject}</p>}
+        {(!isShop || enquiry.target.type === 'listing') && (
+          <Link to={targetLink(enquiry.target).to} className="text-sm font-semibold text-brand-blue underline">
+            {targetLink(enquiry.target).label}
           </Link>
         )}
       </header>
@@ -180,6 +181,7 @@ function OutcomeCard({ e }: { e: Enquiry }) {
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState(false);
   const o = e.outcome;
+  const product = e.target.type === 'listing';
   const save = async (next: { connected?: boolean; resolved?: boolean; rating?: number | null }) => {
     setError(false);
     try {
@@ -194,7 +196,7 @@ function OutcomeCard({ e }: { e: Enquiry }) {
     return (
       <section className="card flex flex-wrap items-center gap-2 text-sm">
         <CheckCircle2 className="h-4 w-4 text-emerald-600" aria-hidden="true" />
-        {o.resolved ? 'You said this shop solved your problem.' : "You said this didn't solve your problem."}
+        {o.resolved ? (product ? 'You said you got what you needed.' : 'You said this shop solved your problem.') : "You said this didn't solve your problem."}
         {o.rating ? ` You rated them ${o.rating}/5.` : ''}
         <button type="button" className="font-semibold text-brand-blue underline" onClick={() => setEditing(true)}>
           Change
@@ -215,7 +217,7 @@ function OutcomeCard({ e }: { e: Enquiry }) {
         </div>
       </div>
       <div>
-        <p className="font-semibold">Did they solve your problem?</p>
+        <p className="font-semibold">{product ? 'Did you get what you needed?' : 'Did they solve your problem?'}</p>
         <div className="mt-2 flex gap-2">
           {[true, false].map((v) => (
             <button
@@ -228,7 +230,7 @@ function OutcomeCard({ e }: { e: Enquiry }) {
                 setEditing(false);
               }}
             >
-              {v ? 'Yes, fixed' : 'No'}
+              {v ? (product ? 'Yes' : 'Yes, fixed') : 'No'}
             </button>
           ))}
         </div>

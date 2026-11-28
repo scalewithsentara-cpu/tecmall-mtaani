@@ -1,19 +1,22 @@
 import { useMemo, useState } from 'react';
 import { Link, Route, Routes, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Camera, Search, ShoppingBag, Store } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Camera, MapPin, Search, ShoppingBag, Store } from 'lucide-react';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Spinner } from '../../components/ui/Spinner';
 import { PRODUCT_CATEGORIES, TECHMALL_SELLER_ID } from '../../../shared/catalog';
-import { listingPhotos, useListing, useListings, type Listing } from './data';
+import { listingPhotos, useListing, useListings, useSeller, type Listing } from './data';
 import { AvailabilityBadge, CategoryIcon, conditionText, priceText } from './ui';
 import { useAuth } from '../auth/AuthProvider';
 import { PhotosPage } from './PhotosPage';
+import { ContactButtons, SellerHeading, SellerPage } from './SellerPage';
+import { EnquiryForm } from '../enquiries/EnquiryForm';
 
 export function MarketplacePage() {
   return (
     <Routes>
       <Route index element={<Catalog />} />
       <Route path="photos" element={<PhotosPage />} />
+      <Route path="seller/:sellerId" element={<SellerPage />} />
       <Route path=":id" element={<ListingDetail />} />
     </Routes>
   );
@@ -43,7 +46,7 @@ function Catalog() {
 
   return (
     <div className="space-y-5">
-      <PageHeader icon={ShoppingBag} title="Marketplace" subtitle="Phones, laptops, TVs and more from TechMtaani's own store.">
+      <PageHeader icon={ShoppingBag} title="Marketplace" subtitle="Phones, laptops, TVs and more from TechMtaani and local gadget shops.">
         <label className="relative block">
           <span className="sr-only">Search products</span>
           <Search className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-ink-muted" aria-hidden="true" />
@@ -103,12 +106,12 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
   );
 }
 
-function ProductCard({ listing: l }: { listing: Listing }) {
+export function ProductCard({ listing: l, to }: { listing: Listing; to?: string }) {
   const specs = Object.values(l.specs ?? {}).slice(0, 3);
   const photos = listingPhotos(l);
   const cover = photos.urls[0];
   return (
-    <Link to={l.id} className="card group flex h-full gap-4 transition hover:-translate-y-0.5 hover:ring-brand-blue/40">
+    <Link to={to ?? l.id} className="card group flex h-full gap-4 transition hover:-translate-y-0.5 hover:ring-brand-blue/40">
       {cover ? (
         <img
           src={cover}
@@ -132,6 +135,11 @@ function ProductCard({ listing: l }: { listing: Listing }) {
           <span className="text-lg font-bold text-brand-blue">{priceText(l.price)}</span>
           <AvailabilityBadge value={l.availability} />
         </span>
+        {l.ownerUid !== TECHMALL_SELLER_ID && l.location?.area && (
+          <span className="mt-1 flex items-center gap-1 text-xs text-ink-muted">
+            <MapPin className="h-3 w-3" aria-hidden="true" /> Local shop · {l.location.area}
+          </span>
+        )}
       </span>
     </Link>
   );
@@ -225,17 +233,61 @@ function ListingDetail() {
           </p>
         )}
 
-        <div className="rounded-2xl bg-brand-yellow/30 p-4 text-sm text-brand-navy">
-          Ordering and product enquiries are coming soon.
-        </div>
+        {l.ownerUid === TECHMALL_SELLER_ID && (
+          <div className="rounded-2xl bg-brand-yellow/30 p-4 text-sm text-brand-navy">Ordering and product enquiries are coming soon.</div>
+        )}
 
-        {hasRole('admin') && (
+        {hasRole('admin') && l.ownerUid === TECHMALL_SELLER_ID && (
           <Link to={`/marketplace/photos?product=${l.id}`} className="btn-ghost">
             <Camera className="h-4 w-4" aria-hidden="true" /> Manage photos
           </Link>
         )}
       </article>
+      {l.ownerUid !== TECHMALL_SELLER_ID && <SoldBy listing={l} />}
     </div>
+  );
+}
+
+/** Who sells a local shop's product, and the ways to ask about it. */
+function SoldBy({ listing: l }: { listing: Listing }) {
+  const seller = useSeller(l.ownerUid);
+  const { user } = useAuth();
+  if (seller === undefined) return <Spinner label="Loading the shop" />;
+  if (seller === null)
+    return <p className="card text-sm text-ink-muted">This shop isn't taking enquiries right now. Check back later.</p>;
+  const isMine = user?.uid === seller.id;
+  const price = priceText(l.price);
+  return (
+    <section className="card space-y-3" aria-labelledby="sold-by">
+      <h2 id="sold-by" className="text-sm font-semibold text-ink-muted">
+        Sold by
+      </h2>
+      <SellerHeading seller={seller} />
+      <Link to={`/marketplace/seller/${seller.id}`} className="inline-flex items-center gap-1 text-sm font-semibold text-brand-blue">
+        See the shop and all its products <ArrowRight className="h-4 w-4" aria-hidden="true" />
+      </Link>
+      {isMine ? (
+        <p className="rounded-xl bg-brand-yellow/30 p-3 text-sm">
+          This is your product.{' '}
+          <Link to="/business?tab=products" className="font-semibold text-brand-blue underline">
+            Edit it in your Business Hub
+          </Link>
+        </p>
+      ) : seller.seed ? null : (
+        <>
+          <ContactButtons seller={seller} text={`Hello ${seller.displayName}, I saw "${l.title}" (${price}) on TechMtaani. Is it still available?`} />
+          <EnquiryForm
+            recipientUid={seller.ownerUid ?? seller.id}
+            recipientName={seller.displayName}
+            target={{ type: 'listing', id: l.id }}
+            subject={`About: ${l.title}`.slice(0, 140)}
+            title="Or ask about this product"
+            initialMessage={`Hello, is the ${l.title} still available?`}
+            placeholder="e.g. Is it still available? Can you deliver?"
+          />
+        </>
+      )}
+    </section>
   );
 }
 
