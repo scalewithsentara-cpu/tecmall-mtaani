@@ -1,6 +1,6 @@
 @import 'tailwindcss';
 
-/* TechMall design tokens (brand spec from the handoff brief, section 6). */
+/* TechMtaani design tokens (brand spec from the handoff brief, section 6). */
 @theme {
   --font-sans: 'Outfit', ui-sans-serif, system-ui, sans-serif;
 

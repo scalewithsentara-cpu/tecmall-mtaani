@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// TechMall Firestore security rules.
+// TechMtaani Firestore security rules.
 // Design and rationale: docs/data-model.md (section numbers in comments refer to it).
 //
 // Principles

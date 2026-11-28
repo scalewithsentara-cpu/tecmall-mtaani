@@ -8,7 +8,7 @@ export function BusinessHubPage() {
   const { user } = useAuth();
   return (
     <div className="space-y-5">
-      <PageHeader icon={Briefcase} title="Business Hub" subtitle="Give your technology business a home on TechMall.">
+      <PageHeader icon={Briefcase} title="Business Hub" subtitle="Give your technology business a home on TechMtaani.">
         {!user && (
           <Link to="/sign-in" state={{ from: '/business' }} className="btn-accent">
             Sign in to get started

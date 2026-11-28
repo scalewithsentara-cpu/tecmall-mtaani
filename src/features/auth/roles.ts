@@ -1,5 +1,5 @@
 /**
- * TechMall roles and account status, per docs/data-model.md section 2.
+ * TechMtaani roles and account status, per docs/data-model.md section 2.
  * Roles are a list on users/{uid}.roles (always includes 'user'; a person can
  * hold several). The client reads them only to shape the UI; Firestore and
  * Storage rules enforce access.
