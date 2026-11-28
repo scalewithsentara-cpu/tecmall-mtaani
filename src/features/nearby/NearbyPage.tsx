@@ -122,7 +122,7 @@ function Directory() {
       ) : (
         <>
           <p className="text-sm text-ink-muted">{shown.length} professionals</p>
-          <ul className="grid gap-3 lg:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
             {shown.map(({ p, km }) => (
               <li key={p.id}>
                 <ProviderCard provider={p} km={km} services={servicesByOwner.get(p.id) ?? []} highlight={selected} from={from} />
