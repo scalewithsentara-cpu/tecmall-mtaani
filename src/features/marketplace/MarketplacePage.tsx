@@ -233,10 +233,6 @@ function ListingDetail() {
           </p>
         )}
 
-        {l.ownerUid === TECHMALL_SELLER_ID && (
-          <div className="rounded-2xl bg-brand-yellow/30 p-4 text-sm text-brand-navy">Ordering and product enquiries are coming soon.</div>
-        )}
-
         {hasRole('admin') && l.ownerUid === TECHMALL_SELLER_ID && (
           <Link to={`/marketplace/photos?product=${l.id}`} className="btn-ghost">
             <Camera className="h-4 w-4" aria-hidden="true" /> Manage photos

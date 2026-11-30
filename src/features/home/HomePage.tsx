@@ -3,10 +3,9 @@ import { ArrowRight, Search } from 'lucide-react';
 import { primaryNav, businessNav } from '../../app/navigation';
 
 const blurbs: Record<string, string> = {
-  '/diagnostics': 'Describe a gadget problem or upload a photo and get guided next steps.',
+  '/diagnostics': 'Describe a gadget problem and get guided next steps.',
   '/nearby': 'Find verified repair and tech professionals close to you.',
   '/marketplace': 'Discover gadgets and electronics from trusted sellers.',
-  '/intelligence': 'Guides, tutorials and updates to understand your tech.',
 };
 
 export function HomePage() {
@@ -34,7 +33,7 @@ export function HomePage() {
 
       <section aria-labelledby="pillars" className="space-y-3">
         <h2 id="pillars" className="text-lg font-bold">Explore TechMtaani</h2>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 md:grid-cols-3">
           {pillars.map(({ to, label, icon: Icon }) => (
             <Link key={to} to={to} className="card group flex items-start gap-4 transition hover:-translate-y-0.5 hover:ring-brand-blue/40">
               <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-brand-blue-50 text-brand-blue transition group-hover:bg-brand-blue group-hover:text-white">
