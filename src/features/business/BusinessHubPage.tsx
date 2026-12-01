@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Briefcase, CircleCheck, ExternalLink, Inbox, ListChecks, Package, ShoppingBag, UserRound, Wrench } from 'lucide-react';
+import { BadgeCheck, Briefcase, CircleCheck, ExternalLink, Inbox, ListChecks, Package, ShoppingBag, UserRound, Wrench } from 'lucide-react';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Spinner } from '../../components/ui/Spinner';
 import { AlertsCard } from '../../components/ui/AlertsCard';
@@ -10,7 +10,7 @@ import { useEnquiries } from '../enquiries/data';
 import { ProfileForm } from '../nearby/ProfileForm';
 import { ServicesManager } from '../nearby/ServicesManager';
 import { ShopPhotos } from '../nearby/ShopPhotos';
-import { EMPTY_PROFILE, saveBusiness, setPublished, useMyBusiness, type MyBusiness, type Offer, type ShopProfile } from '../nearby/myShop';
+import { EMPTY_PROFILE, requestVerification, saveBusiness, setPublished, useMyBusiness, type MyBusiness, type Offer, type ShopProfile } from '../nearby/myShop';
 import { ProductsManager } from './ProductsManager';
 
 /**
@@ -136,6 +136,21 @@ function Dashboard({ uid, business: b, roles }: { uid: string; business: MyBusin
               {b.published ? 'Hide my business' : 'Show my business'}
             </button>
           )}
+          {b.verification === 'verified' ? (
+            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-400 px-3 py-1 text-sm font-semibold text-brand-navy">
+              <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" /> Verified
+            </span>
+          ) : (
+            !removed && (
+              <button
+                type="button"
+                className="inline-flex items-center gap-1 rounded-full bg-white/10 px-3 py-1 text-sm font-semibold text-white hover:bg-white/20"
+                onClick={() => setParams({ tab: 'profile' }, { replace: true })}
+              >
+                <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" /> {b.verification === 'pending' ? 'Verification requested' : 'Get verified'}
+              </button>
+            )
+          )}
           {repairs && (
             <Link to={`/nearby/shop/${uid}`} className="inline-flex items-center gap-1 rounded-full bg-white/10 px-3 py-1 text-sm font-semibold text-white hover:bg-white/20">
               <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" /> {sales ? 'Repair page' : 'See it as a customer'}
@@ -187,6 +202,7 @@ function Dashboard({ uid, business: b, roles }: { uid: string; business: MyBusin
       {tab === 'products' && <ProductsManager uid={uid} business={b} />}
       {tab === 'profile' && (
         <div className="space-y-5">
+          {!removed && <VerificationCard uid={uid} business={b} />}
           <ShopPhotos logo={b.photoURL} photos={b.photoUrls} />
           <ProfileForm initial={b} isNew={false} onSave={(p) => saveBusiness(uid, p, b, roles)} />
         </div>
@@ -195,3 +211,63 @@ function Dashboard({ uid, business: b, roles }: { uid: string; business: MyBusin
   );
 }
 
+
+/** The verified badge: what it means, and asking TechMtaani for it. */
+function VerificationCard({ uid, business: b }: { uid: string; business: MyBusiness }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(false);
+  if (b.verification === 'verified')
+    return (
+      <p className="flex items-start gap-2 rounded-2xl bg-emerald-50 p-4 text-emerald-900">
+        <BadgeCheck className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+        <span>
+          <strong>Your business is verified.</strong> Customers see a Verified badge next to your name.
+        </span>
+      </p>
+    );
+  if (b.verification === 'pending')
+    return (
+      <p className="flex items-start gap-2 rounded-2xl bg-amber-50 p-4 text-amber-900">
+        <BadgeCheck className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+        <span>
+          <strong>Verification requested.</strong> The TechMtaani team will check your details and may call you on your business number. Keep your details below up to date.
+        </span>
+      </p>
+    );
+  return (
+    <div className="card space-y-3">
+      <p className="flex items-center gap-2 font-bold">
+        <BadgeCheck className="h-5 w-5 text-brand-blue" aria-hidden="true" /> Get the Verified badge
+      </p>
+      {b.verification === 'rejected' ? (
+        <p className="text-sm text-red-700">
+          TechMtaani could not verify your business yet.{b.verificationNote ? ` Reason: ${b.verificationNote}` : ''} Update your details, then ask again.
+        </p>
+      ) : (
+        <p className="text-sm text-ink-muted">
+          Customers trust verified businesses more. The TechMtaani team checks your business details and phone number, then adds a Verified badge to your pages.
+        </p>
+      )}
+      <button
+        type="button"
+        className="btn-primary"
+        disabled={busy}
+        onClick={async () => {
+          setBusy(true);
+          setError(false);
+          try {
+            await requestVerification(uid, b);
+          } catch (err) {
+            console.error('request verification', err);
+            setError(true);
+          } finally {
+            setBusy(false);
+          }
+        }}
+      >
+        {busy ? 'Sending…' : b.verification === 'rejected' ? 'Ask again' : 'Ask to be verified'}
+      </button>
+      {error && <p className="text-sm text-red-700">That didn't send. Try again.</p>}
+    </div>
+  );
+}

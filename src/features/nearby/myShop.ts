@@ -64,6 +64,8 @@ export type MyProvider = ShopProfile & {
   hasProvider: boolean;
   hasSeller: boolean;
   verification?: string;
+  /** Why TechMtaani did not approve verification, when it said. */
+  verificationNote?: string;
   moderation?: string;
   photoURL: string | null;
   photoUrls: string[];
@@ -133,6 +135,7 @@ export function mergeBusiness(provider: Raw | null, seller: Raw | null): MyBusin
     photoURL: d.photoURL ?? null,
     photoUrls: d.photoUrls ?? [],
     verification: d.verification?.status,
+    verificationNote: d.verification?.note,
     moderation: mods.find((m) => m !== 'ok') ?? mods[0],
   };
 }
@@ -254,6 +257,16 @@ export async function setPublished(uid: string, published: boolean, biz: Pick<My
   const batch = writeBatch(firestore);
   if (biz.hasProvider) batch.update(doc(firestore, 'providers', uid), { published: published && biz.offers.includes('repairs'), updatedAt: serverTimestamp() });
   if (biz.hasSeller) batch.update(doc(firestore, 'sellers', uid), { published: published && biz.offers.includes('sales'), updatedAt: serverTimestamp() });
+  await batch.commit();
+}
+
+/** Asks TechMtaani to verify the business (rules allow unverified/rejected -> pending). */
+export async function requestVerification(uid: string, biz: Pick<MyBusiness, 'hasProvider' | 'hasSeller'>) {
+  const firestore = requireDb();
+  const batch = writeBatch(firestore);
+  const change = { verification: { status: 'pending', requestedAt: serverTimestamp() }, updatedAt: serverTimestamp() };
+  if (biz.hasProvider) batch.update(doc(firestore, 'providers', uid), change);
+  if (biz.hasSeller) batch.update(doc(firestore, 'sellers', uid), change);
   await batch.commit();
 }
 

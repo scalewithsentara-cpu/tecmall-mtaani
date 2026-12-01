@@ -11,6 +11,7 @@ import { AccountPage } from '../features/account/AccountPage';
 import { SignInPage } from '../features/auth/SignInPage';
 import { RequireAuth } from '../features/auth/RequireAuth';
 import { EnquiriesPage } from '../features/enquiries/EnquiriesPage';
+import { AdminPage } from '../features/admin/AdminPage';
 
 /**
  * One route per pillar; each pillar owns its folder under src/features so the
@@ -29,6 +30,7 @@ export const router = createBrowserRouter([
       { path: 'business/*', element: <BusinessHubPage /> },
       { path: 'support', element: <SupportPage /> },
       { path: 'enquiries/*', element: <RequireAuth allowGuest><EnquiriesPage /></RequireAuth> },
+      { path: 'admin', element: <RequireAuth roles={['admin']}><AdminPage /></RequireAuth> },
       { path: 'account', element: <RequireAuth><AccountPage /></RequireAuth> },
       { path: '*', element: <NotFoundPage /> },
     ],

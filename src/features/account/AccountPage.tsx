@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ChevronRight, Inbox, LogOut, Store, UserRound } from 'lucide-react';
+import { ChevronRight, Inbox, LogOut, ShieldCheck, Store, UserRound } from 'lucide-react';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { useAuth } from '../auth/AuthProvider';
 
@@ -35,6 +35,13 @@ export function AccountPage() {
           <span className="flex-1 font-semibold">Enquiries</span>
           <ChevronRight className="h-5 w-5 text-ink-muted" aria-hidden="true" />
         </Link>
+        {hasRole('admin') && (
+          <Link to="/admin" className="card flex items-center gap-3 p-4 hover:ring-brand-blue/40">
+            <ShieldCheck className="h-5 w-5 text-brand-blue" aria-hidden="true" />
+            <span className="flex-1 font-semibold">Admin: businesses and people</span>
+            <ChevronRight className="h-5 w-5 text-ink-muted" aria-hidden="true" />
+          </Link>
+        )}
       </div>
       <button type="button" className="btn-ghost w-full sm:w-auto" onClick={() => signOut()}>
         <LogOut className="h-4 w-4" aria-hidden="true" /> Sign out

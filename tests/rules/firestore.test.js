@@ -528,6 +528,79 @@ describe('gadget seller journey', () => {
 });
 
 // ------------------------------------------------- content and platform data
+describe('admin area', () => {
+  const sellerOf = (uid, extra = {}) => ({
+    ownerUid: uid, displayName: 'Pat Repairs', offers: ['repairs', 'sales'], published: true, location: location(),
+    verification: { status: 'pending', requestedAt: new Date() }, moderation: { status: 'ok' },
+    createdAt: new Date(), updatedAt: new Date(), ...extra,
+  });
+
+  test('admins list every person and every business; others cannot', async () => {
+    await seed(env, {
+      'providers/pat': seededProvider('pat', { published: false }),
+      'sellers/pat': sellerOf('pat', { published: false }),
+    });
+    await assertSucceeds(getDocs(collection(db('admin'), 'users')));
+    await assertSucceeds(getDocs(collection(db('admin'), 'providers')));
+    await assertSucceeds(getDocs(collection(db('admin'), 'sellers')));
+    await assertFails(getDocs(collection(db('alice'), 'users')));
+    await assertFails(getDocs(collection(db('alice'), 'providers')));
+    await assertFails(getDocs(collection(db('sus'), 'users')));
+  });
+
+  test('verifying a business that repairs and sells updates both profiles with one log each', async () => {
+    await seed(env, {
+      'users/pat': user(['user', 'provider', 'seller']),
+      'providers/pat': seededProvider('pat', { verification: { status: 'pending', requestedAt: new Date() } }),
+      'sellers/pat': sellerOf('pat'),
+    });
+    const a = db('admin');
+    const verification = { status: 'verified', reviewedBy: 'admin', reviewedAt: now() };
+    const b = writeBatch(a);
+    b.set(doc(a, 'auditLogs/vp'), { actorUid: 'admin', action: 'business.verify', targetPath: 'providers/pat', changes: { verification: 'verified' }, createdAt: now() });
+    b.update(doc(a, 'providers/pat'), { verification, lastAuditLogId: 'vp', updatedAt: now() });
+    b.set(doc(a, 'auditLogs/vs'), { actorUid: 'admin', action: 'business.verify', targetPath: 'sellers/pat', changes: { verification: 'verified' }, createdAt: now() });
+    b.update(doc(a, 'sellers/pat'), { verification, lastAuditLogId: 'vs', updatedAt: now() });
+    await assertSucceeds(b.commit());
+    // One log cannot cover both profiles.
+    const c = writeBatch(a);
+    c.set(doc(a, 'auditLogs/one'), { actorUid: 'admin', action: 'business.reject', targetPath: 'providers/pat', createdAt: now() });
+    c.update(doc(a, 'providers/pat'), { verification: { status: 'rejected', note: 'x' }, lastAuditLogId: 'one', updatedAt: now() });
+    c.update(doc(a, 'sellers/pat'), { verification: { status: 'rejected', note: 'x' }, lastAuditLogId: 'one', updatedAt: now() });
+    await assertFails(c.commit());
+  });
+
+  test('admin hides a business from customers; the owner cannot undo it or re-request while hidden is kept', async () => {
+    await seed(env, { 'providers/pat': seededProvider('pat') });
+    const a = db('admin');
+    const b = writeBatch(a);
+    b.set(doc(a, 'auditLogs/h1'), { actorUid: 'admin', action: 'business.suspend', targetPath: 'providers/pat', reason: 'Fake number', createdAt: now() });
+    b.update(doc(a, 'providers/pat'), { moderation: { status: 'suspended', by: 'admin', at: now(), reason: 'Fake number' }, lastAuditLogId: 'h1', updatedAt: now() });
+    await assertSucceeds(b.commit());
+    await assertFails(getDoc(doc(db('alice'), 'providers/pat')));
+    await assertFails(updateDoc(doc(db('pat'), 'providers/pat'), { moderation: { status: 'ok' }, updatedAt: now() }));
+    await assertSucceeds(updateDoc(doc(db('pat'), 'providers/pat'), { verification: { status: 'pending', requestedAt: now() }, updatedAt: now() }));
+    const snap = await assertSucceeds(getDoc(doc(db('pat'), 'providers/pat')));
+    if (snap.get('moderation.status') !== 'suspended') throw new Error('moderation changed');
+  });
+
+  test('owner can ask again after a rejection, but not while verified', async () => {
+    await seed(env, { 'providers/pat': seededProvider('pat', { verification: { status: 'rejected', note: 'No phone' } }) });
+    await assertSucceeds(updateDoc(doc(db('pat'), 'providers/pat'), { verification: { status: 'pending', requestedAt: now() }, updatedAt: now() }));
+    await seed(env, { 'providers/pat': seededProvider('pat', { verification: { status: 'verified' } }) });
+    await assertFails(updateDoc(doc(db('pat'), 'providers/pat'), { verification: { status: 'pending', requestedAt: now() }, updatedAt: now() }));
+  });
+
+  test('admin suspends a person with a log; a suspended person can no longer write', async () => {
+    const a = db('admin');
+    const b = writeBatch(a);
+    b.set(doc(a, 'auditLogs/s1'), { actorUid: 'admin', action: 'user.suspend', targetPath: 'users/alice', changes: { status: 'suspended' }, createdAt: now() });
+    b.update(doc(a, 'users/alice'), { status: 'suspended', lastAuditLogId: 's1', updatedAt: now() });
+    await assertSucceeds(b.commit());
+    await assertFails(updateDoc(doc(db('alice'), 'users/alice'), { displayName: 'Still here', updatedAt: now() }));
+  });
+});
+
 describe('content and platform', () => {
   test('articles: public reads published only; admin writes', async () => {
     await seed(env, {
