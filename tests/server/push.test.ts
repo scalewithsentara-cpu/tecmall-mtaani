@@ -61,3 +61,23 @@ test('rejects malformed subscriptions and keeps at most 5 devices', async () => 
   for (let i = 0; i < 7; i++) await call({ action: 'subscribe', subscription: sub(i) }, 'pat');
   expect(((await db.doc('pushSubscriptions/pat').get()).get('subs') as unknown[]).length).toBe(5);
 });
+
+test("TechMtaani's own store: enquiries alert every admin, and an admin's reply alerts the customer", async () => {
+  await db.doc('sellers/techmall').set({ displayName: 'TechMtaani' });
+  await db.doc('users/boss').set({ roles: ['user', 'admin'], status: 'active' });
+  await db.doc('users/mo').set({ roles: ['user'], status: 'active' });
+  await db.doc('enquiries/e2').set({ fromUid: 'amina', fromName: 'Amina', recipientUid: 'techmall', message: 'Is the phone in stock?', status: 'open', lastMessageAt: Timestamp.fromMillis(1000) });
+  await call({ action: 'subscribe', subscription: sub(1) }, 'boss');
+  await call({ action: 'subscribe', subscription: sub(2) }, 'amina');
+
+  const first = await call({ action: 'notify', enquiryId: 'e2' }, 'amina');
+  expect(first.body.sent).toBe(1);
+  expect(send.mock.calls[0][0]).toEqual(sub(1));
+
+  expect((await call({ action: 'notify', enquiryId: 'e2' }, 'mo')).status).toBe(403);
+  await db.doc('enquiries/e2/messages/m1').set({ senderUid: 'boss', body: 'Yes, in stock', createdAt: Timestamp.fromMillis(2000) });
+  await db.doc('enquiries/e2').update({ lastMessageAt: Timestamp.fromMillis(2000), status: 'responded' });
+  const reply = await call({ action: 'notify', enquiryId: 'e2' }, 'boss');
+  expect(reply.body.sent).toBe(1);
+  expect(JSON.parse(send.mock.calls[1][1] as string)).toMatchObject({ title: 'TechMtaani replied', body: 'Yes, in stock' });
+});

@@ -239,6 +239,8 @@ On create, the rules load the target document and check that `recipientUid` and 
 
 **Replies:** each reply is a `messages` doc written in the same batch as an update of `lastMessageAt` on the enquiry. Either side may bump `lastMessageAt` (always to `request.time`); a shop's reply also sets `status: 'responded'`. Lists query by `recipientUid` or `fromUid` and sort on the device, so they need no composite index.
 
+**TechMtaani's own products:** listings with `ownerUid: 'techmall'` (sold by TechMtaani itself) take enquiries with `recipientUid: 'techmall'`. No person signs in as that uid, so the rules treat any active admin as a participant of those enquiries only: admins reply, mark done and reopen them from the "TechMtaani store" tab under Enquiries, and alerts for them go to every admin's devices. Admins still cannot write into a shop's own conversations. Replies are ordinary conversation, not a sensitive admin action, so they need no audit log.
+
 **Guess:** contact preference defaults to in-app messages, with phone and WhatsApp as options, since WhatsApp is the usual way to reach a technician in the target market. Admins can read all enquiries (the brief's "monitor enquiries").
 
 ### 3.9 `articles/{articleId}` — Technology Intelligence

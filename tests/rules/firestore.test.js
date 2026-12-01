@@ -344,6 +344,33 @@ describe('enquiries', () => {
     await assertFails(setDoc(doc(db('pat'), 'enquiries/e1/messages/m3'), msg('alice')));
     await assertFails(updateDoc(doc(db('pat'), 'enquiries/e1/messages/m1'), { body: 'edited' }));
   });
+
+  test("TechMtaani's own products: customers enquire, admins answer for the store", async () => {
+    await seed(env, {
+      'listings/tm1': { ownerUid: 'techmall', businessId: null, title: 'Phone', published: true, createdAt: new Date(), updatedAt: new Date() },
+      'listings/pat1': { ownerUid: 'pat', businessId: null, title: 'Phone', published: true, createdAt: new Date(), updatedAt: new Date() },
+    });
+    const toStore = (extra = {}) => enquiry({ recipientUid: 'techmall', target: { type: 'listing', id: 'tm1' }, ...extra });
+    await assertSucceeds(setDoc(doc(db('alice'), 'enquiries/e1'), toStore()));
+    // Only TechMtaani's own listings route to the store inbox.
+    await assertFails(setDoc(doc(db('alice'), 'enquiries/e2'), toStore({ target: { type: 'listing', id: 'pat1' } })));
+
+    // Admins list, read and reply; other people cannot.
+    await assertSucceeds(getDocs(query(collection(db('admin'), 'enquiries'), where('recipientUid', '==', 'techmall'))));
+    await assertFails(getDocs(query(collection(db('mo'), 'enquiries'), where('recipientUid', '==', 'techmall'))));
+    const a = db('admin');
+    const b = writeBatch(a);
+    b.set(doc(a, 'enquiries/e1/messages/m1'), { senderUid: 'admin', body: 'Yes, in stock', createdAt: now() });
+    b.update(doc(a, 'enquiries/e1'), { status: 'responded', lastMessageAt: now(), updatedAt: now() });
+    await assertSucceeds(b.commit());
+    await assertSucceeds(getDocs(collection(db('alice'), 'enquiries/e1/messages')));
+    await assertFails(setDoc(doc(db('mo'), 'enquiries/e1/messages/m2'), { senderUid: 'mo', body: 'Hi', createdAt: now() }));
+    await assertFails(updateDoc(doc(db('mo'), 'enquiries/e1'), { status: 'closed', updatedAt: now() }));
+
+    // Admins still cannot write into a shop's own conversations.
+    await assertSucceeds(setDoc(doc(db('alice'), 'enquiries/e3'), enquiry()));
+    await assertFails(setDoc(doc(db('admin'), 'enquiries/e3/messages/m1'), { senderUid: 'admin', body: 'Hi', createdAt: now() }));
+  });
 });
 
 // ------------------------------------------- repair shop sign-up and enquiries

@@ -4,11 +4,13 @@ import { Logo } from '../ui/Logo';
 import { businessNav, primaryNav } from '../../app/navigation';
 import { useAuth } from '../../features/auth/AuthProvider';
 import { useEnquiries } from '../../features/enquiries/data';
+import { TECHMALL_SELLER_ID } from '../../../shared/catalog';
 
 export function TopBar() {
   const { user, hasRole } = useAuth();
   const received = useEnquiries(hasRole('provider') || hasRole('seller') ? user?.uid : undefined, 'received');
-  const fresh = received?.filter((e) => e.status === 'open').length ?? 0;
+  const store = useEnquiries(hasRole('admin') ? TECHMALL_SELLER_ID : undefined, 'received');
+  const fresh = [...(received ?? []), ...(store ?? [])].filter((e) => e.status === 'open').length;
   const BusinessIcon = businessNav.icon;
 
   return (
