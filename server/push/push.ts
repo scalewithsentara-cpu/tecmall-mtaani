@@ -1,4 +1,5 @@
 import { FieldValue, type Firestore } from 'firebase-admin/firestore';
+import { TECHMALL_SELLER_ID } from '../../shared/catalog.js';
 
 /**
  * Free phone and browser alerts for enquiries (POST /api/push), using standard Web Push:
@@ -95,7 +96,9 @@ export async function handlePush(request: Request, deps: PushDeps): Promise<Resu
     if (!enquiry.exists) return fail(404, 'not_found');
     const fromUid: string = enquiry.get('fromUid');
     const recipientUid: string = enquiry.get('recipientUid');
-    if (uid !== fromUid && uid !== recipientUid) return fail(403, 'forbidden');
+    // TechMtaani's own store has no person behind its uid: its admins answer for it.
+    const storeTeam = recipientUid === TECHMALL_SELLER_ID && uid !== fromUid && (await isAdmin(db, uid));
+    if (uid !== fromUid && uid !== recipientUid && !storeTeam) return fail(403, 'forbidden');
     const toUid = uid === fromUid ? recipientUid : fromUid;
 
     // Once per new message: only if the enquiry changed since the last alert to that side.
@@ -126,27 +129,46 @@ export async function handlePush(request: Request, deps: PushDeps): Promise<Resu
     }
     const payload = JSON.stringify({ title: clip(title, 80), body: clip(text ?? '', 140), url: `/enquiries/${body.enquiryId}`, tag: body.enquiryId });
 
-    const subs: PushSubscriptionJSON[] = (await db.doc(`pushSubscriptions/${toUid}`).get()).get('subs') ?? [];
-    if (!subs.length) return { status: 200, body: { ok: true, sent: 0 } };
+    // A message to TechMtaani's store goes to every admin's devices.
+    const people = toUid === TECHMALL_SELLER_ID ? await adminUids(db) : [toUid];
     const keys = await vapidKeys(deps);
-    const gone: string[] = [];
     let sent = 0;
-    await Promise.all(
-      subs.map(async (s) => {
-        try {
-          await deps.send(s, payload, keys);
-          sent++;
-        } catch (err) {
-          const code = (err as { statusCode?: number }).statusCode;
-          if (code === 404 || code === 410) gone.push(s.endpoint);
-          else console.warn('push failed', code, err instanceof Error ? err.message : err);
-        }
-      }),
-    );
-    if (gone.length) {
-      await db.doc(`pushSubscriptions/${toUid}`).set({ subs: subs.filter((s) => !gone.includes(s.endpoint)) }, { merge: true });
-    }
+    for (const person of people) sent += await sendTo(deps, person, payload, keys);
     return { status: 200, body: { ok: true, sent } };
   }
   return fail(400, 'bad_request');
+}
+
+async function isAdmin(db: Firestore, uid: string): Promise<boolean> {
+  const me = await db.doc(`users/${uid}`).get();
+  const roles: unknown = me.get('roles');
+  return me.get('status') === 'active' && Array.isArray(roles) && roles.includes('admin');
+}
+
+async function adminUids(db: Firestore): Promise<string[]> {
+  const snap = await db.collection('users').where('roles', 'array-contains', 'admin').limit(20).get();
+  return snap.docs.filter((d) => d.get('status') === 'active').map((d) => d.id);
+}
+
+/** Sends to one person's devices and forgets devices that are gone. Returns how many got it. */
+async function sendTo(deps: PushDeps, uid: string, payload: string, keys: VapidKeys): Promise<number> {
+  const ref = deps.db.doc(`pushSubscriptions/${uid}`);
+  const subs: PushSubscriptionJSON[] = (await ref.get()).get('subs') ?? [];
+  if (!subs.length) return 0;
+  const gone: string[] = [];
+  let sent = 0;
+  await Promise.all(
+    subs.map(async (s) => {
+      try {
+        await deps.send(s, payload, keys);
+        sent++;
+      } catch (err) {
+        const code = (err as { statusCode?: number }).statusCode;
+        if (code === 404 || code === 410) gone.push(s.endpoint);
+        else console.warn('push failed', code, err instanceof Error ? err.message : err);
+      }
+    }),
+  );
+  if (gone.length) await ref.set({ subs: subs.filter((s) => !gone.includes(s.endpoint)) }, { merge: true });
+  return sent;
 }

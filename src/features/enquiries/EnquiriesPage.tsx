@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Link, Route, Routes } from 'react-router-dom';
+import { Link, Route, Routes, useSearchParams } from 'react-router-dom';
+import { TECHMALL_SELLER_ID } from '../../../shared/catalog';
 import { ChevronRight, Inbox, Stethoscope } from 'lucide-react';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Spinner } from '../../components/ui/Spinner';
@@ -16,30 +16,49 @@ export function EnquiriesPage() {
   );
 }
 
+type Tab = 'store' | 'received' | 'sent';
+const TAB_LABEL: Record<Tab, string> = { store: 'TechMtaani store', received: 'From customers', sent: 'Sent by me' };
+
 function EnquiryLists() {
   const { user, hasRole } = useAuth();
+  const [params, setParams] = useSearchParams();
   const isShop = hasRole('provider') || hasRole('seller');
-  const [tab, setTab] = useState<'received' | 'sent'>(isShop ? 'received' : 'sent');
-  const side = isShop ? tab : 'sent';
-  const list = useEnquiries(user?.uid, side);
+  const isAdmin = hasRole('admin');
+  // Admins answer questions about TechMtaani's own products in the "TechMtaani store" tab.
+  const tabs: Tab[] = [...(isAdmin ? (['store'] as const) : []), ...(isShop ? (['received'] as const) : []), 'sent'];
+  const asked = params.get('tab') as Tab | null;
+  const tab: Tab = asked && tabs.includes(asked) ? asked : tabs[0];
+  const side = tab === 'sent' ? 'sent' : 'received';
+  const list = useEnquiries(tab === 'store' ? TECHMALL_SELLER_ID : user?.uid, side);
+  const storeOpen = useEnquiries(isAdmin ? TECHMALL_SELLER_ID : undefined, 'received')?.filter((e) => e.status === 'open').length ?? 0;
 
   return (
     <div className="space-y-4">
-      <PageHeader icon={Inbox} title="Enquiries" subtitle={isShop ? 'Messages from customers, and enquiries you sent.' : 'Your messages with shops and businesses.'} />
-      {isShop && (
-        <div role="tablist" className="inline-flex rounded-xl bg-surface-raised p-1 ring-1 ring-brand-navy/10">
-          {(['received', 'sent'] as const).map((t) => (
+      <PageHeader
+        icon={Inbox}
+        title="Enquiries"
+        subtitle={tabs.length > 1 ? 'Messages from customers, and enquiries you sent.' : 'Your messages with shops and businesses.'}
+      />
+      {tabs.length > 1 && (
+        <div role="tablist" className="inline-flex flex-wrap rounded-xl bg-surface-raised p-1 ring-1 ring-brand-navy/10">
+          {tabs.map((t) => (
             <button
               key={t}
               role="tab"
               aria-selected={tab === t}
-              onClick={() => setTab(t)}
+              onClick={() => setParams(t === tabs[0] ? {} : { tab: t }, { replace: true })}
               className={`rounded-lg px-4 py-2 text-sm font-semibold ${tab === t ? 'bg-brand-navy text-white' : 'text-brand-navy'}`}
             >
-              {t === 'received' ? 'From customers' : 'Sent by me'}
+              {TAB_LABEL[t]}
+              {t === 'store' && storeOpen > 0 && (
+                <span className="ml-1.5 rounded-full bg-brand-yellow px-1.5 text-xs font-bold text-brand-navy">{storeOpen}</span>
+              )}
             </button>
           ))}
         </div>
+      )}
+      {tab === 'store' && (
+        <p className="text-sm text-ink-muted">Questions about products sold by TechMtaani itself. Any admin can reply for TechMtaani.</p>
       )}
       <EnquiryList list={list} side={side} />
     </div>

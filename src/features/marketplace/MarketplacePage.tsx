@@ -239,8 +239,39 @@ function ListingDetail() {
           </Link>
         )}
       </article>
-      {l.ownerUid !== TECHMALL_SELLER_ID && <SoldBy listing={l} />}
+      {l.ownerUid === TECHMALL_SELLER_ID ? <AskTechMtaani listing={l} /> : <SoldBy listing={l} />}
     </div>
+  );
+}
+
+/** Questions about TechMtaani's own products go to the TechMtaani team (admins). */
+function AskTechMtaani({ listing: l }: { listing: Listing }) {
+  const { hasRole } = useAuth();
+  if (hasRole('admin'))
+    return (
+      <p className="card text-sm">
+        Customer questions about this product arrive in{' '}
+        <Link to="/enquiries?tab=store" className="font-semibold text-brand-blue underline">
+          the TechMtaani store inbox
+        </Link>
+        .
+      </p>
+    );
+  return (
+    <section className="card space-y-3" aria-labelledby="ask-techmtaani">
+      <h2 id="ask-techmtaani" className="font-semibold">
+        Ask TechMtaani about this product
+      </h2>
+      <EnquiryForm
+        recipientUid={TECHMALL_SELLER_ID}
+        recipientName="TechMtaani"
+        target={{ type: 'listing', id: l.id }}
+        subject={`About: ${l.title}`.slice(0, 140)}
+        title="Send us a question"
+        initialMessage={`Hello, is the ${l.title} still available?`}
+        placeholder="e.g. Is it still available? Can you deliver to Kisumu?"
+      />
+    </section>
   );
 }
 

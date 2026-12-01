@@ -536,8 +536,15 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/$(targetCollections()[t.type])/$(t.id));
     }
 
+    // TechMtaani's own store (sellers/techmall, listings with ownerUid 'techmall') has no
+    // person behind its uid: the platform's admins answer its enquiries.
+    function isStoreTeam(e) {
+      return e.recipientUid == 'techmall' && isAdmin();
+    }
+
     function isParticipant(e) {
-      return e.fromUid == uid() || e.recipientUid == uid() || isBusinessMember(e.get('businessId', null));
+      return e.fromUid == uid() || e.recipientUid == uid() || isBusinessMember(e.get('businessId', null))
+        || isStoreTeam(e);
     }
 
     function validEnquiryOutcome(o) {
