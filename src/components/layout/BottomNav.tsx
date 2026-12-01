@@ -1,14 +1,14 @@
 import { NavLink } from 'react-router-dom';
 import { primaryNav } from '../../app/navigation';
 
-/** Mobile tab bar: five thumb-reachable destinations. Hidden on large screens. */
+/** Mobile tab bar: thumb-reachable destinations. Hidden on large screens. */
 export function BottomNav() {
   return (
     <nav
       aria-label="Primary"
       className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-brand-navy pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
-      <ul className="mx-auto grid max-w-lg grid-cols-5">
+      <ul className="mx-auto grid max-w-lg grid-cols-4">
         {primaryNav.map(({ to, short, icon: Icon }) => (
           <li key={to}>
             <NavLink

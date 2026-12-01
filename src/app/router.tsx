@@ -1,4 +1,4 @@
-import { createBrowserRouter } from 'react-router-dom';
+import { Navigate, createBrowserRouter } from 'react-router-dom';
 import { AppShell } from '../components/layout/AppShell';
 import { HomePage } from '../features/home/HomePage';
 import { SupportPage } from '../features/home/SupportPage';
@@ -6,7 +6,6 @@ import { NotFoundPage } from '../features/home/NotFoundPage';
 import { DiagnosticsPage } from '../features/diagnostics/DiagnosticsPage';
 import { NearbyPage } from '../features/nearby/NearbyPage';
 import { MarketplacePage } from '../features/marketplace/MarketplacePage';
-import { IntelligencePage } from '../features/intelligence/IntelligencePage';
 import { BusinessHubPage } from '../features/business/BusinessHubPage';
 import { AccountPage } from '../features/account/AccountPage';
 import { SignInPage } from '../features/auth/SignInPage';
@@ -26,7 +25,7 @@ export const router = createBrowserRouter([
       { path: 'diagnostics/*', element: <DiagnosticsPage /> },
       { path: 'nearby/*', element: <NearbyPage /> },
       { path: 'marketplace/*', element: <MarketplacePage /> },
-      { path: 'intelligence/*', element: <IntelligencePage /> },
+      { path: 'intelligence/*', element: <Navigate to="/" replace /> },
       { path: 'business/*', element: <BusinessHubPage /> },
       { path: 'support', element: <SupportPage /> },
       { path: 'enquiries/*', element: <RequireAuth allowGuest><EnquiriesPage /></RequireAuth> },
