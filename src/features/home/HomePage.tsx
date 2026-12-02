@@ -3,6 +3,7 @@ import { ArrowRight, MapPin, ShoppingBag, Stethoscope } from 'lucide-react';
 import { Reveal } from '../../components/ui/Reveal';
 import { AboutSection } from './AboutSection';
 import { AskBox } from './AskBox';
+import { NewShops } from './NewShops';
 
 export function HomePage() {
   return (
@@ -47,6 +48,8 @@ export function HomePage() {
           </span>
         </Link>
       </Reveal>
+
+      <NewShops />
 
       <AboutSection />
     </div>
