@@ -195,10 +195,17 @@ function OutcomeCard({ e, shopName }: { e: Enquiry; shopName: string }) {
     }
   };
 
-  // Once they have heard back, ask for a public review (it also counts as the rating).
-  const review = (o?.connected || e.status !== 'open') && shopName && (
-    <ReviewForm shopUid={e.recipientUid} shopName={shopName} via={{ type: 'enquiry', id: e.id }} defaultName={e.fromName} onSaved={(rating) => save({ rating })} />
-  );
+  // Once the shop has replied here, ask for a public review (it also counts as the rating).
+  // Reviews need a real reply, so a throwaway enquiry can't be used to rate a shop.
+  const review = shopName
+    ? e.shopRepliedAt
+      ? <ReviewForm shopUid={e.recipientUid} shopName={shopName} via={{ type: 'enquiry', id: e.id }} defaultName={e.fromName} onSaved={(rating) => save({ rating })} />
+      : (o?.connected || e.status !== 'open') && (
+          <p className="card text-sm text-ink-muted">
+            You can review {shopName} once they reply to you here. If they served you in person, ask them for their TechMtaani review link.
+          </p>
+        )
+    : null;
 
   if (o?.resolved != null && !editing)
     return (

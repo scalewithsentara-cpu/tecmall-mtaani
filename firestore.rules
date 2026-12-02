@@ -591,11 +591,13 @@ service cloud.firestore {
         && (!changed().hasAny(['outcome']) || validEnquiryOutcome(incoming().outcome))
         && updatedNow();
 
-      // Recipient side: mark responded / closed.
+      // Recipient side: mark responded / closed. shopRepliedAt marks a real reply from the
+      // shop; only the shop's side can set it, and the customer may review the shop after it.
       allow update: if active() && existing().fromUid != uid() && isParticipant(existing())
-        && changesOnly(['status', 'updatedAt', 'lastMessageAt'])
+        && changesOnly(['status', 'updatedAt', 'lastMessageAt', 'shopRepliedAt'])
         && incoming().status in ['open', 'responded', 'closed']
         && (!changed().hasAny(['lastMessageAt']) || incoming().lastMessageAt == request.time)
+        && (!changed().hasAny(['shopRepliedAt']) || incoming().shopRepliedAt == request.time)
         && updatedNow();
 
       allow delete: if false;
@@ -834,7 +836,7 @@ service cloud.firestore {
       allow delete: if signedIn() && existing().shopUid == uid();
     }
 
-    // Only real customers review: the sender of an enquiry to this shop, the customer
+    // Only real customers review: the sender of an enquiry this shop answered, the customer
     // named on a job, or someone holding the job's review link (walk-in customers).
     function reviewJobOk(r) {
       let job = get(/databases/$(database)/documents/jobs/$(r.via.id)).data;
@@ -842,9 +844,12 @@ service cloud.firestore {
         && (job.customerUid == uid() || (r.via.get('key', null) is string && r.via.key == job.reviewKey));
     }
 
+    // Through an enquiry: only once the shop has replied to it on TechMtaani, so sending a
+    // throwaway enquiry (for example as a guest) is not enough to rate a shop.
     function reviewEnquiryOk(r) {
       let enquiry = get(/databases/$(database)/documents/enquiries/$(r.via.id)).data;
-      return enquiry.fromUid == uid() && enquiry.recipientUid == r.shopUid;
+      return enquiry.fromUid == uid() && enquiry.recipientUid == r.shopUid
+        && enquiry.get('shopRepliedAt', null) is timestamp;
     }
 
     function reviewViaOk(r) {
