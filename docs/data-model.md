@@ -174,7 +174,7 @@ One document per problem a person brings to TechMtaani.
 | `uid` | string | client | owner |
 | `device` | map | client | `categoryId`, `brand`, `model`, `description` |
 | `problem` | string ≤4000 | client | what the person typed |
-| `attachmentPaths` | array ≤5 | client | Storage paths under `diagnostics/{uid}/{sessionId}/` |
+| `attachmentPaths` | array ≤5 (app sends ≤3) | client | Vercel Blob paths under `diagnostics/{uid}/{sessionId}/`, returned by `/api/diagnosis-photos` |
 | `locale` | string | client | e.g. `en-KE`, `sw-KE` |
 | `status` | `submitted` → `analysing` → `completed` \| `failed` | client sets `submitted` only, then *server* | |
 | `result` | map | *server* | see below |
@@ -213,7 +213,7 @@ The brief requires the product to "communicate uncertainty appropriately". The m
 
 Owners can delete their own sessions (privacy). The server keeps only aggregated counts in `metrics`, so deletion does not break reporting.
 
-**Server must check:** rules cannot loop over a list, so before sending attachments to Gemini the server must confirm every `attachmentPaths` entry starts with `diagnostics/{uid}/{sessionId}/`. Storage rules already stop anyone writing into another person's folder.
+**Server must check:** rules cannot loop over a list, so before sending attachments to Gemini the server must confirm every `attachmentPaths` entry starts with `diagnostics/{uid}/{sessionId}/`. `/api/diagnosis-photos` builds every path from the verified uid, so nobody can write into another person's folder.
 
 ### 3.8 `enquiries/{enquiryId}` and `messages` — enquiries and contact
 

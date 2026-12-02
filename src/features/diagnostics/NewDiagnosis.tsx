@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowRight, ImagePlus, Info, X } from 'lucide-react';
+import { ArrowRight, Camera, ImagePlus, Info, X } from 'lucide-react';
 import {
   DEVICE_CATEGORIES,
   MAX_ATTACHMENTS,
@@ -9,7 +9,7 @@ import {
   type DeviceCategoryId,
   type Locale,
 } from '../../../shared/diagnostics';
-import { auth, storage } from '../../lib/firebase';
+import { auth } from '../../lib/firebase';
 import { useAuth } from '../auth/AuthProvider';
 import { ensureUserProfile } from '../auth/userProfile';
 import { createSession, DiagnoseError, type Session } from './data';
@@ -19,6 +19,9 @@ import type { Strings } from './i18n';
 type Prefill = { device?: Session['device']; problem?: string };
 
 type Photo = { blob: Blob; url: string };
+
+const PHOTO_TILE =
+  'grid h-24 w-24 place-items-center rounded-xl border-2 border-dashed border-brand-navy/20 text-ink-muted transition hover:border-brand-blue hover:text-brand-blue';
 
 function clean(value: string, max: number): string | null {
   const v = value.trim().slice(0, max);
@@ -38,6 +41,7 @@ export function NewDiagnosis({ locale, t }: { locale: Locale; t: Strings }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  const cameraInput = useRef<HTMLInputElement>(null);
 
   const photosRef = useRef(photos);
   photosRef.current = photos;
@@ -45,7 +49,7 @@ export function NewDiagnosis({ locale, t }: { locale: Locale; t: Strings }) {
 
   const isGuest = !user || user.isAnonymous;
 
-  async function addFiles(files: FileList | null) {
+  async function addFiles(files: FileList | null, input: HTMLInputElement | null) {
     if (!files) return;
     setError(null);
     const room = MAX_ATTACHMENTS - photos.length;
@@ -58,8 +62,8 @@ export function NewDiagnosis({ locale, t }: { locale: Locale; t: Strings }) {
         setError(t.errors.bad_attachments);
       }
     }
-    setPhotos((prev) => [...prev, ...next]);
-    if (fileInput.current) fileInput.current.value = '';
+    setPhotos((prev) => [...prev, ...next].slice(0, MAX_ATTACHMENTS));
+    if (input) input.value = '';
   }
 
   function removePhoto(i: number) {
@@ -148,47 +152,51 @@ export function NewDiagnosis({ locale, t }: { locale: Locale; t: Strings }) {
         />
       </label>
 
-      {storage && (
-        <div>
-          <p className="font-semibold">{t.photos}</p>
-          <p className="text-sm text-ink-muted">{t.photosHint}</p>
-          <div className="mt-2 flex flex-wrap gap-3">
-            {photos.map((p, i) => (
-              <div key={p.url} className="relative">
-                <img src={p.url} alt="" className="h-24 w-24 rounded-xl object-cover ring-1 ring-brand-navy/10" />
-                <button
-                  type="button"
-                  onClick={() => removePhoto(i)}
-                  aria-label={t.removePhoto}
-                  className="absolute -right-2 -top-2 grid h-7 w-7 place-items-center rounded-full bg-brand-navy text-white"
-                >
-                  <X className="h-4 w-4" aria-hidden="true" />
-                </button>
-              </div>
-            ))}
-            {photos.length < MAX_ATTACHMENTS && (
+      <div>
+        <p className="font-semibold">{t.photos}</p>
+        <p className="text-sm text-ink-muted">{t.photosHint}</p>
+        <div className="mt-2 flex flex-wrap gap-3">
+          {photos.map((p, i) => (
+            <div key={p.url} className="relative">
+              <img src={p.url} alt="" className="h-24 w-24 rounded-xl object-cover ring-1 ring-brand-navy/10" />
               <button
                 type="button"
-                onClick={() => fileInput.current?.click()}
-                className="grid h-24 w-24 place-items-center rounded-xl border-2 border-dashed border-brand-navy/20 text-ink-muted transition hover:border-brand-blue hover:text-brand-blue"
+                onClick={() => removePhoto(i)}
+                aria-label={t.removePhoto}
+                className="absolute -right-2 -top-2 grid h-7 w-7 place-items-center rounded-full bg-brand-navy text-white"
               >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          ))}
+          {photos.length < MAX_ATTACHMENTS && (
+            <>
+              <button type="button" onClick={() => cameraInput.current?.click()} className={PHOTO_TILE}>
+                <span className="flex flex-col items-center gap-1 text-xs font-medium">
+                  <Camera className="h-6 w-6" aria-hidden="true" />
+                  {t.takePhoto}
+                </span>
+              </button>
+              <button type="button" onClick={() => fileInput.current?.click()} className={PHOTO_TILE}>
                 <span className="flex flex-col items-center gap-1 text-xs font-medium">
                   <ImagePlus className="h-6 w-6" aria-hidden="true" />
                   {t.addPhoto}
                 </span>
               </button>
+            </>
           )}
+          {/* Opens the back camera on phones; on computers it is a normal file picker. */}
+          <input ref={cameraInput} type="file" accept="image/*" capture="environment" hidden onChange={(e) => addFiles(e.target.files, e.target)} />
           <input
             ref={fileInput}
             type="file"
             accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
             multiple
             hidden
-            onChange={(e) => addFiles(e.target.files)}
+            onChange={(e) => addFiles(e.target.files, e.target)}
           />
         </div>
       </div>
-      )}
 
       {isGuest && (
         <p className="flex gap-2 rounded-xl bg-brand-blue-50 p-3 text-sm text-brand-navy">

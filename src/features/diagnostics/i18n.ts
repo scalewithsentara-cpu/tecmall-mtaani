@@ -22,6 +22,7 @@ type Strings = {
   photos: string;
   photosHint: string;
   addPhoto: string;
+  takePhoto: string;
   removePhoto: string;
   submit: string;
   submitting: string;
@@ -92,8 +93,9 @@ const en: Strings = {
   problemPlaceholder: 'What happens, when it started, and anything you have already tried. Error messages help a lot.',
   problemTooShort: 'Please add a little more detail (at least 10 characters).',
   photos: 'Photos or screenshots (optional)',
-  photosHint: 'Up to 3. Show the damage or the error on screen. Avoid photos with personal information.',
-  addPhoto: 'Add photo',
+  photosHint: 'Up to 3. Take a photo with your camera or pick one from your gallery. Show the damage or the error on screen. Avoid photos with personal information.',
+  addPhoto: 'From gallery',
+  takePhoto: 'Take photo',
   removePhoto: 'Remove photo',
   submit: 'Diagnose my device',
   submitting: 'Sending…',
@@ -201,8 +203,9 @@ const sw: Strings = {
   problemPlaceholder: 'Kinachotokea, kilianza lini, na ulichojaribu tayari. Ujumbe wa hitilafu unasaidia sana.',
   problemTooShort: 'Tafadhali ongeza maelezo kidogo (angalau herufi 10).',
   photos: 'Picha au picha za skrini (si lazima)',
-  photosHint: 'Hadi 3. Onyesha uharibifu au hitilafu kwenye skrini. Epuka picha zenye taarifa zako binafsi.',
-  addPhoto: 'Ongeza picha',
+  photosHint: 'Hadi 3. Piga picha kwa kamera au uchague kutoka kwenye picha zako. Onyesha uharibifu au hitilafu kwenye skrini. Epuka picha zenye taarifa zako binafsi.',
+  addPhoto: 'Chagua picha',
+  takePhoto: 'Piga picha',
   removePhoto: 'Ondoa picha',
   submit: 'Chunguza kifaa changu',
   submitting: 'Inatuma…',

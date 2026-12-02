@@ -1,4 +1,4 @@
-import { MAX_IMAGE_BYTES } from '../../../shared/diagnostics';
+import { MAX_UPLOAD_BYTES } from '../../../shared/diagnostics';
 
 const MAX_EDGE = 1600;
 
@@ -21,6 +21,6 @@ export async function prepareImage(file: File): Promise<Blob> {
   } catch {
     // fall through
   }
-  if (file.size > MAX_IMAGE_BYTES) throw new Error('too_large');
+  if (file.size > MAX_UPLOAD_BYTES) throw new Error('too_large');
   return file;
 }
