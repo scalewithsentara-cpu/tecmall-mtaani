@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { ChevronRight, Inbox, LogOut, ShieldCheck, Store, UserRound } from 'lucide-react';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { useAuth } from '../auth/AuthProvider';
+import { MyShopsAndDevices } from '../customers/MyShopsAndDevices';
 
 export function AccountPage() {
   const { user, roles, status, signOut, hasRole } = useAuth();
@@ -43,6 +44,7 @@ export function AccountPage() {
           </Link>
         )}
       </div>
+      {!user.isAnonymous && <MyShopsAndDevices uid={user.uid} />}
       <button type="button" className="btn-ghost w-full sm:w-auto" onClick={() => signOut()}>
         <LogOut className="h-4 w-4" aria-hidden="true" /> Sign out
       </button>

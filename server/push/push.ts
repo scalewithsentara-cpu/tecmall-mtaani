@@ -27,7 +27,7 @@ type Result = { status: number; body: Record<string, unknown> };
 const fail = (status: number, code: string): Result => ({ status, body: { ok: false, code } });
 const MAX_DEVICES = 5;
 
-export async function vapidKeys(deps: PushDeps): Promise<VapidKeys> {
+export async function vapidKeys(deps: Pick<PushDeps, 'db' | 'generateKeys'>): Promise<VapidKeys> {
   const ref = deps.db.doc('pushKeys/vapid');
   return deps.db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
@@ -151,7 +151,7 @@ async function adminUids(db: Firestore): Promise<string[]> {
 }
 
 /** Sends to one person's devices and forgets devices that are gone. Returns how many got it. */
-async function sendTo(deps: PushDeps, uid: string, payload: string, keys: VapidKeys): Promise<number> {
+export async function sendTo(deps: Pick<PushDeps, 'db' | 'send'>, uid: string, payload: string, keys: VapidKeys): Promise<number> {
   const ref = deps.db.doc(`pushSubscriptions/${uid}`);
   const subs: PushSubscriptionJSON[] = (await ref.get()).get('subs') ?? [];
   if (!subs.length) return 0;
