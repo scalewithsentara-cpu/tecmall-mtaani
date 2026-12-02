@@ -25,7 +25,7 @@ Never commit `.env.local`. The live project's public web config (techmall-9d627)
 
 ### Live deployment
 
-Vercel project `tecmall-mtaani` (team `tecmtaani`) deploys every push to `main`. It needs two server-only variables, set in Vercel under Settings > Environment Variables: `GEMINI_API_KEY` and `FIREBASE_SERVICE_ACCOUNT` (the whole service account JSON). The Vercel domain must be listed in Firebase Authentication's authorized domains.
+Vercel project `tecmall-mtaani` (team `tecmtaani`) deploys every push to `main`. It needs two server-only variables, set in Vercel under Settings > Environment Variables: `GEMINI_API_KEY` and `FIREBASE_SERVICE_ACCOUNT` (the whole service account JSON). The site is served at https://techmtaani.online (and www), with tecmall-mtaani.vercel.app still working; every one of these domains must be listed in Firebase Authentication's authorized domains.
 
 ## Scripts
 

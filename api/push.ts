@@ -12,7 +12,7 @@ export async function POST(request: Request): Promise<Response> {
       generateKeys: () => webpush.generateVAPIDKeys(),
       send: (sub, payload, keys) =>
         webpush.sendNotification(sub, payload, {
-          vapidDetails: { subject: 'https://tecmall-mtaani.vercel.app', publicKey: keys.publicKey, privateKey: keys.privateKey },
+          vapidDetails: { subject: 'https://techmtaani.online', publicKey: keys.publicKey, privateKey: keys.privateKey },
           TTL: 60 * 60 * 24,
           urgency: 'high',
         }),

@@ -12,6 +12,7 @@ import { SignInPage } from '../features/auth/SignInPage';
 import { RequireAuth } from '../features/auth/RequireAuth';
 import { EnquiriesPage } from '../features/enquiries/EnquiriesPage';
 import { AdminPage } from '../features/admin/AdminPage';
+import { ShopLinkPage } from '../features/nearby/ShopLinkPage';
 
 /**
  * One route per pillar; each pillar owns its folder under src/features so the
@@ -32,6 +33,8 @@ export const router = createBrowserRouter([
       { path: 'enquiries/*', element: <RequireAuth allowGuest><EnquiriesPage /></RequireAuth> },
       { path: 'admin', element: <RequireAuth roles={['admin']}><AdminPage /></RequireAuth> },
       { path: 'account', element: <RequireAuth><AccountPage /></RequireAuth> },
+      // A shop's readable link, e.g. /iconictechstore. Named routes above always win.
+      { path: ':slug', element: <ShopLinkPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

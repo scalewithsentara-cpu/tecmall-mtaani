@@ -12,6 +12,7 @@ import { ServicesManager } from '../nearby/ServicesManager';
 import { ShopPhotos } from '../nearby/ShopPhotos';
 import { EMPTY_PROFILE, requestVerification, saveBusiness, setPublished, useMyBusiness, type MyBusiness, type Offer, type ShopProfile } from '../nearby/myShop';
 import { ProductsManager } from './ProductsManager';
+import { ShopLinkCard } from './ShopLinkCard';
 
 /**
  * The Business Hub: where repair shops, gadget sellers and businesses that do both sign
@@ -191,6 +192,7 @@ function Dashboard({ uid, business: b, roles }: { uid: string; business: MyBusin
 
       {tab === 'enquiries' && (
         <div className="space-y-3">
+          {!removed && <ShopLinkCard uid={uid} name={b.displayName} area={b.area} />}
           <AlertsCard who="shop" />
           <EnquiryList list={enquiries} side="received" />
           <p className="flex items-start gap-1.5 text-xs text-ink-muted">

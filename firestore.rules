@@ -644,6 +644,40 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // ------------------------------------------------------ 3.16 shop links
+    // techmtaani.online/<name> -> the business that owns it (shared/shopLinks.ts).
+    // First come, first served; a name is never moved to another owner or removed by
+    // its owner, so links already shared keep working.
+
+    function reservedShopLinks() {
+      return ['about', 'account', 'admin', 'api', 'app', 'assets', 'business', 'contact', 'diagnostics',
+        'enquiries', 'help', 'home', 'intelligence', 'login', 'logout', 'marketplace', 'nearby',
+        'privacy', 'public', 'register', 'search', 'seller', 'settings', 'shop', 'shops', 'sign-in',
+        'sign-up', 'signin', 'signup', 'static', 'support', 'sw', 'techmall', 'techmtaani', 'terms', 'www'];
+    }
+
+    function validShopLinkName(name) {
+      return name.size() >= 3 && name.size() <= 40
+        && name.matches('[a-z0-9][a-z0-9-]*[a-z0-9]')
+        && !name.matches('.*--.*')
+        && !(name in reservedShopLinks());
+    }
+
+    match /shopLinks/{name} {
+      allow read: if true;
+
+      allow create: if active() && !isAnonymous()
+        && validShopLinkName(name)
+        && incoming().keys().hasOnly(['ownerUid', 'createdAt'])
+        && incoming().ownerUid == uid()
+        && incoming().createdAt == request.time
+        && (existsAfter(/databases/$(database)/documents/providers/$(uid()))
+          || existsAfter(/databases/$(database)/documents/sellers/$(uid())));
+
+      // Admins remove a misleading or abusive name in the console.
+      allow update, delete: if false;
+    }
+
     // ---------------------------------------------- 3.11 moderation reports
 
     match /reports/{reportId} {
