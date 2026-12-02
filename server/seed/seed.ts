@@ -3,7 +3,7 @@ import { PRODUCT_CATEGORIES, SERVICE_CATEGORY_NAMES, TECHMALL_SELLER_ID } from '
 import { SERVICE_CATEGORIES } from '../../shared/diagnostics.js';
 import { geohash } from '../../shared/geo.js';
 import { searchTokens } from '../../shared/search.js';
-import { SEED_LISTINGS, SEED_PROVIDERS } from './data.js';
+import { SEED_LISTINGS } from './data.js';
 import { STOCK_PHOTOS, stockPhotoUrl } from './photos.js';
 
 /**
@@ -71,45 +71,8 @@ export function seedDocuments(): Map<string, Record<string, unknown>> {
     });
   }
 
-  for (const pr of SEED_PROVIDERS) {
-    const id = `seed-${pr.id}`;
-    docs.set(`providers/${id}`, {
-      ownerUid: id,
-      displayName: pr.displayName,
-      headline: pr.headline,
-      bio: pr.bio,
-      serviceCategoryIds: pr.serviceCategoryIds,
-      serviceModes: pr.serviceModes,
-      serviceRadiusKm: pr.serviceRadiusKm,
-      location: location(pr.lat, pr.lng, pr.area, pr.city),
-      contact: {},
-      hours: pr.hours,
-      businessId: null,
-      published: true,
-      verification: { status: 'unverified' },
-      moderation: { status: 'ok' },
-      searchTokens: searchTokens(pr.displayName, pr.area, pr.city, ...pr.serviceCategoryIds.map((c) => SERVICE_CATEGORY_NAMES[c])),
-      ...stamp,
-    });
-    for (const sv of pr.services) {
-      docs.set(`services/seed-${sv.id}`, {
-        ownerUid: id,
-        ownerType: 'provider',
-        businessId: null,
-        title: sv.title,
-        description: sv.description,
-        categoryId: sv.categoryId,
-        priceFrom: sv.priceFrom,
-        currency: 'KES',
-        priceNote: 'Final price depends on the device and parts.',
-        turnaround: sv.turnaround,
-        status: 'active',
-        moderation: { status: 'ok' },
-        searchTokens: searchTokens(sv.title, pr.displayName, pr.city),
-        ...stamp,
-      });
-    }
-  }
+  // The sample repair shops (SEED_PROVIDERS) were removed from the live site on 2026-12-02
+  // and are no longer seeded, so real shops are the only ones listed.
   return docs;
 }
 

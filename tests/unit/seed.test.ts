@@ -1,9 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import { distanceKm, geohash } from '../../shared/geo.js';
 import { searchTokens } from '../../shared/search.js';
-import { SERVICE_CATEGORIES } from '../../shared/diagnostics.js';
 import { PRODUCT_CATEGORIES } from '../../shared/catalog.js';
-import { SEED_LISTINGS, SEED_PROVIDERS } from '../../server/seed/data.js';
+import { SEED_LISTINGS } from '../../server/seed/data.js';
 import { seedDocuments } from '../../server/seed/seed.js';
 import { STOCK_PHOTOS } from '../../server/seed/photos.js';
 
@@ -31,8 +30,8 @@ describe('sample catalog', () => {
     expect(new Set(SEED_LISTINGS.map((l) => l.id)).size).toBe(SEED_LISTINGS.length);
   });
 
-  test('every service category has a provider', () => {
-    for (const c of SERVICE_CATEGORIES) expect(SEED_PROVIDERS.some((p) => p.serviceCategoryIds.includes(c))).toBe(true);
+  test('no sample repair shops are seeded (removed from the live site 2026-12-02)', () => {
+    for (const path of docs.keys()) expect(path).not.toMatch(/^(providers|services)\//);
   });
 
   test('every document is marked as seed data and public', () => {
@@ -44,15 +43,6 @@ describe('sample catalog', () => {
         expect((data.title as string).length).toBeLessThanOrEqual(140);
       }
       if (path.startsWith('providers/')) expect(data.published).toBe(true);
-    }
-  });
-
-  test('services belong to a seeded provider in one of its categories', () => {
-    for (const [path, data] of docs) {
-      if (!path.startsWith('services/')) continue;
-      const provider = docs.get(`providers/${data.ownerUid as string}`);
-      expect(provider, path).toBeDefined();
-      expect(provider!.serviceCategoryIds as string[]).toContain(data.categoryId);
     }
   });
 
