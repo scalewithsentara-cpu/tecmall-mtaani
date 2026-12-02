@@ -6,7 +6,7 @@ import { handleWelcome, type Email } from '../server/email/welcome.js';
  * sends that account its one-time welcome email. See server/email/welcome.ts.
  *
  * Needs RESEND_API_KEY in Vercel (from resend.com, with techmtaani.online verified there).
- * Optional: EMAIL_FROM (default "TechMtaani <hello@techmtaani.online>"), EMAIL_REPLY_TO.
+ * Optional: EMAIL_FROM (default "TechMtaani <info@techmtaani.online>"), EMAIL_REPLY_TO (default info@techmtaani.online).
  * Without the key it does nothing, so sign-up never breaks.
  */
 const SITE_URL = process.env.SITE_URL || 'https://techmtaani.online';
@@ -16,12 +16,12 @@ async function sendWithResend(email: Email): Promise<void> {
     method: 'POST',
     headers: { authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'content-type': 'application/json' },
     body: JSON.stringify({
-      from: process.env.EMAIL_FROM || 'TechMtaani <hello@techmtaani.online>',
+      from: process.env.EMAIL_FROM || 'TechMtaani <info@techmtaani.online>',
       to: [email.to],
       subject: email.subject,
       html: email.html,
       text: email.text,
-      ...(process.env.EMAIL_REPLY_TO ? { reply_to: process.env.EMAIL_REPLY_TO } : {}),
+      reply_to: process.env.EMAIL_REPLY_TO || 'info@techmtaani.online',
     }),
     signal: AbortSignal.timeout(15_000),
   });
