@@ -5,6 +5,8 @@ import { SERVICE_CATEGORY_NAMES, formatKes } from '../../../shared/catalog';
 import { formatPhone, telLink, whatsappLink } from '../../../shared/contact';
 import { useAuth } from '../auth/AuthProvider';
 import { EnquiryForm } from '../enquiries/EnquiryForm';
+import { RatingSummary, ShopReviews } from '../customers/Reviews';
+import { SaveShopButton } from '../customers/SaveShopButton';
 import { DAY_KEYS, DAY_NAMES } from './myShop';
 import { useDiagnosisContext, useShop, type DiagnosisContext, type ShopDetail } from './shopData';
 
@@ -58,6 +60,12 @@ export function ShopPage({ providerId: fixedId }: { providerId?: string } = {}) 
             <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">Sample listing</span>
           ) : null}
         </div>
+        {!shop.seed && (
+          <div className="flex flex-wrap items-center gap-3">
+            <RatingSummary shopUid={shop.ownerUid ?? shop.id} />
+            <SaveShopButton shopUid={shop.ownerUid ?? shop.id} shopName={shop.displayName} path={`/nearby/shop/${shop.id}`} />
+          </div>
+        )}
         <p className="flex items-start gap-1.5 text-sm text-ink-muted">
           <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-brand-blue" aria-hidden="true" />
           {[shop.location?.address, shop.location?.area, shop.location?.city].filter(Boolean).join(', ')}
@@ -152,6 +160,7 @@ export function ShopPage({ providerId: fixedId }: { providerId?: string } = {}) 
         </section>
       )}
 
+      {!shop.seed && <ShopReviews shopUid={shop.ownerUid ?? shop.id} />}
       <Hours shop={shop} />
     </div>
   );

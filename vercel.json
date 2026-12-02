@@ -1,5 +1,6 @@
 {
   "regions": ["cpt1"],
+  "crons": [{ "path": "/api/reminders", "schedule": "0 5 * * *" }],
   "rewrites": [
     {
       "source": "/nearby/shop/:id",

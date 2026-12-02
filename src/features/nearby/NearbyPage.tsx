@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { ReviewPage } from '../customers/ReviewPage';
 import { Link, Navigate, Route, Routes, useSearchParams } from 'react-router-dom';
 import { ArrowRight, BadgeCheck, ChevronRight, Clock, House, Info, LocateFixed, MapPin, MessageCircle, MonitorSmartphone, Phone, Search, Store } from 'lucide-react';
 import { PageHeader } from '../../components/ui/PageHeader';
@@ -26,6 +27,7 @@ export function NearbyPage() {
     <Routes>
       <Route index element={<Directory />} />
       <Route path="shop/:providerId" element={<ShopPage />} />
+      <Route path="review/:jobId" element={<ReviewPage />} />
       {/* Old links: a shop's home is now the Business Hub. */}
       <Route path="my-shop" element={<Navigate to="/business" replace />} />
       <Route path="join" element={<Navigate to="/business" replace />} />
