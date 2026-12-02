@@ -45,7 +45,7 @@ export function ResultView({ session, t }: { session: Session; t: Strings }) {
 
       <section className="card space-y-3">
         <div className={`rounded-xl p-3 ${CONFIDENCE_STYLE[r.confidence]}`}>
-          <p className="text-xs font-semibold uppercase tracking-wider opacity-80">{t.confidence}</p>
+          <p className="text-sm font-semibold opacity-80">{t.confidence}</p>
           <p className="font-bold">{t.confidenceLevels[r.confidence]}</p>
           <p className="text-sm">{t.confidenceExplain[r.confidence]}</p>
         </div>

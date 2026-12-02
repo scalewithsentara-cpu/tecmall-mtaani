@@ -26,18 +26,18 @@ export function AccountPage() {
         </div>
       </div>
       <div className="grid gap-2 sm:grid-cols-2">
-        <Link to="/business" className="card flex items-center gap-3 p-4 hover:ring-brand-blue/40">
+        <Link to="/business" className="card tap flex items-center gap-3 p-4 hover:ring-brand-blue/40">
           <Store className="h-5 w-5 text-brand-blue" aria-hidden="true" />
           <span className="flex-1 font-semibold">{hasRole('provider') || hasRole('seller') ? 'My business' : 'List your business'}</span>
           <ChevronRight className="h-5 w-5 text-ink-muted" aria-hidden="true" />
         </Link>
-        <Link to="/enquiries" className="card flex items-center gap-3 p-4 hover:ring-brand-blue/40">
+        <Link to="/enquiries" className="card tap flex items-center gap-3 p-4 hover:ring-brand-blue/40">
           <Inbox className="h-5 w-5 text-brand-blue" aria-hidden="true" />
           <span className="flex-1 font-semibold">Enquiries</span>
           <ChevronRight className="h-5 w-5 text-ink-muted" aria-hidden="true" />
         </Link>
         {hasRole('admin') && (
-          <Link to="/admin" className="card flex items-center gap-3 p-4 hover:ring-brand-blue/40">
+          <Link to="/admin" className="card tap flex items-center gap-3 p-4 hover:ring-brand-blue/40">
             <ShieldCheck className="h-5 w-5 text-brand-blue" aria-hidden="true" />
             <span className="flex-1 font-semibold">Admin: businesses and people</span>
             <ChevronRight className="h-5 w-5 text-ink-muted" aria-hidden="true" />

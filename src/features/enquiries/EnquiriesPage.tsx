@@ -97,7 +97,7 @@ function Row({ e, side, returning }: { e: Enquiry; side: 'received' | 'sent'; re
   const who = side === 'received' ? e.fromName || 'Customer' : shopName;
   const needsReply = side === 'received' && e.status === 'open';
   return (
-    <Link to={`/enquiries/${e.id}`} className="card flex items-center gap-3 p-4 transition hover:ring-brand-blue/40">
+    <Link to={`/enquiries/${e.id}`} className="card tap flex items-center gap-3 p-4 transition hover:ring-brand-blue/40">
       <span className="min-w-0 flex-1">
         <span className="flex flex-wrap items-center gap-2">
           <span className="font-semibold">{who}</span>

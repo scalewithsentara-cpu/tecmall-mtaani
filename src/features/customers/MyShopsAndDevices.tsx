@@ -17,7 +17,7 @@ export function MyShopsAndDevices({ uid }: { uid: string }) {
           <ul className="grid gap-2 sm:grid-cols-2">
             {saved.map((s) => (
               <li key={s.id}>
-                <Link to={s.shopPath} className="card flex items-center gap-3 p-4 hover:ring-brand-blue/40">
+                <Link to={s.shopPath} className="card tap flex items-center gap-3 p-4 hover:ring-brand-blue/40">
                   <span className="flex-1 font-semibold">{s.shopName}</span>
                   <ChevronRight className="h-5 w-5 text-ink-muted" aria-hidden="true" />
                 </Link>

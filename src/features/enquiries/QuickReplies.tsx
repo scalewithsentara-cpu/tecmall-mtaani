@@ -43,7 +43,7 @@ export function QuickReplies({ uid, onPick }: { uid: string; onPick: (text: stri
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-ink-muted">
+        <span className="inline-flex items-center gap-1 text-sm font-semibold text-ink-muted">
           <Zap className="h-3.5 w-3.5" aria-hidden="true" /> Quick replies
         </span>
         <button type="button" className="inline-flex items-center gap-1 text-xs font-semibold text-brand-blue" onClick={() => setManaging((m) => !m)}>
