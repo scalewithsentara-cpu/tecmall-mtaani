@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight, Search } from 'lucide-react';
-import { primaryNav, businessNav } from '../../app/navigation';
+import { primaryNav } from '../../app/navigation';
+import { AboutSection } from './AboutSection';
 
 const blurbs: Record<string, string> = {
   '/diagnostics': 'Describe a gadget problem and get guided next steps.',
@@ -48,13 +49,7 @@ export function HomePage() {
         </div>
       </section>
 
-      <Link to={businessNav.to} className="card flex items-center justify-between gap-4 bg-brand-yellow ring-0 transition hover:brightness-95">
-        <span>
-          <span className="block font-bold text-brand-navy">Run a tech business?</span>
-          <span className="block text-sm text-brand-navy/75">List your services and products in the Business Hub.</span>
-        </span>
-        <ArrowRight className="h-5 w-5 shrink-0 text-brand-navy" aria-hidden="true" />
-      </Link>
+      <AboutSection />
     </div>
   );
 }
