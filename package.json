@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "TechMtaani: The Technology Destination",
+  "description": "TechMtaani: Fix faster. Buy smarter. Grow your shop.",
   "scripts": {
     "dev": "vite",
     "build": "npm run typecheck && vite build && node scripts/sync-firebase-rules.mjs",

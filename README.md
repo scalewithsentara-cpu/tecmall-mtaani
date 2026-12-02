@@ -1,6 +1,6 @@
 # TechMtaani
 
-**The Technology Destination.** Diagnose gadget problems, find nearby technology professionals, discover products, learn, and bring tech businesses onto one platform.
+**Fix faster. Buy smarter. Grow your shop.** Diagnose gadget problems, find nearby technology professionals, discover products, learn, and bring tech businesses onto one platform.
 
 This is the Phase 1 foundation: React + Vite + Tailwind, Firebase Authentication, the brand design system and a mobile-first app shell with routes for every pillar.
 

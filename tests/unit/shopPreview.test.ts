@@ -31,6 +31,6 @@ describe('injectMeta', () => {
   it('falls back to the site preview', () => {
     const html = injectMeta(index, null);
     expect(html).toContain(DEFAULT_IMAGE);
-    expect(html).toContain('<title>TechMtaani · The Technology Destination</title>');
+    expect(html).toContain('<title>TechMtaani · Fix faster. Buy smarter. Grow your shop.</title>');
   });
 });

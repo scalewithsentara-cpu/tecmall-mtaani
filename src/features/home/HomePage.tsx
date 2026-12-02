@@ -17,7 +17,7 @@ export function HomePage() {
         <div className="absolute -right-16 -top-16 h-64 w-64 rounded-full bg-brand-blue/50 blur-3xl" aria-hidden="true" />
         <div className="absolute -bottom-20 left-10 h-48 w-48 rounded-full bg-brand-yellow/20 blur-3xl" aria-hidden="true" />
         <div className="relative max-w-xl">
-          <p className="text-sm font-semibold uppercase tracking-widest text-brand-yellow">The Technology Destination</p>
+          <p className="text-sm font-semibold uppercase tracking-widest text-brand-yellow">Fix faster. Buy smarter. Grow your shop.</p>
           <h1 className="mt-3 text-3xl font-bold leading-tight sm:text-5xl">What's wrong with your gadget?</h1>
           <p className="mt-3 text-white/75 sm:text-lg">Diagnose it, find someone nearby to fix it, or discover something new.</p>
           <div className="mt-6 flex flex-col gap-3 sm:flex-row">
