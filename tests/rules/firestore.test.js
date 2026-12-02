@@ -737,7 +737,7 @@ describe('repeat customers', () => {
   const seededEnquiry = (extra = {}) => ({
     fromUid: 'alice', fromName: 'Alice', recipientUid: 'pat', businessId: null, target: { type: 'provider', id: 'pat' },
     subject: 'Enquiry', message: 'Screen', contactPreference: 'in_app', contactValue: null, diagnosticSessionId: null,
-    status: 'responded', createdAt: new Date(), updatedAt: new Date(), lastMessageAt: new Date(), ...extra,
+    status: 'responded', createdAt: new Date(), updatedAt: new Date(), lastMessageAt: new Date(), shopRepliedAt: new Date(), ...extra,
   });
   const customer = (extra = {}) => ({
     shopUid: 'pat', name: 'Amina', phone: '+254712345678', customerUid: null, enquiryId: null, source: 'walk_in',
@@ -811,6 +811,17 @@ describe('repeat customers', () => {
     await assertFails(setDoc(doc(db('pat'), 'reviews/pat_pat'), review({ reviewerUid: 'pat' })));
     await assertSucceeds(updateDoc(doc(db('alice'), 'reviews/pat_alice'), { rating: 4, updatedAt: now() }));
     await assertFails(updateDoc(doc(db('alice'), 'reviews/pat_alice'), { hidden: true, updatedAt: now() }));
+  });
+
+  test('an enquiry the shop never answered cannot be used to review it (stops throwaway guest enquiries)', async () => {
+    await seed(env, { 'enquiries/e2': seededEnquiry({ status: 'open', shopRepliedAt: null }), 'enquiries/e3': (({ shopRepliedAt, ...rest }) => rest)(seededEnquiry()) });
+    await assertFails(setDoc(doc(db('alice'), 'reviews/pat_alice'), review({ via: { type: 'enquiry', id: 'e2' } })));
+    await assertFails(setDoc(doc(db('alice'), 'reviews/pat_alice'), review({ via: { type: 'enquiry', id: 'e3' } })));
+    // The customer cannot mark the reply themselves; the shop's side can.
+    await assertFails(updateDoc(doc(db('alice'), 'enquiries/e2'), { shopRepliedAt: now(), updatedAt: now() }));
+    await assertFails(updateDoc(doc(db('pat'), 'enquiries/e2'), { shopRepliedAt: new Date(2020, 1, 1), updatedAt: now() }));
+    await assertSucceeds(updateDoc(doc(db('pat'), 'enquiries/e2'), { status: 'responded', shopRepliedAt: now(), lastMessageAt: now(), updatedAt: now() }));
+    await assertSucceeds(setDoc(doc(db('alice'), 'reviews/pat_alice'), review({ via: { type: 'enquiry', id: 'e2' } })));
   });
 
   test('a walk-in reviews with the key from the shop\'s link; a wrong key fails', async () => {
