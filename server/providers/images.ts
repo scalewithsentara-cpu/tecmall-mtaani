@@ -33,6 +33,20 @@ async function owner(deps: ProviderImageDeps, request: Request): Promise<string 
   return uid;
 }
 
+/**
+ * True when the file was uploaded here for this shop (providers/{uid}/...). The photo
+ * fields can also be written by the owner's own app, so a stored URL alone is not proof
+ * that the file is theirs: never delete anything outside the shop's own folder.
+ */
+export function isOwnShopFile(url: string, uid: string): boolean {
+  try {
+    const { protocol, pathname } = new URL(url);
+    return protocol === 'https:' && pathname.startsWith(`/providers/${uid}/`) && !pathname.includes('..');
+  } catch {
+    return false;
+  }
+}
+
 /** POST multipart { kind: 'logo' | 'photo', file }; DELETE json { url }. */
 export async function handleProviderImages(request: Request, deps: ProviderImageDeps): Promise<Result> {
   const uid = await owner(deps, request);
@@ -66,7 +80,7 @@ export async function handleProviderImages(request: Request, deps: ProviderImage
     const url = await deps.blob.put(`providers/${uid}/${kind}-${crypto.randomUUID()}.${ext}`, Buffer.from(await file.arrayBuffer()), file.type);
     if (kind === 'logo') {
       await update({ photoURL: url });
-      if (logo) await deps.blob.del(logo).catch(() => undefined);
+      if (logo && isOwnShopFile(logo, uid)) await deps.blob.del(logo).catch(() => undefined);
     } else {
       await update({ photoUrls: FieldValue.arrayUnion(url) });
     }
@@ -84,7 +98,7 @@ export async function handleProviderImages(request: Request, deps: ProviderImage
     // Only files this shop uses, so the endpoint can't delete anyone else's blobs.
     if (typeof url !== 'string' || (url !== logo && !photos.includes(url))) return fail(404, 'not_found');
     await update(url === logo ? { photoURL: null } : { photoUrls: FieldValue.arrayRemove(url) });
-    await deps.blob.del(url).catch((err) => console.error('blob delete failed', err instanceof Error ? err.message : err));
+    if (isOwnShopFile(url, uid)) await deps.blob.del(url).catch((err) => console.error('blob delete failed', err instanceof Error ? err.message : err));
     return { status: 200, body: { ok: true } };
   }
   return fail(405, 'bad_request');
