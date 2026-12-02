@@ -275,6 +275,12 @@ Server-written aggregates, admin-read only. **Guess:** `metrics/daily/days/{yyyy
 
 Server only; clients can neither read nor write. Daily counters for Smart Diagnostics: `diagnose_{uid}_{yyyy-mm-dd}` per person and `diagnose_all_{yyyy-mm-dd}` for everyone, each with `count`, `day` and `expiresAt`. **Guess:** limits of 3 per guest, 10 per account and 1000 in total per day, overridable with env vars. Turn on a Firestore TTL policy on `expiresAt` so old counters clean themselves up.
 
+### 3.16 `shopLinks/{name}` — readable shop links
+
+`techmtaani.online/<name>` opens a business's page: its repair page when it repairs (which links to its products), otherwise its Marketplace page. The document id is the name; it holds `ownerUid` and `createdAt`. Names are 3 to 40 lower-case letters, digits and single inner dashes, and a list of reserved words (the site's own routes and brand names, kept the same in `shared/shopLinks.ts` and `firestore.rules`) is refused.
+
+Anyone can read. A signed-in, non-guest, active account with a provider or seller profile creates a name for itself; nobody can overwrite, move or delete one from the app, so links that were shared or printed keep working. The Business Hub makes the first name from the business name (`iconictechstore`, then `iconictechstore-ruiru`, `iconictechstore2`…) and the owner can pick a new one; the newest is the one shown. Admins remove an abusive name in the Firebase console. The old `/nearby/shop/{uid}` and `/marketplace/seller/{uid}` links keep working.
+
 ---
 
 ## 4. Cloud Storage layout
@@ -410,6 +416,7 @@ R = read, C = create, U = update, D = delete. "Own" means the person's own docum
 | articles | R published | R published | R published | R published | R published | C/R/U/D |
 | categories | R | R | R | R | R | C/U/D |
 | reports | – | C; R own | same | same | same | R all; resolve |
+| shopLinks | R | R | C own (never U/D) | C own (never U/D) | R | R |
 | auditLogs | – | – | – | – | – | C (with action), R; never U/D |
 | config | R `public` | R `public` | | | | R/W (audited) |
 | metrics | – | – | – | – | – | R |

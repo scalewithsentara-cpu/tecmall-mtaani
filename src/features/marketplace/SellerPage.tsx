@@ -10,8 +10,9 @@ import { useSeller, useSellerListings, type Listing, type Seller } from './data'
 import { ProductCard } from './MarketplacePage';
 
 /** A gadget seller's public page: who they are, how to reach them, and what they sell. */
-export function SellerPage() {
-  const { sellerId } = useParams();
+export function SellerPage({ sellerId: fixedId }: { sellerId?: string } = {}) {
+  const params = useParams();
+  const sellerId = fixedId ?? params.sellerId;
   const { user } = useAuth();
   const seller = useSeller(sellerId);
   const products = useSellerListings(seller ? seller.id : undefined);

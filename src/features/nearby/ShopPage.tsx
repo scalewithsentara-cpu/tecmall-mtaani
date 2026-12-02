@@ -9,8 +9,9 @@ import { DAY_KEYS, DAY_NAMES } from './myShop';
 import { useDiagnosisContext, useShop, type DiagnosisContext, type ShopDetail } from './shopData';
 
 /** Public shop page: details, prices, and the three ways to get in touch (call, WhatsApp, enquiry). */
-export function ShopPage() {
-  const { providerId } = useParams();
+export function ShopPage({ providerId: fixedId }: { providerId?: string } = {}) {
+  const route = useParams();
+  const providerId = fixedId ?? route.providerId;
   const [params] = useSearchParams();
   const from = params.get('from');
   const { user } = useAuth();

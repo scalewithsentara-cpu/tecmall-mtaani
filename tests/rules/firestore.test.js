@@ -675,3 +675,59 @@ describe('content and platform', () => {
     await assertFails(setDoc(doc(db('admin'), 'random/x'), { a: 1 }));
   });
 });
+
+// ------------------------------------------------------------- shop links
+describe('shop links', () => {
+  beforeEach(async () => {
+    await seed(env, {
+      'providers/pat': seededProvider('pat'),
+      'users/anon9': user(['user']),
+    });
+  });
+  const link = (uid) => ({ ownerUid: uid, createdAt: now() });
+
+  test('a shop takes a free name; anyone can read it', async () => {
+    await assertSucceeds(setDoc(doc(db('pat'), 'shopLinks/patrepairs'), link('pat')));
+    await assertSucceeds(getDoc(doc(db(), 'shopLinks/patrepairs')));
+  });
+
+  test('a name cannot be taken over, moved or deleted, even by its owner', async () => {
+    await seed(env, { 'shopLinks/patrepairs': { ownerUid: 'pat', createdAt: new Date() } });
+    await assertFails(setDoc(doc(db('sam'), 'shopLinks/patrepairs'), link('sam')));
+    await assertFails(setDoc(doc(db('pat'), 'shopLinks/patrepairs'), link('pat')));
+    await assertFails(deleteDoc(doc(db('pat'), 'shopLinks/patrepairs')));
+    await assertFails(deleteDoc(doc(db('admin'), 'shopLinks/patrepairs')));
+  });
+
+  test('only for your own business, and only once you have one', async () => {
+    await assertFails(setDoc(doc(db('pat'), 'shopLinks/notmine'), link('sam')));
+    await assertFails(setDoc(doc(db('alice'), 'shopLinks/alicefix'), link('alice')));
+    const anon = db('anon9', { firebase: { sign_in_provider: 'anonymous' } });
+    await assertFails(setDoc(doc(anon, 'shopLinks/guestshop'), link('anon9')));
+    await assertFails(setDoc(doc(db('sus'), 'shopLinks/susshop'), link('sus')));
+  });
+
+  test('a business creating its profile can take a name in the same batch', async () => {
+    const sam = db('sam');
+    const b = writeBatch(sam);
+    b.set(doc(sam, 'sellers/sam'), {
+      ownerUid: 'sam', displayName: 'Sam Gadgets', published: true, location: location(),
+      verification: { status: 'unverified' }, moderation: { status: 'ok' }, createdAt: now(), updatedAt: now(),
+    });
+    b.set(doc(sam, 'shopLinks/samgadgets'), link('sam'));
+    await assertSucceeds(b.commit());
+  });
+
+  test('bad and reserved names are refused; extra fields too', async () => {
+    for (const name of ['ab', 'Pat', 'pat--fix', '-pat', 'pat-', 'admin', 'marketplace', 'sign-in', 'a'.repeat(41)])
+      await assertFails(setDoc(doc(db('pat'), `shopLinks/${name}`), link('pat')));
+    await assertFails(setDoc(doc(db('pat'), 'shopLinks/patfix'), { ...link('pat'), verified: true }));
+  });
+
+  test('a shop can own several names (old links keep working) and list them', async () => {
+    await assertSucceeds(setDoc(doc(db('pat'), 'shopLinks/patrepairs'), link('pat')));
+    await assertSucceeds(setDoc(doc(db('pat'), 'shopLinks/pat-ruiru'), link('pat')));
+    const snap = await assertSucceeds(getDocs(query(collection(db('pat'), 'shopLinks'), where('ownerUid', '==', 'pat'))));
+    if (snap.size !== 2) throw new Error(`expected 2 links, got ${snap.size}`);
+  });
+});
