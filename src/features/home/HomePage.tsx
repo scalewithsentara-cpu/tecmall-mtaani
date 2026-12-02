@@ -1,61 +1,57 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, Search } from 'lucide-react';
-import { primaryNav, businessNav } from '../../app/navigation';
-
-const blurbs: Record<string, string> = {
-  '/diagnostics': 'Describe a gadget problem or upload a photo and get guided next steps.',
-  '/nearby': 'Find verified repair and tech professionals close to you.',
-  '/marketplace': 'Discover gadgets and electronics from trusted sellers.',
-  '/intelligence': 'Guides, tutorials and updates to understand your tech.',
-};
+import { ArrowRight, MapPin, ShoppingBag, Stethoscope } from 'lucide-react';
+import { Reveal } from '../../components/ui/Reveal';
+import { AboutSection } from './AboutSection';
+import { AskBox } from './AskBox';
+import { NewShops } from './NewShops';
 
 export function HomePage() {
-  const pillars = primaryNav.filter((n) => n.to !== '/');
-
   return (
     <div className="space-y-6">
       <section className="relative overflow-hidden rounded-3xl bg-brand-navy px-6 py-10 text-white sm:px-10 sm:py-14">
-        <div className="absolute -right-16 -top-16 h-64 w-64 rounded-full bg-brand-blue/50 blur-3xl" aria-hidden="true" />
-        <div className="absolute -bottom-20 left-10 h-48 w-48 rounded-full bg-brand-yellow/20 blur-3xl" aria-hidden="true" />
+        {/* Fine rings in one corner: quiet texture instead of blurry glows. */}
+        <div
+          className="pointer-events-none absolute -bottom-16 -right-16 h-56 w-56 rounded-full border border-white/10 shadow-[0_0_0_28px_rgb(255_255_255/0.03),0_0_0_56px_rgb(255_255_255/0.02)] sm:h-80 sm:w-80"
+          aria-hidden="true"
+        />
         <div className="relative max-w-xl">
-          <p className="text-sm font-semibold uppercase tracking-widest text-brand-yellow">The Technology Destination</p>
-          <h1 className="mt-3 text-3xl font-bold leading-tight sm:text-5xl">What's wrong with your gadget?</h1>
-          <p className="mt-3 text-white/75 sm:text-lg">Diagnose it, find someone nearby to fix it, or discover something new.</p>
-          <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-            <Link to="/diagnostics" className="btn-accent">
-              Start a diagnosis <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
-            <Link to="/nearby" className="btn-ghost border-white/20 bg-white/5 text-white hover:border-white hover:text-white">
-              <Search className="h-4 w-4" aria-hidden="true" /> Find a professional
-            </Link>
-          </div>
+          <p className="text-sm font-semibold text-brand-yellow sm:text-base">Fix faster. Buy smarter. Grow your shop.</p>
+          <h1 className="mt-2 text-3xl font-bold leading-[1.1] tracking-tight sm:text-5xl">What's wrong with your gadget?</h1>
+          <p className="mt-3 text-white/75 sm:text-lg">Tell us in your own words. We'll point you to the fix, or to a fundi nearby.</p>
+          <AskBox />
         </div>
       </section>
 
-      <section aria-labelledby="pillars" className="space-y-3">
-        <h2 id="pillars" className="text-lg font-bold">Explore TechMall</h2>
-        <div className="grid gap-3 sm:grid-cols-2">
-          {pillars.map(({ to, label, icon: Icon }) => (
-            <Link key={to} to={to} className="card group flex items-start gap-4 transition hover:-translate-y-0.5 hover:ring-brand-blue/40">
-              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-brand-blue-50 text-brand-blue transition group-hover:bg-brand-blue group-hover:text-white">
-                <Icon className="h-6 w-6" aria-hidden="true" />
-              </span>
-              <span>
-                <span className="block font-semibold">{label}</span>
-                <span className="mt-0.5 block text-sm text-ink-muted">{blurbs[to]}</span>
-              </span>
-            </Link>
-          ))}
-        </div>
-      </section>
+      <Reveal as="section" className="grid grid-cols-2 gap-3 md:grid-cols-3">
+        <h2 className="sr-only">Explore TechMtaani</h2>
+        <Link to="/nearby" className="tap col-span-2 flex items-end justify-between gap-3 rounded-2xl bg-brand-yellow p-5 text-brand-navy md:col-span-1">
+          <span>
+            <span className="block text-sm font-medium text-brand-navy/70">Near you</span>
+            <span className="mt-1 block text-lg font-bold">Find a trusted fundi</span>
+          </span>
+          <MapPin className="h-6 w-6 shrink-0" aria-hidden="true" />
+        </Link>
+        <Link to="/marketplace" className="tap flex flex-col justify-between gap-6 rounded-2xl border border-brand-navy/10 bg-surface-raised p-4 hover:border-brand-blue/40">
+          <ShoppingBag className="h-5 w-5 text-brand-blue" aria-hidden="true" />
+          <span>
+            <span className="block text-sm text-ink-muted">Phones and more</span>
+            <span className="block font-bold">Marketplace</span>
+          </span>
+        </Link>
+        <Link to="/diagnostics" className="tap flex flex-col justify-between gap-6 rounded-2xl border border-brand-navy/10 bg-surface-raised p-4 hover:border-brand-blue/40">
+          <Stethoscope className="h-5 w-5 text-brand-blue" aria-hidden="true" />
+          <span>
+            <span className="block text-sm text-ink-muted">Free</span>
+            <span className="flex items-center gap-1 font-bold">
+              Diagnose <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </span>
+          </span>
+        </Link>
+      </Reveal>
 
-      <Link to={businessNav.to} className="card flex items-center justify-between gap-4 bg-brand-yellow ring-0 transition hover:brightness-95">
-        <span>
-          <span className="block font-bold text-brand-navy">Run a tech business?</span>
-          <span className="block text-sm text-brand-navy/75">List your services and products in the Business Hub.</span>
-        </span>
-        <ArrowRight className="h-5 w-5 shrink-0 text-brand-navy" aria-hidden="true" />
-      </Link>
+      <NewShops />
+
+      <AboutSection />
     </div>
   );
 }

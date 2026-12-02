@@ -72,6 +72,11 @@ export function SignInPage() {
         </div>
         <div className="card p-6 sm:p-8">
           <h1 className="text-2xl font-bold">{title}</h1>
+          {user?.isAnonymous && mode !== 'reset' && (
+            <p className="mt-2 rounded-xl bg-brand-blue-50 px-3 py-2 text-sm text-brand-navy">
+              Your enquiries and diagnoses from this visit will be kept in your account.
+            </p>
+          )}
           {!configured && (
             <p className="mt-3 rounded-xl bg-brand-yellow/30 px-3 py-2 text-sm">
               Sign-in is disabled until Firebase is configured in <code className="font-mono">.env.local</code>.
@@ -83,7 +88,7 @@ export function SignInPage() {
               <button type="button" className="btn-ghost mt-5 w-full" disabled={busy || !configured} onClick={() => run(async () => { await signInWithGoogle(); navigate(from, { replace: true }); })}>
                 <GoogleIcon /> Continue with Google
               </button>
-              <div className="my-5 flex items-center gap-3 text-xs uppercase tracking-wider text-ink-muted">
+              <div className="my-5 flex items-center gap-3 text-sm text-ink-muted">
                 <span className="h-px flex-1 bg-brand-navy/10" /> or <span className="h-px flex-1 bg-brand-navy/10" />
               </div>
             </>
@@ -128,7 +133,7 @@ export function SignInPage() {
               <>
                 <button type="button" className="text-brand-blue hover:underline" onClick={() => setMode('reset')}>Forgot password?</button>
                 <span className="text-ink-muted">
-                  New to TechMall?{' '}
+                  New to TechMtaani?{' '}
                   <button type="button" className="font-semibold text-brand-blue hover:underline" onClick={() => setMode('sign-up')}>Create an account</button>
                 </span>
               </>

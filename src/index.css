@@ -1,6 +1,6 @@
 @import 'tailwindcss';
 
-/* TechMall design tokens (brand spec from the handoff brief, section 6). */
+/* TechMtaani design tokens (brand spec from the handoff brief, section 6). */
 @theme {
   --font-sans: 'Outfit', ui-sans-serif, system-ui, sans-serif;
 
@@ -34,18 +34,101 @@
 
 @layer components {
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-brand-blue px-4 py-3 font-semibold text-white transition hover:bg-brand-blue-600 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-brand-blue px-4 py-3 font-semibold text-white hover:bg-brand-blue-600 disabled:cursor-not-allowed disabled:opacity-60;
   }
   .btn-accent {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-brand-yellow px-4 py-3 font-semibold text-brand-navy transition hover:bg-brand-yellow-600 active:scale-[0.98];
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-brand-yellow px-4 py-3 font-semibold text-brand-navy hover:bg-brand-yellow-600;
   }
   .btn-ghost {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-brand-navy/15 bg-surface-raised px-4 py-3 font-semibold text-brand-navy transition hover:border-brand-blue hover:text-brand-blue active:scale-[0.98] disabled:opacity-60;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-brand-navy/15 bg-surface-raised px-4 py-3 font-semibold text-brand-navy hover:border-brand-blue hover:text-brand-blue disabled:opacity-60;
   }
   .card {
     @apply rounded-2xl bg-surface-raised p-5 shadow-sm ring-1 ring-brand-navy/5;
   }
   .input {
     @apply w-full rounded-xl border border-brand-navy/15 bg-surface-raised px-4 py-3 text-ink placeholder:text-ink-muted/70 focus:border-brand-blue focus:outline-none focus:ring-2 focus:ring-brand-blue/20;
+  }
+}
+
+/*
+ * Motion. Small, quick and CSS only, so it stays light on modest phones.
+ * Everything here switches off for people who ask their phone for less motion.
+ */
+@layer components {
+  /* Buttons dip a little when tapped: phones have no hover, so this is the feedback. */
+  .press,
+  .btn-primary,
+  .btn-accent,
+  .btn-ghost {
+    box-shadow: 0 2px 0 rgb(16 35 74 / 0.16);
+    transition: transform 120ms ease, box-shadow 120ms ease, background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+  }
+  .press:active:not(:disabled),
+  .btn-primary:active:not(:disabled),
+  .btn-accent:active:not(:disabled),
+  .btn-ghost:active:not(:disabled) {
+    transform: translateY(2px);
+    box-shadow: 0 0 0 rgb(16 35 74 / 0.16);
+  }
+  /* Tappable cards and tiles give way slightly under the finger. */
+  .tap {
+    transition: transform 140ms ease, box-shadow 150ms ease, border-color 150ms ease;
+  }
+  .tap:active {
+    transform: scale(0.98);
+  }
+  /* Sections ease up into place once as they scroll into view (see Reveal.tsx). */
+  .reveal {
+    opacity: 0;
+    transform: translateY(14px);
+    transition: opacity 450ms ease, transform 450ms ease;
+  }
+  .reveal.is-in {
+    opacity: 1;
+    transform: none;
+  }
+  /* Grey shimmer shapes while content loads (see Spinner.tsx). */
+  .skeleton {
+    border-radius: 1rem;
+    background: linear-gradient(90deg, #e1e8f3 0%, #f4f7fc 50%, #e1e8f3 100%);
+    background-size: 200% 100%;
+    animation: skeleton-shimmer 1.3s linear infinite;
+  }
+  .caret {
+    display: inline-block;
+    width: 1.5px;
+    height: 1.05em;
+    margin-left: 1px;
+    vertical-align: -0.15em;
+    background: var(--color-brand-blue);
+    animation: caret-blink 1s steps(1) infinite;
+  }
+}
+
+@keyframes skeleton-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+@keyframes caret-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .reveal {
+    opacity: 1;
+    transform: none;
+  }
+  .caret {
+    display: none;
   }
 }
