@@ -13,6 +13,7 @@ import { ShopPhotos } from '../nearby/ShopPhotos';
 import { EMPTY_PROFILE, requestVerification, saveBusiness, setPublished, useMyBusiness, type MyBusiness, type Offer, type ShopProfile } from '../nearby/myShop';
 import { ProductsManager } from './ProductsManager';
 import { ShopLinkCard } from './ShopLinkCard';
+import { sendWelcomeEmail } from '../../lib/welcomeEmail';
 
 /**
  * The Business Hub: where repair shops, gadget sellers and businesses that do both sign
@@ -89,6 +90,7 @@ function JoinPage({ uid, roles }: { uid: string; roles: Roles }) {
         isNew
         onSave={async (p: ShopProfile) => {
           await saveBusiness(uid, p, null, roles);
+          sendWelcomeEmail('business');
           // Next step: add services (repairs) or products (sales).
           setParams({ tab: p.offers.includes('repairs') ? 'services' : 'products', welcome: '1' }, { replace: true });
         }}
