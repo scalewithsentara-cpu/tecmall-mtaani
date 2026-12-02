@@ -3,6 +3,7 @@ import {
   EmailAuthProvider,
   GoogleAuthProvider,
   createUserWithEmailAndPassword,
+  getAdditionalUserInfo,
   linkWithCredential,
   linkWithPopup,
   signInWithCredential,
@@ -19,6 +20,7 @@ import { doc, onSnapshot } from 'firebase/firestore';
 import { auth, db, isFirebaseConfigured } from '../../lib/firebase';
 import { toRoles, toStatus, type AccountStatus, type Role } from './roles';
 import { ensureUserProfile } from './userProfile';
+import { sendWelcomeEmail } from '../../lib/welcomeEmail';
 
 type AuthState = {
   user: User | null;
@@ -141,17 +143,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           : await createUserWithEmailAndPassword(a, email, password);
         if (name) await updateProfile(cred.user, { displayName: name });
         await ensureUserProfile(cred.user, name || undefined);
+        sendWelcomeEmail('customer');
       },
       async signInWithGoogle() {
         const a = requireAuth();
         const current = a.currentUser;
         if (!current?.isAnonymous) {
-          await signInWithPopup(a, new GoogleAuthProvider());
+          const cred = await signInWithPopup(a, new GoogleAuthProvider());
+          if (getAdditionalUserInfo(cred)?.isNewUser) sendWelcomeEmail('customer');
           return;
         }
         try {
           const cred = await linkWithPopup(current, new GoogleAuthProvider());
           await ensureUserProfile(cred.user, cred.user.displayName ?? undefined);
+          sendWelcomeEmail('customer');
         } catch (err) {
           // That Google account already has a TechMtaani account: sign in to it and move the guest's things.
           const existing = GoogleAuthProvider.credentialFromError(err as Parameters<typeof GoogleAuthProvider.credentialFromError>[0]);
