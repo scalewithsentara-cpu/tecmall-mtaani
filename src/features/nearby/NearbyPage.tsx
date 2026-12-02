@@ -133,7 +133,7 @@ function Directory() {
         </>
       )}
 
-      <Link to="/business" className="card flex items-center justify-between gap-4 bg-brand-yellow ring-0 transition hover:brightness-95">
+      <Link to="/business" className="card tap flex items-center justify-between gap-4 bg-brand-yellow ring-0 transition hover:brightness-95">
         <span>
           <span className="block font-bold text-brand-navy">{hasRole('provider') ? 'Manage your shop' : 'Do you run a repair or gadget shop?'}</span>
           <span className="block text-sm text-brand-navy/75">

@@ -111,7 +111,7 @@ export function ProductCard({ listing: l, to }: { listing: Listing; to?: string 
   const photos = listingPhotos(l);
   const cover = photos.urls[0];
   return (
-    <Link to={to ?? l.id} className="card group flex h-full gap-4 transition hover:-translate-y-0.5 hover:ring-brand-blue/40">
+    <Link to={to ?? l.id} className="card tap group flex h-full gap-4 hover:-translate-y-0.5 hover:ring-brand-blue/40">
       {cover ? (
         <img
           src={cover}

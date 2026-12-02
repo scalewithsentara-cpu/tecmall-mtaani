@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { Reveal } from '../../components/ui/Reveal';
 import {
   ArrowRight,
   Gift,
@@ -33,12 +34,10 @@ const forShops: Point[] = [
 
 function PointList({ points }: { points: Point[] }) {
   return (
-    <ul className="mt-4 space-y-4">
+    <ul className="mt-3 divide-y divide-brand-navy/8">
       {points.map(({ icon: Icon, title, text }) => (
-        <li key={title} className="flex items-start gap-3">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-blue-50 text-brand-blue">
-            <Icon className="h-5 w-5" aria-hidden="true" />
-          </span>
+        <li key={title} className="flex items-start gap-3 py-3">
+          <Icon className="mt-0.5 h-5 w-5 shrink-0 text-brand-blue" aria-hidden="true" />
           <span>
             <span className="block font-semibold">{title}</span>
             <span className="mt-0.5 block text-sm text-ink-muted">{text}</span>
@@ -53,43 +52,46 @@ function PointList({ points }: { points: Point[] }) {
 export function AboutSection() {
   return (
     <section id="about" aria-labelledby="about-title" className="space-y-4">
-      <div className="card">
-        <p className="text-sm font-semibold uppercase tracking-widest text-brand-blue">Karibu TechMtaani</p>
-        <h2 id="about-title" className="mt-2 text-2xl font-bold leading-tight sm:text-3xl">What is TechMtaani?</h2>
+      <Reveal className="px-1 pt-2">
+        <p className="font-semibold text-brand-blue">Karibu TechMtaani</p>
+        <h2 id="about-title" className="mt-1 text-2xl font-bold leading-tight tracking-tight sm:text-3xl">What is TechMtaani?</h2>
         <p className="mt-3 text-ink-muted sm:text-lg">
           TechMtaani is the tech mtaa in your pocket. One place where people with gadget problems meet the shops and
           fundis who can fix them, and where tech shops find new customers and keep the old ones coming back.
         </p>
         <p className="mt-3 text-ink-muted">It is free to use, for customers and for shops.</p>
-      </div>
+      </Reveal>
 
       <div className="grid gap-4 md:grid-cols-2">
-        <div className="card">
+        <Reveal className="card">
           <h3 className="text-lg font-bold">If you have a gadget</h3>
           <p className="mt-1 text-sm text-ink-muted">Simu imeharibika? Here is how TechMtaani helps you.</p>
           <PointList points={forCustomers} />
           <Link to="/diagnostics" className="btn-primary mt-5 w-full sm:w-auto">
             Start a free diagnosis <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
-        </div>
+        </Reveal>
 
-        <div className="card">
+        <Reveal className="card">
           <h3 className="text-lg font-bold">If you run a tech shop</h3>
           <p className="mt-1 text-sm text-ink-muted">Mwenye duka? Grow your business online, bila gharama.</p>
           <PointList points={forShops} />
           <Link to="/business" className="btn-ghost mt-5 w-full sm:w-auto">
             Open your free shop <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
-        </div>
+        </Reveal>
       </div>
 
-      <div className="relative overflow-hidden rounded-3xl bg-brand-navy px-6 py-8 text-white sm:px-10">
-        <div className="absolute -right-12 -top-12 h-48 w-48 rounded-full bg-brand-yellow/25 blur-3xl" aria-hidden="true" />
+      <Reveal className="relative overflow-hidden rounded-3xl bg-brand-navy px-6 py-8 text-white sm:px-10">
+        <div
+          className="pointer-events-none absolute -right-14 -top-14 h-44 w-44 rounded-full border border-brand-yellow/25 shadow-[0_0_0_24px_rgb(255_212_59/0.05)]"
+          aria-hidden="true"
+        />
         <div className="relative max-w-2xl">
-          <span className="inline-flex items-center gap-2 rounded-full bg-brand-yellow px-3 py-1 text-xs font-bold uppercase tracking-widest text-brand-navy">
+          <span className="inline-flex items-center gap-2 rounded-full bg-brand-yellow px-3 py-1 text-sm font-semibold text-brand-navy">
             <Gift className="h-3.5 w-3.5" aria-hidden="true" /> Jiunge nasi
           </span>
-          <h3 className="mt-3 text-2xl font-bold leading-tight sm:text-3xl">Become a TechMtaani agent</h3>
+          <h3 className="mt-3 text-2xl font-bold leading-tight tracking-tight sm:text-3xl">Become a TechMtaani agent</h3>
           <p className="mt-2 text-white/75">
             Already serving customers every day? Bring them onto TechMtaani and grow together with us.
           </p>
@@ -110,7 +112,7 @@ export function AboutSection() {
             Become an agent <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </div>
-      </div>
+      </Reveal>
     </section>
   );
 }
