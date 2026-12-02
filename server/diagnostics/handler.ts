@@ -1,5 +1,6 @@
-import type { DiagnoseErrorCode } from '../../shared/diagnostics.js';
-import { adminAuth, adminBucket, adminConfigured, adminDb, usingEmulators } from '../firebaseAdmin.js';
+import { MAX_IMAGE_BYTES, type DiagnoseErrorCode } from '../../shared/diagnostics.js';
+import { get } from '@vercel/blob';
+import { adminAuth, adminConfigured, adminDb, usingEmulators } from '../firebaseAdmin.js';
 import { fakeModel } from './fakeModel.js';
 import { DEFAULT_FALLBACK_MODELS, DEFAULT_GEMINI_MODEL, geminiModel, type DiagnoseModel } from './gemini.js';
 import { DEFAULT_LIMITS, runDiagnosis, type Deps, type Limits } from './service.js';
@@ -46,20 +47,20 @@ const verifyWithFirebase: Verify = async (token) => {
   return { uid: decoded.uid, anonymous: decoded.firebase?.sign_in_provider === 'anonymous' };
 };
 
-const loadFromStorage: Deps['loadImage'] = async (path) => {
-  const file = adminBucket().file(path);
-  const [exists] = await file.exists();
-  if (!exists) return null;
-  const [meta] = await file.getMetadata();
-  const [data] = await file.download();
-  return { mimeType: String(meta.contentType ?? ''), data };
+/** Device photos live in Vercel Blob (see photos.ts); paths were checked by runDiagnosis. */
+const loadFromBlob: Deps['loadImage'] = async (path) => {
+  const found = await get(path, { access: 'public', useCache: false });
+  if (!found || found.statusCode !== 200) return null;
+  if (found.blob.size > MAX_IMAGE_BYTES) return null;
+  const data = Buffer.from(await new Response(found.stream).arrayBuffer());
+  return { mimeType: found.blob.contentType, data };
 };
 
 /** Production wiring. Tests call handleDiagnose with their own deps. */
 export function defaultDeps(): { deps: Deps; verify: Verify } | null {
   const model = modelFromEnv();
   if (!model || !adminConfigured()) return null;
-  return { deps: { db: adminDb(), model, loadImage: loadFromStorage, limits: limitsFromEnv() }, verify: verifyWithFirebase };
+  return { deps: { db: adminDb(), model, loadImage: loadFromBlob, limits: limitsFromEnv() }, verify: verifyWithFirebase };
 }
 
 export async function handleDiagnose(request: Request, wiring = defaultDeps()): Promise<Response> {

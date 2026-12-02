@@ -12,9 +12,8 @@ import {
   where,
   type Timestamp,
 } from 'firebase/firestore';
-import { deleteObject, ref, uploadBytes } from 'firebase/storage';
 import type { User } from 'firebase/auth';
-import { auth, db, storage } from '../../lib/firebase';
+import { auth, db } from '../../lib/firebase';
 import type {
   DeviceCategoryId,
   DiagnoseErrorCode,
@@ -52,8 +51,6 @@ function requireDb() {
   return db;
 }
 
-const EXT: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/heic': 'heic', 'image/heif': 'heif' };
-
 export type NewSession = {
   device: Session['device'];
   problem: string;
@@ -61,28 +58,36 @@ export type NewSession = {
   images: Blob[];
 };
 
+/** Sends one photo to /api/diagnosis-photos (Vercel Blob) and returns its stored path. */
+async function uploadPhoto(user: User, sessionId: string, blob: Blob, i: number): Promise<string> {
+  const form = new FormData();
+  form.append('sessionId', sessionId);
+  form.append('file', blob, `photo-${i + 1}`);
+  let res: Response;
+  try {
+    res = await fetch('/api/diagnosis-photos', {
+      method: 'POST',
+      headers: { authorization: `Bearer ${await user.getIdToken()}` },
+      body: form,
+    });
+  } catch {
+    throw new DiagnoseError('offline');
+  }
+  const body = (await res.json().catch(() => null)) as { ok?: boolean; path?: string; code?: string } | null;
+  if (res.ok && body?.ok && body.path) return body.path;
+  const code = body?.code;
+  if (code === 'rate_limited' || code === 'bad_attachments' || code === 'suspended') throw new DiagnoseError(code);
+  throw new DiagnoseError('upload');
+}
+
 /**
- * Uploads photos to diagnostics/{uid}/{sessionId}/ first (Storage rules only let the
- * owner write there), then creates the session with exactly the keys the rules allow.
+ * Uploads the photos first (the server files them under diagnostics/{uid}/{sessionId}/),
+ * then creates the session with exactly the keys the rules allow.
  */
 export async function createSession(user: User, input: NewSession): Promise<string> {
   const firestore = requireDb();
   const sessionRef = doc(collection(firestore, 'diagnosticSessions'));
-  const attachmentPaths: string[] = [];
-
-  if (input.images.length) {
-    if (!storage) throw new DiagnoseError('not_configured');
-    try {
-      for (const [i, blob] of input.images.entries()) {
-        const path = `diagnostics/${user.uid}/${sessionRef.id}/${i + 1}.${EXT[blob.type] ?? 'jpg'}`;
-        await uploadBytes(ref(storage, path), blob, { contentType: blob.type || 'image/jpeg' });
-        attachmentPaths.push(path);
-      }
-    } catch (err) {
-      console.error('upload failed', err);
-      throw new DiagnoseError('upload');
-    }
-  }
+  const attachmentPaths = await Promise.all(input.images.map((blob, i) => uploadPhoto(user, sessionRef.id, blob, i)));
 
   await setDoc(sessionRef, {
     uid: user.uid,
@@ -156,9 +161,13 @@ export async function saveOutcome(session: Session, status: Exclude<OutcomeStatu
 
 /** Deletes the photos, then the session (privacy: people can clear their history). */
 export async function deleteSession(session: Session) {
-  if (storage) {
-    const bucket = storage;
-    await Promise.all(session.attachmentPaths.map((p) => deleteObject(ref(bucket, p)).catch(() => undefined)));
+  const user = auth?.currentUser;
+  if (user && session.attachmentPaths.length) {
+    await fetch('/api/diagnosis-photos', {
+      method: 'DELETE',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${await user.getIdToken()}` },
+      body: JSON.stringify({ sessionId: session.id }),
+    }).catch((err) => console.error('Could not delete diagnosis photos', err));
   }
   await deleteDoc(doc(requireDb(), 'diagnosticSessions', session.id));
 }

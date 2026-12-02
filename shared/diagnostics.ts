@@ -56,6 +56,8 @@ export const MAX_ATTACHMENTS = 3;
 export const MAX_PROBLEM_LENGTH = 4000;
 export const MIN_PROBLEM_LENGTH = 10;
 export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+/** Largest photo the upload endpoint takes (Vercel functions accept bodies up to 4.5 MB). */
+export const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
 
 export type Likelihood = 'low' | 'medium' | 'high';
 export type Confidence = 'low' | 'medium' | 'high';
