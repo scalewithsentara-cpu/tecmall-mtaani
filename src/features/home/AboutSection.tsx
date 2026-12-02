@@ -100,7 +100,7 @@ export function AboutSection() {
               'A free shop page and your own link',
               'More customers finding your shop',
               'Reviews that build trust',
-              'Agent perks as you grow',
+              'Grow with more customers',
             ].map((b) => (
               <li key={b} className="flex items-center gap-2">
                 <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-brand-yellow" aria-hidden="true" />
