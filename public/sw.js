@@ -12,8 +12,8 @@ self.addEventListener('push', (event) => {
   event.waitUntil(
     self.registration.showNotification(data.title || 'TechMtaani', {
       body: data.body || '',
-      icon: '/favicon.svg',
-      badge: '/favicon.svg',
+      icon: '/icons/icon-192.png',
+      badge: '/icons/badge-96.png',
       tag: data.tag,
       renotify: Boolean(data.tag),
       data: { url: data.url || '/enquiries' },
