@@ -9,7 +9,7 @@ import { RatingSummary, ShopReviews } from '../customers/Reviews';
 import { SaveShopButton } from '../customers/SaveShopButton';
 import { Hours } from '../nearby/ShopPage';
 import { useSeller, useSellerListings, type Listing, type Seller } from './data';
-import { ProductCard } from './MarketplacePage';
+import { ProductCard, ProductGridSkeleton, productGridClass } from './MarketplacePage';
 
 /** A gadget seller's public page: who they are, how to reach them, and what they sell. */
 export function SellerPage({ sellerId: fixedId }: { sellerId?: string } = {}) {
@@ -105,11 +105,11 @@ export function SellerPage({ sellerId: fixedId }: { sellerId?: string } = {}) {
           Products
         </h2>
         {products === undefined ? (
-          <Spinner label="Loading products" />
+          <ProductGridSkeleton label="Loading products" />
         ) : products.length === 0 ? (
           <p className="card text-ink-muted">No products listed yet. Send an enquiry to ask what they have.</p>
         ) : (
-          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className={productGridClass}>
             {products.map((l: Listing) => (
               <li key={l.id}>
                 <ProductCard listing={l} to={`/marketplace/${l.id}`} />

@@ -66,9 +66,15 @@ export function TopBar() {
               )}
             </Link>
           ) : (
-            <Link to="/sign-in" state={{ from: location.pathname }} className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-2 text-sm font-semibold text-white hover:bg-white/10 sm:px-3">
-              <UserRound className="h-4 w-4" aria-hidden="true" />
-              Sign in
+            <Link
+              to="/sign-in"
+              state={{ from: location.pathname }}
+              aria-label="Sign in"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-2 text-sm font-semibold text-white hover:bg-white/10 sm:px-3"
+            >
+              <UserRound className="h-5 w-5 min-[420px]:h-4 min-[420px]:w-4" aria-hidden="true" />
+              {/* Narrow phones: icon only when the inbox is also showing, so the bar never runs off the screen. */}
+              <span className={user ? 'hidden min-[420px]:inline' : ''}>Sign in</span>
             </Link>
           )}
         </div>
