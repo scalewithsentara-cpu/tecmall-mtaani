@@ -743,6 +743,53 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // ------------------------------------------------------ 3.18 shop views
+    // Daily counters per shop: page views and taps on Call or WhatsApp, used for the
+    // weekly shop emails. Doc id = shopUid + '_' + days since 1970 (UTC). Anyone can add 1
+    // to one counter at a time (the app counts each visitor once per shop per day, and not the
+    // shop's own visits); only the shop and admins can read them.
+
+    function isShopUid(id) {
+      return exists(/databases/$(database)/documents/providers/$(id))
+        || exists(/databases/$(database)/documents/sellers/$(id));
+    }
+
+    function todayNumber() {
+      return int(request.time.toMillis() / 86400000);
+    }
+
+    function shopCounter() {
+      return ['views', 'calls', 'whatsapp'];
+    }
+
+    match /shopViews/{docId} {
+      allow read: if signedIn() && (resource.data.shopUid == uid() || isAdmin());
+
+      allow create: if incoming().keys().hasAll(['shopUid', 'day'])
+        && incoming().keys().hasOnly(['shopUid', 'day', 'views', 'calls', 'whatsapp'])
+        && incoming().keys().size() == 3
+        && incoming().get('views', 1) == 1 && incoming().get('calls', 1) == 1 && incoming().get('whatsapp', 1) == 1
+        && incoming().shopUid is string && incoming().day is int
+        && docId == incoming().shopUid + '_' + string(incoming().day)
+        && incoming().day >= todayNumber() - 1 && incoming().day <= todayNumber()
+        && (!signedIn() || uid() != incoming().shopUid)
+        && isShopUid(incoming().shopUid);
+
+      allow update: if changed().size() == 1
+        && changed().hasOnly(shopCounter())
+        && (!signedIn() || uid() != existing().shopUid)
+        && ((changesOnly(['views']) && incoming().views == existing().get('views', 0) + 1)
+          || (changesOnly(['calls']) && incoming().calls == existing().get('calls', 0) + 1)
+          || (changesOnly(['whatsapp']) && incoming().whatsapp == existing().get('whatsapp', 0) + 1));
+    }
+
+    // ------------------------------------------- automatic shop emails
+    // What was emailed to each shop, and its "stop these emails" choice and key. Server only.
+
+    match /emailPrefs/{uid} {
+      allow read, write: if false;
+    }
+
     // -------------------------------------------- 3.17 repeat customers
     // A shop's own customer list and the jobs or sales it records, public reviews, and
     // shops a customer saved. See docs/data-model.md 3.17.
