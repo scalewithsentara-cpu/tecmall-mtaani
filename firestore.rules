@@ -926,5 +926,13 @@ service cloud.firestore {
     match /pushLog/{id} {
       allow read, write: if false;
     }
+
+    // ------------------------------------------------------- welcome emails
+    // Which welcome emails each account has had, plus a daily count. Server only
+    // (api/welcome-email.ts).
+
+    match /welcomeEmails/{id} {
+      allow read, write: if false;
+    }
   }
 }
