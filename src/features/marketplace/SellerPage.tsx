@@ -4,6 +4,7 @@ import { Spinner } from '../../components/ui/Spinner';
 import { PRODUCT_CATEGORY_NAMES, type ProductCategoryId } from '../../../shared/catalog';
 import { formatPhone, telLink, whatsappLink } from '../../../shared/contact';
 import { useAuth } from '../auth/AuthProvider';
+import { countShop, useCountShopView } from '../../lib/shopViews';
 import { EnquiryForm } from '../enquiries/EnquiryForm';
 import { RatingSummary, ShopReviews } from '../customers/Reviews';
 import { SaveShopButton } from '../customers/SaveShopButton';
@@ -18,6 +19,7 @@ export function SellerPage({ sellerId: fixedId }: { sellerId?: string } = {}) {
   const { user } = useAuth();
   const seller = useSeller(sellerId);
   const products = useSellerListings(seller ? seller.id : undefined);
+  useCountShopView(seller ? (seller.ownerUid ?? seller.id) : null, seller?.seed);
 
   if (seller === undefined) return <Spinner label="Loading shop" />;
   if (seller === null)
@@ -164,17 +166,20 @@ export function SellerHeading({ seller, large = false }: { seller: Seller; large
 export function ContactButtons({ seller, text }: { seller: Seller; text: string }) {
   const phone = seller.contact?.phone;
   const whatsapp = seller.contact?.whatsapp;
+  const { user } = useAuth();
   if (!phone && !whatsapp) return null;
+  const shopUid = seller.ownerUid ?? seller.id;
   return (
     <div className="grid gap-2 sm:grid-cols-2">
       {phone && (
-        <a href={telLink(phone)} className="btn-primary">
+        <a href={telLink(phone)} className="btn-primary" onClick={() => countShop(shopUid, 'calls', user?.uid)}>
           <Phone className="h-4 w-4" aria-hidden="true" /> Call {formatPhone(phone)}
         </a>
       )}
       {whatsapp && (
         <a
           href={whatsappLink(whatsapp, text)}
+          onClick={() => countShop(shopUid, 'whatsapp', user?.uid)}
           target="_blank"
           rel="noreferrer"
           className="btn-ghost border-emerald-600/30 text-emerald-700 hover:border-emerald-600 hover:text-emerald-800"

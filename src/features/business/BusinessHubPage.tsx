@@ -14,6 +14,7 @@ import { EMPTY_PROFILE, requestVerification, saveBusiness, setPublished, useMyBu
 import { ProductsManager } from './ProductsManager';
 import { CustomersTab } from '../customers/CustomersTab';
 import { useReturningSet } from '../customers/data';
+import { ShopNumbersCard } from './ShopNumbersCard';
 import { ShopLinkCard } from './ShopLinkCard';
 import { sendWelcomeEmail } from '../../lib/welcomeEmail';
 
@@ -199,6 +200,7 @@ function Dashboard({ uid, business: b, roles }: { uid: string; business: MyBusin
       {tab === 'enquiries' && (
         <div className="space-y-3">
           {!removed && <ShopLinkCard uid={uid} name={b.displayName} area={b.area} />}
+          {!removed && <ShopNumbersCard uid={uid} />}
           <AlertsCard who="shop" />
           <EnquiryList list={enquiries} side="received" returning={returning} />
           <p className="flex items-start gap-1.5 text-xs text-ink-muted">

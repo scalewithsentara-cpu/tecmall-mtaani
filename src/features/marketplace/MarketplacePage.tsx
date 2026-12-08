@@ -9,6 +9,7 @@ import { AvailabilityBadge, CategoryIcon, conditionText, priceText } from './ui'
 import { useAuth } from '../auth/AuthProvider';
 import { PhotosPage } from './PhotosPage';
 import { ContactButtons, SellerHeading, SellerPage } from './SellerPage';
+import { useCountShopView } from '../../lib/shopViews';
 import { EnquiryForm } from '../enquiries/EnquiryForm';
 
 export function MarketplacePage() {
@@ -320,6 +321,7 @@ function AskTechMtaani({ listing: l }: { listing: Listing }) {
 function SoldBy({ listing: l }: { listing: Listing }) {
   const seller = useSeller(l.ownerUid);
   const { user } = useAuth();
+  useCountShopView(seller ? (seller.ownerUid ?? seller.id) : null, seller?.seed);
   if (seller === undefined) return <Spinner label="Loading the shop" />;
   if (seller === null) return <p className="card text-sm text-ink-muted">This shop isn't taking enquiries right now. Check back later.</p>;
   const isMine = user?.uid === seller.id;
