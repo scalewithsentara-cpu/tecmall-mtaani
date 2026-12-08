@@ -1,4 +1,5 @@
 import { FieldValue, type Firestore } from 'firebase-admin/firestore';
+import { cleanRef } from '../../shared/invites.js';
 
 /**
  * Welcome emails (POST /api/welcome-email), sent from info@techmtaani.online (see
@@ -34,7 +35,7 @@ const EMAIL_RE = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/;
 
 export async function handleWelcome(request: Request, deps: WelcomeDeps): Promise<Result> {
   if (request.method !== 'POST') return fail(405, 'bad_request');
-  let body: { kind?: unknown };
+  let body: { kind?: unknown; ref?: unknown };
   try {
     body = (await request.json()) as typeof body;
   } catch {
@@ -52,6 +53,11 @@ export async function handleWelcome(request: Request, deps: WelcomeDeps): Promis
   } catch {
     return fail(401, 'unauthenticated');
   }
+
+  // Which link brought them (?ref=email from the shop outreach emails), for the admin page.
+  // Kept whatever happens to the email itself.
+  const ref = cleanRef(body.ref);
+  if (ref) await recordSource(deps.db, uid, kind, ref);
 
   const who = await deps.account(uid);
   if (who.anonymous || !who.email || !EMAIL_RE.test(who.email) || who.email.length > 254) {
@@ -98,6 +104,23 @@ export async function handleWelcome(request: Request, deps: WelcomeDeps): Promis
     throw err;
   }
   return { status: 200, body: { ok: true, sent: true } };
+}
+
+/**
+ * signupSources/{uid} (server only): the first ?ref= link an account signed up through,
+ * per kind. A later call never overwrites it.
+ */
+async function recordSource(db: Firestore, uid: string, kind: WelcomeKind, ref: string): Promise<void> {
+  const doc = db.doc(`signupSources/${uid}`);
+  try {
+    await db.runTransaction(async (tx) => {
+      const snap = await tx.get(doc);
+      if (snap.get(kind)) return;
+      tx.set(doc, { [kind]: { ref, at: FieldValue.serverTimestamp() } }, { merge: true });
+    });
+  } catch (err) {
+    console.warn('could not record sign-up source', err instanceof Error ? err.message : err);
+  }
 }
 
 type BusinessInfo = { displayName: string; repairs: boolean; sales: boolean; link: string | null };

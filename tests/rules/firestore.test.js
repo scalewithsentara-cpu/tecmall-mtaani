@@ -279,6 +279,14 @@ describe('diagnosticSessions', () => {
     await assertFails(setDoc(doc(db('alice'), 'rateLimits/diagnose_alice_2026-11-28'), { count: 0 }));
     await assertFails(getDoc(doc(db('admin'), 'rateLimits/diagnose_alice_2026-11-28')));
   });
+
+  test('sign-up sources and the outreach invite list are server only', async () => {
+    await seed(env, { 'signupSources/alice': { business: { ref: 'email' } }, 'outreach/invites': { emails: ['a@b.co'] } });
+    await assertFails(getDoc(doc(db('alice'), 'signupSources/alice')));
+    await assertFails(setDoc(doc(db('alice'), 'signupSources/alice'), { business: { ref: 'poster' } }));
+    await assertFails(getDoc(doc(db('admin'), 'outreach/invites')));
+    await assertFails(setDoc(doc(db('admin'), 'outreach/invites'), { emails: [] }));
+  });
 });
 
 // --------------------------------------------------------------- enquiries

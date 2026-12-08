@@ -77,3 +77,14 @@ test('a failed send can be retried; the daily cap holds', async () => {
   expect((await call({ kind: 'customer' }, 'u1')).body.sent).toBe(true);
   expect((await call({ kind: 'customer' }, 'u2')).body).toMatchObject({ sent: false, reason: 'daily_cap' });
 });
+
+test('keeps the ?ref= link a sign-up came through, first one wins, even without an email', async () => {
+  await db.doc('providers/pat').set({ displayName: 'Pat Repairs', offers: ['repairs'] });
+  await call({ kind: 'business', ref: 'email' }, 'pat');
+  await call({ kind: 'business', ref: 'poster' }, 'pat');
+  await call({ kind: 'customer', ref: 'EMAIL' }, 'guest');
+  await call({ kind: 'customer', ref: '<bad>' }, 'amina');
+  expect((await db.doc('signupSources/pat').get()).get('business.ref')).toBe('email');
+  expect((await db.doc('signupSources/guest').get()).get('customer.ref')).toBe('email');
+  expect((await db.doc('signupSources/amina').get()).exists).toBe(false);
+});

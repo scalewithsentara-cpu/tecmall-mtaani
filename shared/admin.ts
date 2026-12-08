@@ -13,4 +13,8 @@ export type AdminUserRow = {
   roles: string[];
   status: 'active' | 'suspended';
   business: { repairs: boolean; sales: boolean; name: string | null };
+  /** The ?ref= link they signed up through (e.g. 'email'), per kind of sign-up. */
+  source: { business: string | null; customer: string | null };
+  /** Their email is on the outreach invite list, or shares a company domain with one on it. */
+  invited: boolean;
 };
