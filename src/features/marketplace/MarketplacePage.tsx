@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowRight, Camera, MapPin, Search, ShoppingBag, Store } fro
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Spinner } from '../../components/ui/Spinner';
 import { PRODUCT_CATEGORIES, TECHMALL_SELLER_ID } from '../../../shared/catalog';
-import { listingPhotos, useListing, useListings, useSeller, type Listing } from './data';
+import { listingPhotos, sizedPhoto, useListing, useListings, useSeller, type Listing } from './data';
 import { AvailabilityBadge, CategoryIcon, conditionText, priceText } from './ui';
 import { useAuth } from '../auth/AuthProvider';
 import { PhotosPage } from './PhotosPage';
@@ -55,7 +55,9 @@ function Catalog() {
       </PageHeader>
 
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="group" aria-label="Categories">
-        <Chip active={!category} onClick={() => pick('')}>All</Chip>
+        <Chip active={!category} onClick={() => pick('')}>
+          All
+        </Chip>
         {PRODUCT_CATEGORIES.map((c) => (
           <Chip key={c.id} active={category === c.id} onClick={() => pick(c.id)}>
             <CategoryIcon id={c.id} className="h-4 w-4" /> {c.name}
@@ -70,7 +72,7 @@ function Catalog() {
       )}
 
       {loading ? (
-        <Spinner label="Loading products" />
+        <ProductGridSkeleton label="Loading products" />
       ) : error ? (
         <p className="card text-ink-muted">We couldn't load products right now. Please refresh the page.</p>
       ) : shown.length === 0 ? (
@@ -78,7 +80,7 @@ function Catalog() {
       ) : (
         <>
           <p className="text-sm text-ink-muted">{shown.length} products · prices in Kenya shillings</p>
-          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className={productGridClass}>
             {shown.map((l) => (
               <li key={l.id}>
                 <ProductCard listing={l} />
@@ -111,37 +113,71 @@ export function ProductCard({ listing: l, to }: { listing: Listing; to?: string 
   const photos = listingPhotos(l);
   const cover = photos.urls[0];
   return (
-    <Link to={to ?? l.id} className="card tap group flex h-full gap-4 hover:-translate-y-0.5 hover:ring-brand-blue/40">
-      {cover ? (
-        <img
-          src={cover}
-          alt=""
-          loading="lazy"
-          className={`h-20 w-20 shrink-0 rounded-2xl bg-white ring-1 ring-brand-navy/5 ${photos.stock ? 'object-cover' : 'object-contain'}`}
-        />
-      ) : (
-        <span className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-brand-blue-50 text-brand-blue transition group-hover:bg-brand-blue group-hover:text-white">
-          <CategoryIcon id={l.categoryId} className="h-8 w-8" />
-        </span>
-      )}
-      <span className="min-w-0 flex-1">
-        <span className="flex flex-wrap items-center gap-1.5 text-xs text-ink-muted">
-          {l.brand}
-          {l.condition !== 'new' && <span className="rounded-full bg-brand-yellow/40 px-2 py-0.5 font-semibold text-brand-navy">{conditionText[l.condition]}</span>}
-        </span>
-        <span className="mt-0.5 block font-semibold leading-snug">{l.title}</span>
-        {specs.length > 0 && <span className="mt-1 block truncate text-xs text-ink-muted">{specs.join(' · ')}</span>}
-        <span className="mt-2 flex flex-wrap items-center gap-2">
-          <span className="text-lg font-bold text-brand-blue">{priceText(l.price)}</span>
-          <AvailabilityBadge value={l.availability} />
-        </span>
-        {l.ownerUid !== TECHMALL_SELLER_ID && l.location?.area && (
-          <span className="mt-1 flex items-center gap-1 text-xs text-ink-muted">
-            <MapPin className="h-3 w-3" aria-hidden="true" /> Local shop · {l.location.area}
+    <Link
+      to={to ?? l.id}
+      className="tap group flex h-full flex-col overflow-hidden rounded-2xl bg-surface-raised shadow-sm ring-1 ring-brand-navy/5 transition hover:-translate-y-0.5 hover:shadow-md hover:ring-brand-blue/40"
+    >
+      <span className="relative block aspect-[4/3] overflow-hidden bg-white">
+        {cover ? (
+          <img
+            src={sizedPhoto(cover, 600)}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            width={600}
+            height={450}
+            className={`h-full w-full transition duration-300 group-hover:scale-105 ${photos.stock ? 'object-cover' : 'object-contain p-2'}`}
+          />
+        ) : (
+          <span className="grid h-full w-full place-items-center bg-brand-blue-50 text-brand-blue transition group-hover:bg-brand-blue group-hover:text-white">
+            <CategoryIcon id={l.categoryId} className="h-12 w-12" />
+          </span>
+        )}
+        {l.condition !== 'new' && (
+          <span className="absolute left-2 top-2 rounded-full bg-brand-yellow px-2 py-0.5 text-xs font-semibold text-brand-navy shadow-sm">
+            {conditionText[l.condition]}
           </span>
         )}
       </span>
+      <span className="flex min-w-0 flex-1 flex-col p-3 sm:p-4">
+        <span className="truncate text-xs text-ink-muted">{l.brand}</span>
+        <span className="mt-0.5 line-clamp-2 text-sm font-semibold leading-snug sm:text-base">{l.title}</span>
+        {specs.length > 0 && <span className="mt-1 hidden truncate text-xs text-ink-muted sm:block">{specs.join(' · ')}</span>}
+        <span className="mt-auto pt-2">
+          <span className="block text-base font-bold text-brand-blue sm:text-lg">{priceText(l.price)}</span>
+          <span className="mt-1 flex flex-wrap items-center gap-1.5">
+            <AvailabilityBadge value={l.availability} />
+          </span>
+          {l.ownerUid !== TECHMALL_SELLER_ID && l.location?.area && (
+            <span className="mt-1.5 flex items-center gap-1 text-xs text-ink-muted">
+              <MapPin className="h-3 w-3 shrink-0" aria-hidden="true" /> <span className="truncate">{l.location.area}</span>
+            </span>
+          )}
+        </span>
+      </span>
     </Link>
+  );
+}
+
+/** The product grid: two big photos side by side on phones, more on wider screens. */
+export const productGridClass = 'grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4';
+
+/** Shimmer placeholders in the shape of the product grid. */
+export function ProductGridSkeleton({ label }: { label: string }) {
+  return (
+    <div role="status" aria-live="polite" className={productGridClass}>
+      <span className="sr-only">{label}…</span>
+      {[0, 1, 2, 3].map((i) => (
+        <div key={i} className="overflow-hidden rounded-2xl bg-surface-raised ring-1 ring-brand-navy/5" aria-hidden="true">
+          <div className="skeleton aspect-[4/3] w-full rounded-none" />
+          <div className="space-y-2 p-3">
+            <div className="skeleton h-3 w-1/3" />
+            <div className="skeleton h-4 w-4/5" />
+            <div className="skeleton h-4 w-1/2" />
+          </div>
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -163,14 +199,17 @@ function ListingDetail() {
   return (
     <div className="space-y-4">
       <BackLink />
-      <article className="card space-y-5">
+      <article className="card space-y-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-8 lg:space-y-0">
         {photos.urls.length > 0 && (
-          <div className="space-y-2">
-            <div className="relative">
+          <div className="-mx-5 -mt-5 space-y-2 lg:sticky lg:top-20 lg:m-0">
+            <div className="relative overflow-hidden rounded-t-2xl bg-white lg:rounded-2xl lg:ring-1 lg:ring-brand-navy/5">
               <img
                 src={photos.urls[Math.min(shownImage, photos.urls.length - 1)]}
                 alt={photos.stock ? `Sample photo for ${l.title}` : l.title}
-                className={`aspect-[4/3] w-full rounded-2xl bg-white ring-1 ring-brand-navy/5 ${photos.stock ? 'object-cover' : 'object-contain'}`}
+                decoding="async"
+                width={900}
+                height={675}
+                className={`aspect-[4/3] w-full ${photos.stock ? 'object-cover' : 'object-contain p-3'}`}
               />
               {photos.stock && (
                 <span className="absolute bottom-2 left-2 rounded-lg bg-brand-navy/75 px-2 py-1 text-xs font-semibold text-white">
@@ -179,7 +218,7 @@ function ListingDetail() {
               )}
             </div>
             {photos.urls.length > 1 && (
-              <div className="flex gap-2 overflow-x-auto">
+              <div className="flex gap-2 overflow-x-auto px-5 pb-1 lg:px-0">
                 {photos.urls.map((url, i) => (
                   <button
                     key={url}
@@ -187,57 +226,59 @@ function ListingDetail() {
                     onClick={() => setShownImage(i)}
                     aria-label={`Photo ${i + 1}`}
                     aria-pressed={i === shownImage}
-                    className={`shrink-0 rounded-xl ring-2 ${i === shownImage ? 'ring-brand-blue' : 'ring-transparent'}`}
+                    className={`press shrink-0 rounded-xl ring-2 ${i === shownImage ? 'ring-brand-blue' : 'ring-transparent'}`}
                   >
-                    <img src={url} alt="" className="h-16 w-16 rounded-xl bg-white object-contain" />
+                    <img src={url} alt="" loading="lazy" className="h-20 w-20 rounded-xl bg-white object-contain" />
                   </button>
                 ))}
               </div>
             )}
           </div>
         )}
-        <div className="flex gap-4">
-          {photos.urls.length === 0 && (
-            <span className="grid h-20 w-20 shrink-0 place-items-center rounded-2xl bg-brand-blue-50 text-brand-blue">
-              <CategoryIcon id={l.categoryId} className="h-10 w-10" />
-            </span>
-          )}
-          <div>
-            <p className="text-sm text-ink-muted">
-              {l.brand} · {conditionText[l.condition]}
-            </p>
-            <h1 className="text-2xl font-bold leading-tight">{l.title}</h1>
-            <div className="mt-2 flex flex-wrap items-center gap-2">
-              <span className="text-2xl font-bold text-brand-blue">{priceText(l.price)}</span>
-              <AvailabilityBadge value={l.availability} />
+        <div className={`space-y-5 ${photos.urls.length === 0 ? 'lg:col-span-2' : ''}`}>
+          <div className="flex gap-4">
+            {photos.urls.length === 0 && (
+              <span className="grid h-20 w-20 shrink-0 place-items-center rounded-2xl bg-brand-blue-50 text-brand-blue">
+                <CategoryIcon id={l.categoryId} className="h-10 w-10" />
+              </span>
+            )}
+            <div>
+              <p className="text-sm text-ink-muted">
+                {l.brand} · {conditionText[l.condition]}
+              </p>
+              <h1 className="text-2xl font-bold leading-tight">{l.title}</h1>
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <span className="text-2xl font-bold text-brand-blue">{priceText(l.price)}</span>
+                <AvailabilityBadge value={l.availability} />
+              </div>
             </div>
           </div>
+
+          <p>{l.description}</p>
+
+          {Object.keys(l.specs ?? {}).length > 0 && (
+            <dl className="grid gap-x-6 gap-y-2 rounded-2xl bg-surface p-4 sm:grid-cols-2">
+              {Object.entries(l.specs).map(([k, v]) => (
+                <div key={k} className="flex justify-between gap-3 border-b border-brand-navy/5 pb-2 text-sm">
+                  <dt className="capitalize text-ink-muted">{k}</dt>
+                  <dd className="text-right font-medium">{v}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+
+          {l.ownerUid === TECHMALL_SELLER_ID && (
+            <p className="flex items-center gap-2 text-sm text-ink-muted">
+              <Store className="h-4 w-4 text-brand-blue" aria-hidden="true" /> Sold by TechMtaani. Prices are a guide and may change.
+            </p>
+          )}
+
+          {hasRole('admin') && l.ownerUid === TECHMALL_SELLER_ID && (
+            <Link to={`/marketplace/photos?product=${l.id}`} className="btn-ghost">
+              <Camera className="h-4 w-4" aria-hidden="true" /> Manage photos
+            </Link>
+          )}
         </div>
-
-        <p>{l.description}</p>
-
-        {Object.keys(l.specs ?? {}).length > 0 && (
-          <dl className="grid gap-x-6 gap-y-2 rounded-2xl bg-surface p-4 sm:grid-cols-2">
-            {Object.entries(l.specs).map(([k, v]) => (
-              <div key={k} className="flex justify-between gap-3 border-b border-brand-navy/5 pb-2 text-sm">
-                <dt className="capitalize text-ink-muted">{k}</dt>
-                <dd className="text-right font-medium">{v}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
-
-        {l.ownerUid === TECHMALL_SELLER_ID && (
-          <p className="flex items-center gap-2 text-sm text-ink-muted">
-            <Store className="h-4 w-4 text-brand-blue" aria-hidden="true" /> Sold by TechMtaani. Prices are a guide and may change.
-          </p>
-        )}
-
-        {hasRole('admin') && l.ownerUid === TECHMALL_SELLER_ID && (
-          <Link to={`/marketplace/photos?product=${l.id}`} className="btn-ghost">
-            <Camera className="h-4 w-4" aria-hidden="true" /> Manage photos
-          </Link>
-        )}
       </article>
       {l.ownerUid === TECHMALL_SELLER_ID ? <AskTechMtaani listing={l} /> : <SoldBy listing={l} />}
     </div>
@@ -280,8 +321,7 @@ function SoldBy({ listing: l }: { listing: Listing }) {
   const seller = useSeller(l.ownerUid);
   const { user } = useAuth();
   if (seller === undefined) return <Spinner label="Loading the shop" />;
-  if (seller === null)
-    return <p className="card text-sm text-ink-muted">This shop isn't taking enquiries right now. Check back later.</p>;
+  if (seller === null) return <p className="card text-sm text-ink-muted">This shop isn't taking enquiries right now. Check back later.</p>;
   const isMine = user?.uid === seller.id;
   const price = priceText(l.price);
   return (
