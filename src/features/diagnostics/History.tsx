@@ -36,7 +36,7 @@ export function History({ t }: { t: Strings }) {
             (s.followUpAt?.toMillis() ?? Infinity) <= now;
           return (
             <li key={s.id}>
-              <Link to={`/diagnostics/${s.id}`} className="card flex items-center gap-3 py-3 transition hover:ring-brand-blue/40">
+              <Link to={`/diagnostics/${s.id}`} className="card tap flex items-center gap-3 py-3 transition hover:ring-brand-blue/40">
                 <span className="min-w-0 flex-1">
                   <span className="block text-xs text-ink-muted">
                     {[s.device?.categoryId && t.devices[s.device.categoryId], s.device?.brand, s.device?.model].filter(Boolean).join(' · ')}

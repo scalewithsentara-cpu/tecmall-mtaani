@@ -1,4 +1,4 @@
-import { Briefcase, Home, MapPin, ShoppingBag, Stethoscope, type LucideIcon } from 'lucide-react';
+import { Home, MapPin, ShoppingBag, Stethoscope, Store, type LucideIcon } from 'lucide-react';
 
 export type NavItem = { to: string; label: string; short: string; icon: LucideIcon };
 
@@ -14,4 +14,4 @@ export const primaryNav: NavItem[] = [
   { to: '/marketplace', label: 'Marketplace', short: 'Market', icon: ShoppingBag },
 ];
 
-export const businessNav: NavItem = { to: '/business', label: 'Business Hub', short: 'Business', icon: Briefcase };
+export const businessNav: NavItem = { to: '/business', label: 'For shops', short: 'For shops', icon: Store };

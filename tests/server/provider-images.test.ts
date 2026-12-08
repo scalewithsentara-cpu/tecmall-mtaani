@@ -60,3 +60,20 @@ test('a gadget seller has a logo too, and a business that does both keeps both p
   expect((await handleProviderImages(del('pat', photo), deps)).status).toBe(200);
   expect((await db.doc('sellers/pat').get()).get('photoUrls')).toEqual([]);
 });
+
+test("a shop can never delete files outside its own folder, even if it points its photos at them", async () => {
+  // The owner's app can write photoURL / photoUrls directly, so it could point them at
+  // someone else's file (another shop's logo, a product photo) and then ask to remove it.
+  const other = 'https://store.public.blob.vercel-storage.com/listings/seed-1/photo.jpg';
+  const stranger = 'https://store.public.blob.vercel-storage.com/providers/joe/logo-1.png';
+  await db.doc('providers/pat').update({ photoURL: stranger, photoUrls: [other] });
+
+  expect((await handleProviderImages(del('pat', other), deps)).status).toBe(200);
+  expect((await handleProviderImages(del('pat', stranger), deps)).status).toBe(200);
+  expect(blob.del).not.toHaveBeenCalled();
+
+  // Replacing the logo does not delete the old (foreign) one either.
+  await db.doc('providers/pat').update({ photoURL: stranger });
+  await handleProviderImages(post('pat', 'logo'), deps);
+  expect(blob.del).not.toHaveBeenCalled();
+});

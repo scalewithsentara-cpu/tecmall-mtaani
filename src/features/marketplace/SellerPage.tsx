@@ -5,6 +5,8 @@ import { PRODUCT_CATEGORY_NAMES, type ProductCategoryId } from '../../../shared/
 import { formatPhone, telLink, whatsappLink } from '../../../shared/contact';
 import { useAuth } from '../auth/AuthProvider';
 import { EnquiryForm } from '../enquiries/EnquiryForm';
+import { RatingSummary, ShopReviews } from '../customers/Reviews';
+import { SaveShopButton } from '../customers/SaveShopButton';
 import { Hours } from '../nearby/ShopPage';
 import { useSeller, useSellerListings, type Listing, type Seller } from './data';
 import { ProductCard } from './MarketplacePage';
@@ -37,6 +39,12 @@ export function SellerPage({ sellerId: fixedId }: { sellerId?: string } = {}) {
 
       <header className="card space-y-3">
         <SellerHeading seller={seller} large />
+        {!seller.seed && (
+          <div className="flex flex-wrap items-center gap-3">
+            <RatingSummary shopUid={seller.ownerUid ?? seller.id} />
+            <SaveShopButton shopUid={seller.ownerUid ?? seller.id} shopName={seller.displayName} path={`/marketplace/seller/${seller.id}`} />
+          </div>
+        )}
         {seller.bio && <p className="whitespace-pre-line">{seller.bio}</p>}
         {seller.photoUrls && seller.photoUrls.length > 0 && (
           <ul className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" aria-label="Shop photos">
@@ -111,6 +119,7 @@ export function SellerPage({ sellerId: fixedId }: { sellerId?: string } = {}) {
         )}
       </section>
 
+      {!seller.seed && <ShopReviews shopUid={seller.ownerUid ?? seller.id} />}
       <Hours shop={{ hours: seller.hours }} />
     </div>
   );

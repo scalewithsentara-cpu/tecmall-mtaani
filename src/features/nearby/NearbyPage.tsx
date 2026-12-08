@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { ReviewPage } from '../customers/ReviewPage';
 import { Link, Navigate, Route, Routes, useSearchParams } from 'react-router-dom';
 import { ArrowRight, BadgeCheck, ChevronRight, Clock, House, Info, LocateFixed, MapPin, MessageCircle, MonitorSmartphone, Phone, Search, Store } from 'lucide-react';
 import { PageHeader } from '../../components/ui/PageHeader';
@@ -26,6 +27,7 @@ export function NearbyPage() {
     <Routes>
       <Route index element={<Directory />} />
       <Route path="shop/:providerId" element={<ShopPage />} />
+      <Route path="review/:jobId" element={<ReviewPage />} />
       {/* Old links: a shop's home is now the Business Hub. */}
       <Route path="my-shop" element={<Navigate to="/business" replace />} />
       <Route path="join" element={<Navigate to="/business" replace />} />
@@ -131,7 +133,7 @@ function Directory() {
         </>
       )}
 
-      <Link to="/business" className="card flex items-center justify-between gap-4 bg-brand-yellow ring-0 transition hover:brightness-95">
+      <Link to="/business" className="card tap flex items-center justify-between gap-4 bg-brand-yellow ring-0 transition hover:brightness-95">
         <span>
           <span className="block font-bold text-brand-navy">{hasRole('provider') ? 'Manage your shop' : 'Do you run a repair or gadget shop?'}</span>
           <span className="block text-sm text-brand-navy/75">

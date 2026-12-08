@@ -232,6 +232,7 @@ One enquiry covers every "contact this provider / seller / business" action acro
 | `status` | `open` \| `responded` \| `closed` | |
 | `outcome` | map | sender only. `connected`, `resolved`, `rating` 1–5, `reportedAt` |
 | `createdAt`, `updatedAt`, `lastMessageAt` | ts | |
+| `shopRepliedAt` | ts | set (to `request.time`) only by the shop's side when it replies in the app; reviews through the enquiry need it. Older replies were backfilled by `scripts/backfill-shop-replies.mjs` |
 
 `messages/{messageId}`: `senderUid`, `body` ≤4000, `createdAt`. Participants only. Messages cannot be edited or deleted, which keeps the thread trustworthy for disputes.
 
@@ -280,6 +281,19 @@ Server only; clients can neither read nor write. Daily counters for Smart Diagno
 `techmtaani.online/<name>` opens a business's page: its repair page when it repairs (which links to its products), otherwise its Marketplace page. The document id is the name; it holds `ownerUid` and `createdAt`. Names are 3 to 40 lower-case letters, digits and single inner dashes, and a list of reserved words (the site's own routes and brand names, kept the same in `shared/shopLinks.ts` and `firestore.rules`) is refused.
 
 Anyone can read. A signed-in, non-guest, active account with a provider or seller profile creates a name for itself; nobody can overwrite, move or delete one from the app, so links that were shared or printed keep working. The Business Hub makes the first name from the business name (`iconictechstore`, then `iconictechstore-ruiru`, `iconictechstore2`…) and the owner can pick a new one; the newest is the one shown. Admins remove an abusive name in the Firebase console. The old `/nearby/shop/{uid}` and `/marketplace/seller/{uid}` links keep working.
+
+### 3.17 Repeat customers: `customers`, `jobs`, `reviews`, `savedShops`
+
+The loop that brings customers back to the same shop: the shop records a job or sale, TechMtaani reminds it when to follow up, the customer reviews and saves the shop.
+
+| Collection | Who reads | Who writes | Notes |
+|---|---|---|---|
+| `customers/{shopUid}_{u_uid \| p_phone \| w_random}` | the shop, admins | the shop | `name`, `phone` (only with `consent: true`), `customerUid` + `enquiryId` (only when that person sent this shop that enquiry), `source` (`enquiry` \| `walk_in`), `optedOut`, `visits`, `lastVisitAt`, `lastDevice` |
+| `jobs/{id}` | the shop, the named customer, admins | the shop; the customer only toggles `remindersOff` | `kind` (`repair` \| `sale`), `device`, `work`, `price`, `warrantyDays`, `warrantyEndsAt`, `checkAt`, `checkNote`, `followedUp` (`thanks`, `warranty`, `check`), `reviewKey` (random, for the walk-in review link), `reminded.<kind>` (*server*) |
+| `reviews/{shopUid}_{uid}` | public while `hidden == false` | the reviewer; admins set `hidden` (audited) | `rating` 1-5, `text` ≤500, `reviewerName`, `via` = an enquiry the reviewer sent this shop that the shop answered (`shopRepliedAt` set), a job naming them, or a job plus its `reviewKey` |
+| `savedShops/{uid}_{shopUid}` | the customer and the shop | the customer | `shopName`, `shopPath` |
+
+Follow-ups are due (shared/followUps.ts): thank-you and review request from 20 hours to 7 days after the job, warranty in its last 7 days, check from `checkAt` for 30 days. The shop's **My customers** tab lists them with a ready-written WhatsApp message sent from the shop's own phone. `GET /api/reminders` runs daily at 05:00 UTC (08:00 Nairobi) by Vercel Cron: it sends customers with an account a free phone alert and each shop one summary alert, and records `reminded.<kind>` so nothing is sent twice. Set `CRON_SECRET` in Vercel to restrict who can trigger it; without it, running it again sends nothing new. All queries use one field, so no composite index is needed.
 
 ---
 
@@ -455,4 +469,4 @@ The tests live in their own folder with their own `package.json`, so they do not
 
 ## 11. Sample data (pilot only)
 
-`POST /api/seed` (api/seed.ts) writes the sample catalog in `server/seed/data.ts`: TechMtaani's own products (`sellers/techmall`, `listings/seed-*`), made-up repair shops (`providers/seed-*`, `services/seed-*`) and the product and service `categories`. Every sample document has `seed: true`, and the app labels sample providers "Sample listing". `config/seed.version` records what was written, so repeat calls write nothing; bump `SEED_VERSION` to rewrite. **Before production:** delete every document where `seed == true` (keep `categories` if they are still wanted), and remove api/seed.ts.
+`POST /api/seed` (api/seed.ts, admins only: send an active admin's Firebase ID token as `Authorization: Bearer`) writes the sample catalog in `server/seed/data.ts`: TechMtaani's own products (`sellers/techmall`, `listings/seed-*`), made-up repair shops (`providers/seed-*`, `services/seed-*`) and the product and service `categories`. Every sample document has `seed: true`, and the app labels sample providers "Sample listing". `config/seed.version` records what was written, so repeat calls write nothing; bump `SEED_VERSION` to rewrite. The 12 sample repair shops (`providers/seed-*`, their services and anything pointing at them) were removed on 2026-12-02 by `scripts/remove-sample-data.mjs`, which runs once on the production build, keeps a full copy in `backups/{runId}` and writes an auditLogs entry; they are no longer seeded. To remove the sample products later, add `'sampleProducts'` to its `STEPS`. **Before production:** delete every remaining document where `seed == true` (keep `categories` if they are still wanted), and remove api/seed.ts.

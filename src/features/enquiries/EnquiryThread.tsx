@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, CheckCircle2, MessageCircle, Phone, Send, Star, Stethoscope } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, ClipboardCheck, MessageCircle, Phone, Send, Stethoscope } from 'lucide-react';
 import { Spinner } from '../../components/ui/Spinner';
 import { formatPhone, telLink, whatsappLink } from '../../../shared/contact';
 import { useAuth } from '../auth/AuthProvider';
@@ -8,6 +8,8 @@ import { saveEnquiryOutcome, sendMessage, setEnquiryStatus, targetLink, useEnqui
 import { StatusBadge, when } from './EnquiriesPage';
 import { QuickReplies } from './QuickReplies';
 import { AlertsCard } from '../../components/ui/AlertsCard';
+import { RecordJobForm } from '../customers/RecordJobForm';
+import { ReviewForm } from '../customers/Reviews';
 
 /** One conversation between a customer and a shop. Both sides use this page. */
 export function EnquiryThread() {
@@ -77,8 +79,9 @@ export function EnquiryThread() {
       <div ref={end} />
 
       <Reply e={enquiry} uid={user.uid} isShop={isShop} />
+      {isShop && enquiry.recipientUid === user.uid && <RecordJobCard e={enquiry} uid={user.uid} />}
       <AlertsCard who={isShop ? 'shop' : 'customer'} />
-      {!isShop && <OutcomeCard e={enquiry} />}
+      {!isShop && <OutcomeCard e={enquiry} shopName={shopName} />}
     </div>
   );
 }
@@ -177,7 +180,7 @@ function Reply({ e, uid, isShop }: { e: Enquiry; uid: string; isShop: boolean })
 }
 
 /** "Did this shop help?" Feeds Successful Assistance Outcomes (data-model.md section 5). */
-function OutcomeCard({ e }: { e: Enquiry }) {
+function OutcomeCard({ e, shopName }: { e: Enquiry; shopName: string }) {
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState(false);
   const o = e.outcome;
@@ -192,19 +195,34 @@ function OutcomeCard({ e }: { e: Enquiry }) {
     }
   };
 
+  // Once the shop has replied here, ask for a public review (it also counts as the rating).
+  // Reviews need a real reply, so a throwaway enquiry can't be used to rate a shop.
+  const review = shopName
+    ? e.shopRepliedAt
+      ? <ReviewForm shopUid={e.recipientUid} shopName={shopName} via={{ type: 'enquiry', id: e.id }} defaultName={e.fromName} onSaved={(rating) => save({ rating })} />
+      : (o?.connected || e.status !== 'open') && (
+          <p className="card text-sm text-ink-muted">
+            You can review {shopName} once they reply to you here. If they served you in person, ask them for their TechMtaani review link.
+          </p>
+        )
+    : null;
+
   if (o?.resolved != null && !editing)
     return (
+      <>
       <section className="card flex flex-wrap items-center gap-2 text-sm">
         <CheckCircle2 className="h-4 w-4 text-emerald-600" aria-hidden="true" />
         {o.resolved ? (product ? 'You said you got what you needed.' : 'You said this shop solved your problem.') : "You said this didn't solve your problem."}
-        {o.rating ? ` You rated them ${o.rating}/5.` : ''}
         <button type="button" className="font-semibold text-brand-blue underline" onClick={() => setEditing(true)}>
           Change
         </button>
       </section>
+      {review}
+      </>
     );
 
   return (
+    <>
     <section className="card space-y-3">
       <div>
         <p className="font-semibold">Did the shop get back to you?</p>
@@ -235,21 +253,42 @@ function OutcomeCard({ e }: { e: Enquiry }) {
           ))}
         </div>
       </div>
-      <div>
-        <p className="font-semibold">Rate the shop (optional)</p>
-        <div className="mt-1 flex gap-1" role="group" aria-label="Rating">
-          {[1, 2, 3, 4, 5].map((n) => (
-            <button key={n} type="button" aria-label={`${n} of 5`} aria-pressed={o?.rating === n} onClick={() => save({ rating: n })} className="p-1">
-              <Star className={`h-7 w-7 ${o?.rating && n <= o.rating ? 'fill-brand-yellow text-brand-yellow-600' : 'text-ink-muted/40'}`} aria-hidden="true" />
-            </button>
-          ))}
-        </div>
-      </div>
       {error && (
         <p role="alert" className="text-sm font-medium text-red-700">
           That didn't save. Try again.
         </p>
       )}
     </section>
+    {review}
+    </>
+  );
+}
+
+/** Shop side: turn this enquiry into a recorded job, so the customer joins My customers. */
+function RecordJobCard({ e, uid }: { e: Enquiry; uid: string }) {
+  const [open, setOpen] = useState(false);
+  const shopName = useShopName(uid);
+  if (open && shopName)
+    return (
+      <RecordJobForm
+        shopUid={uid}
+        shopName={shopName}
+        prefill={{
+          customerName: e.fromName,
+          phone: e.contactPreference === 'phone' || e.contactPreference === 'whatsapp' ? (e.contactValue ?? '') : '',
+          customerUid: e.fromUid,
+          enquiryId: e.id,
+        }}
+        onCancel={() => setOpen(false)}
+      />
+    );
+  return (
+    <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-brand-blue-50 p-4 text-sm text-brand-navy">
+      <ClipboardCheck className="h-5 w-5 shrink-0 text-brand-blue" aria-hidden="true" />
+      <p className="min-w-0 flex-1">Did the repair or sale happen? Record it to keep {e.fromName || 'this customer'} in My customers, with warranty and service reminders.</p>
+      <button type="button" className="btn-primary py-2 text-sm" onClick={() => setOpen(true)}>
+        Record job
+      </button>
+    </div>
   );
 }

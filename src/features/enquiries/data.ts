@@ -42,6 +42,8 @@ export type Enquiry = {
   outcome?: EnquiryOutcome;
   createdAt?: Timestamp | null;
   lastMessageAt?: Timestamp | null;
+  /** When the shop last replied in the app. The customer can review the shop after this. */
+  shopRepliedAt?: Timestamp | null;
 };
 
 /** What the enquiry is about: a repair shop, a seller, or one product (listing). */
@@ -181,6 +183,7 @@ export async function sendMessage(enquiry: Enquiry, uid: string, body: string) {
     status: fromShop ? 'responded' : enquiry.status === 'closed' ? 'open' : enquiry.status,
     lastMessageAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
+    ...(fromShop ? { shopRepliedAt: serverTimestamp() } : {}),
   });
   await batch.commit();
   notifyEnquiry(enquiry.id);

@@ -15,7 +15,7 @@ export function TopBar() {
 
   return (
     <header className="sticky top-0 z-30 bg-brand-navy/95 pt-[env(safe-area-inset-top)] text-white backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4">
+      <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4">
         <Logo tone="light" />
 
         {/* Desktop: pillars sit in the top bar. Mobile uses the bottom tab bar. */}
@@ -34,7 +34,7 @@ export function TopBar() {
           ))}
         </nav>
 
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
           <Link to="/support" className="hidden rounded-lg p-2 text-white/80 hover:text-white sm:inline-flex" aria-label="Support Center">
             <LifeBuoy className="h-5 w-5" />
           </Link>
@@ -50,7 +50,7 @@ export function TopBar() {
           )}
           <Link
             to={businessNav.to}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-brand-yellow px-3 py-2 text-sm font-semibold text-brand-navy transition hover:bg-brand-yellow-600"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-brand-yellow px-2.5 py-2 text-sm sm:px-3 font-semibold text-brand-navy transition hover:bg-brand-yellow-600"
           >
             <BusinessIcon className="h-4 w-4" aria-hidden="true" />
             <span className="hidden sm:inline">{businessNav.label}</span>
@@ -65,7 +65,7 @@ export function TopBar() {
               )}
             </Link>
           ) : (
-            <Link to="/sign-in" className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold text-white hover:bg-white/10">
+            <Link to="/sign-in" className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-2 text-sm font-semibold text-white hover:bg-white/10 sm:px-3">
               <UserRound className="h-4 w-4" aria-hidden="true" />
               Sign in
             </Link>

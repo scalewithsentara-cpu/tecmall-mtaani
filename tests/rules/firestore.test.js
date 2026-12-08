@@ -731,3 +731,126 @@ describe('shop links', () => {
     if (snap.size !== 2) throw new Error(`expected 2 links, got ${snap.size}`);
   });
 });
+
+// ------------------------------------------------- 3.17 repeat customers
+describe('repeat customers', () => {
+  const seededEnquiry = (extra = {}) => ({
+    fromUid: 'alice', fromName: 'Alice', recipientUid: 'pat', businessId: null, target: { type: 'provider', id: 'pat' },
+    subject: 'Enquiry', message: 'Screen', contactPreference: 'in_app', contactValue: null, diagnosticSessionId: null,
+    status: 'responded', createdAt: new Date(), updatedAt: new Date(), lastMessageAt: new Date(), shopRepliedAt: new Date(), ...extra,
+  });
+  const customer = (extra = {}) => ({
+    shopUid: 'pat', name: 'Amina', phone: '+254712345678', customerUid: null, enquiryId: null, source: 'walk_in',
+    consent: true, optedOut: false, visits: 1, lastVisitAt: now(), lastDevice: 'Samsung A14',
+    createdAt: now(), updatedAt: now(), ...extra,
+  });
+  const job = (extra = {}) => ({
+    shopUid: 'pat', shopName: 'Pat Repairs', customerId: 'pat_p_254712345678', customerName: 'Amina', customerUid: null,
+    enquiryId: null, kind: 'repair', device: 'Samsung A14', work: 'Screen', price: 2500, warrantyDays: 30,
+    warrantyEndsAt: new Date(Date.now() + 30 * 86400000), checkAt: null, checkNote: '', followedUp: [],
+    remindersOff: false, reviewKey: 'k'.repeat(20), createdAt: now(), updatedAt: now(), ...extra,
+  });
+  const stored = (data) => ({ ...data, createdAt: new Date(), updatedAt: new Date(), ...(data.lastVisitAt ? { lastVisitAt: new Date() } : {}) });
+  const review = (extra = {}) => ({
+    shopUid: 'pat', reviewerUid: 'alice', reviewerName: 'Alice', rating: 5, text: 'Great', hidden: false,
+    via: { type: 'enquiry', id: 'e1' }, createdAt: now(), updatedAt: now(), ...extra,
+  });
+
+  beforeEach(async () => {
+    await seed(env, { 'providers/pat': seededProvider('pat'), 'enquiries/e1': seededEnquiry() });
+  });
+
+  test('a shop records a walk-in customer and job in one batch; only the shop reads them', async () => {
+    const p = db('pat');
+    const b = writeBatch(p);
+    b.set(doc(p, 'customers/pat_p_254712345678'), customer());
+    b.set(doc(p, 'jobs/j1'), job());
+    await assertSucceeds(b.commit());
+    await assertSucceeds(getDocs(query(collection(p, 'jobs'), where('shopUid', '==', 'pat'))));
+    await assertSucceeds(getDocs(query(collection(p, 'customers'), where('shopUid', '==', 'pat'))));
+    await assertFails(getDoc(doc(db('mo'), 'customers/pat_p_254712345678')));
+    await assertFails(getDoc(doc(db('mo'), 'jobs/j1')));
+    await assertFails(getDocs(query(collection(db('mo'), 'customers'), where('shopUid', '==', 'pat'))));
+  });
+
+  test('a phone number needs the customer\'s OK; non-shops and other shops cannot write', async () => {
+    await assertFails(setDoc(doc(db('pat'), 'customers/pat_p_1'), customer({ consent: false })));
+    await assertSucceeds(setDoc(doc(db('pat'), 'customers/pat_w_1'), customer({ phone: null, consent: false })));
+    await assertFails(setDoc(doc(db('alice'), 'customers/alice_w_1'), customer({ shopUid: 'alice' })));
+    await assertFails(setDoc(doc(db('sam'), 'customers/pat_w_2'), customer({ shopUid: 'sam' })));
+    await assertFails(setDoc(doc(db('sam'), 'customers/sam_w_2'), customer({ shopUid: 'pat' })));
+  });
+
+  test('a job may name a customer account only through that customer\'s enquiry to this shop', async () => {
+    await seed(env, { 'customers/pat_u_alice': stored(customer({ customerUid: 'alice', enquiryId: 'e1', source: 'enquiry' })) });
+    await assertSucceeds(setDoc(doc(db('pat'), 'jobs/j1'), job({ customerId: 'pat_u_alice', customerUid: 'alice', enquiryId: 'e1' })));
+    await assertFails(setDoc(doc(db('pat'), 'jobs/j2'), job({ customerId: 'pat_u_alice', customerUid: 'mo', enquiryId: 'e1' })));
+    await assertFails(setDoc(doc(db('pat'), 'jobs/j3'), job({ customerId: 'pat_u_alice', customerUid: 'alice', enquiryId: null })));
+    await assertFails(setDoc(doc(db('pat'), 'customers/pat_u_mo'), customer({ customerUid: 'mo', enquiryId: 'e1' })));
+    // The customer sees their own device, and can switch reminders off, nothing else.
+    await assertSucceeds(getDocs(query(collection(db('alice'), 'jobs'), where('customerUid', '==', 'alice'))));
+    await assertSucceeds(updateDoc(doc(db('alice'), 'jobs/j1'), { remindersOff: true, updatedAt: now() }));
+    await assertFails(updateDoc(doc(db('alice'), 'jobs/j1'), { price: 1, updatedAt: now() }));
+  });
+
+  test('the shop ticks off follow-ups but cannot touch the server\'s reminder log or who the customer is', async () => {
+    await seed(env, { 'customers/pat_p_254712345678': stored(customer()), 'jobs/j1': stored(job()) });
+    await assertSucceeds(updateDoc(doc(db('pat'), 'jobs/j1'), { followedUp: ['thanks'], updatedAt: now() }));
+    await assertFails(updateDoc(doc(db('pat'), 'jobs/j1'), { followedUp: ['spam'], updatedAt: now() }));
+    await assertFails(updateDoc(doc(db('pat'), 'jobs/j1'), { reminded: { warranty: new Date() }, updatedAt: now() }));
+    await assertFails(updateDoc(doc(db('pat'), 'jobs/j1'), { customerUid: 'alice', updatedAt: now() }));
+    await assertFails(setDoc(doc(db('pat'), 'jobs/j2'), job({ customerId: 'sam_w_1' })));
+  });
+
+  test('reviews: public, only from real customers, one per person per shop', async () => {
+    await assertSucceeds(setDoc(doc(db('alice'), 'reviews/pat_alice'), review()));
+    await assertSucceeds(getDocs(query(collection(db(null), 'reviews'), where('shopUid', '==', 'pat'), where('hidden', '==', false))));
+    await assertFails(setDoc(doc(db('mo'), 'reviews/pat_mo'), review({ reviewerUid: 'mo' })));
+    await assertFails(setDoc(doc(db('alice'), 'reviews/pat_x'), review()));
+    await assertFails(setDoc(doc(db('alice'), 'reviews/pat_alice2'), review({ rating: 6 })));
+    await assertFails(setDoc(doc(db('pat'), 'reviews/pat_pat'), review({ reviewerUid: 'pat' })));
+    await assertSucceeds(updateDoc(doc(db('alice'), 'reviews/pat_alice'), { rating: 4, updatedAt: now() }));
+    await assertFails(updateDoc(doc(db('alice'), 'reviews/pat_alice'), { hidden: true, updatedAt: now() }));
+  });
+
+  test('an enquiry the shop never answered cannot be used to review it (stops throwaway guest enquiries)', async () => {
+    await seed(env, { 'enquiries/e2': seededEnquiry({ status: 'open', shopRepliedAt: null }), 'enquiries/e3': (({ shopRepliedAt, ...rest }) => rest)(seededEnquiry()) });
+    await assertFails(setDoc(doc(db('alice'), 'reviews/pat_alice'), review({ via: { type: 'enquiry', id: 'e2' } })));
+    await assertFails(setDoc(doc(db('alice'), 'reviews/pat_alice'), review({ via: { type: 'enquiry', id: 'e3' } })));
+    // The customer cannot mark the reply themselves; the shop's side can.
+    await assertFails(updateDoc(doc(db('alice'), 'enquiries/e2'), { shopRepliedAt: now(), updatedAt: now() }));
+    await assertFails(updateDoc(doc(db('pat'), 'enquiries/e2'), { shopRepliedAt: new Date(2020, 1, 1), updatedAt: now() }));
+    await assertSucceeds(updateDoc(doc(db('pat'), 'enquiries/e2'), { status: 'responded', shopRepliedAt: now(), lastMessageAt: now(), updatedAt: now() }));
+    await assertSucceeds(setDoc(doc(db('alice'), 'reviews/pat_alice'), review({ via: { type: 'enquiry', id: 'e2' } })));
+  });
+
+  test('a walk-in reviews with the key from the shop\'s link; a wrong key fails', async () => {
+    await seed(env, { 'jobs/j1': stored(job()) });
+    await assertSucceeds(setDoc(doc(db('mo'), 'reviews/pat_mo'), review({ reviewerUid: 'mo', via: { type: 'job', id: 'j1', key: 'k'.repeat(20) } })));
+    await assertFails(setDoc(doc(db('bea'), 'reviews/pat_bea'), review({ reviewerUid: 'bea', via: { type: 'job', id: 'j1', key: 'wrong-key-123456' } })));
+    await assertFails(setDoc(doc(db('bea'), 'reviews/pat_bea'), review({ reviewerUid: 'bea', via: { type: 'job', id: 'j1' } })));
+  });
+
+  test('an admin hides a review with an audit log; hidden reviews leave the public list', async () => {
+    await seed(env, { 'reviews/pat_alice': stored(review()) });
+    const a = db('admin');
+    await assertFails(updateDoc(doc(a, 'reviews/pat_alice'), { hidden: true, updatedAt: now() }));
+    const b = writeBatch(a);
+    b.set(doc(a, 'auditLogs/r1'), { actorUid: 'admin', action: 'review.hide', targetPath: 'reviews/pat_alice', changes: { hidden: true }, createdAt: now() });
+    b.update(doc(a, 'reviews/pat_alice'), { hidden: true, lastAuditLogId: 'r1', updatedAt: now() });
+    await assertSucceeds(b.commit());
+    await assertFails(getDoc(doc(db(null), 'reviews/pat_alice')));
+    await assertSucceeds(getDoc(doc(db('alice'), 'reviews/pat_alice')));
+  });
+
+  test('saved shops: the customer saves and removes; the shop can count them', async () => {
+    const saved = { customerUid: 'alice', shopUid: 'pat', shopName: 'Pat Repairs', shopPath: '/nearby/shop/pat', createdAt: now() };
+    await assertSucceeds(setDoc(doc(db('alice'), 'savedShops/alice_pat'), saved));
+    await assertFails(setDoc(doc(db('alice'), 'savedShops/alice_nobody'), { ...saved, shopUid: 'nobody' }));
+    await assertFails(setDoc(doc(db('alice'), 'savedShops/mo_pat'), saved));
+    await assertFails(setDoc(doc(db('alice'), 'savedShops/alice_pat'), { ...saved, shopPath: 'https://evil.example' }));
+    await assertSucceeds(getDocs(query(collection(db('pat'), 'savedShops'), where('shopUid', '==', 'pat'))));
+    await assertFails(getDocs(query(collection(db('mo'), 'savedShops'), where('shopUid', '==', 'pat'))));
+    await assertSucceeds(deleteDoc(doc(db('alice'), 'savedShops/alice_pat')));
+  });
+});

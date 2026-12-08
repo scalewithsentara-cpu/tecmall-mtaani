@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { BadgeCheck, Briefcase, CircleCheck, ExternalLink, Inbox, ListChecks, Package, ShoppingBag, UserRound, Wrench } from 'lucide-react';
+import { BadgeCheck, Briefcase, CircleCheck, ExternalLink, Inbox, ListChecks, Package, ShoppingBag, UserRound, Users, Wrench } from 'lucide-react';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Spinner } from '../../components/ui/Spinner';
 import { AlertsCard } from '../../components/ui/AlertsCard';
@@ -12,6 +12,8 @@ import { ServicesManager } from '../nearby/ServicesManager';
 import { ShopPhotos } from '../nearby/ShopPhotos';
 import { EMPTY_PROFILE, requestVerification, saveBusiness, setPublished, useMyBusiness, type MyBusiness, type Offer, type ShopProfile } from '../nearby/myShop';
 import { ProductsManager } from './ProductsManager';
+import { CustomersTab } from '../customers/CustomersTab';
+import { useReturningSet } from '../customers/data';
 import { ShopLinkCard } from './ShopLinkCard';
 import { sendWelcomeEmail } from '../../lib/welcomeEmail';
 
@@ -99,11 +101,12 @@ function JoinPage({ uid, roles }: { uid: string; roles: Roles }) {
   );
 }
 
-type Tab = 'enquiries' | 'services' | 'products' | 'profile';
+type Tab = 'enquiries' | 'customers' | 'services' | 'products' | 'profile';
 
 function Dashboard({ uid, business: b, roles }: { uid: string; business: MyBusiness; roles: Roles }) {
   const [params, setParams] = useSearchParams();
   const enquiries = useEnquiries(uid, 'received');
+  const returning = useReturningSet(uid);
   const fresh = enquiries?.filter((e) => e.status === 'open').length ?? 0;
   const [toggleError, setToggleError] = useState(false);
   const removed = b.moderation && b.moderation !== 'ok';
@@ -112,6 +115,7 @@ function Dashboard({ uid, business: b, roles }: { uid: string; business: MyBusin
 
   const tabs: { id: Tab; label: string; icon: typeof Inbox; count?: number }[] = [
     { id: 'enquiries', label: 'Enquiries', icon: Inbox, count: fresh },
+    { id: 'customers', label: 'My customers', icon: Users },
     ...(repairs ? [{ id: 'services' as const, label: 'Services and prices', icon: Wrench }] : []),
     ...(sales ? [{ id: 'products' as const, label: 'Products', icon: Package }] : []),
     { id: 'profile', label: 'Business details', icon: UserRound },
@@ -196,12 +200,13 @@ function Dashboard({ uid, business: b, roles }: { uid: string; business: MyBusin
         <div className="space-y-3">
           {!removed && <ShopLinkCard uid={uid} name={b.displayName} area={b.area} />}
           <AlertsCard who="shop" />
-          <EnquiryList list={enquiries} side="received" />
+          <EnquiryList list={enquiries} side="received" returning={returning} />
           <p className="flex items-start gap-1.5 text-xs text-ink-muted">
             <ListChecks className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" /> Turn on alerts on each phone or computer you use. Customers can also call or WhatsApp you directly.
           </p>
         </div>
       )}
+      {tab === 'customers' && <CustomersTab uid={uid} shopName={b.displayName} offers={b.offers} />}
       {tab === 'services' && <ServicesManager uid={uid} shopName={b.displayName} city={b.city} categories={b.serviceCategoryIds} />}
       {tab === 'products' && <ProductsManager uid={uid} business={b} />}
       {tab === 'profile' && (

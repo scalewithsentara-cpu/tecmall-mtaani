@@ -88,7 +88,7 @@ export function SignInPage() {
               <button type="button" className="btn-ghost mt-5 w-full" disabled={busy || !configured} onClick={() => run(async () => { await signInWithGoogle(); navigate(from, { replace: true }); })}>
                 <GoogleIcon /> Continue with Google
               </button>
-              <div className="my-5 flex items-center gap-3 text-xs uppercase tracking-wider text-ink-muted">
+              <div className="my-5 flex items-center gap-3 text-sm text-ink-muted">
                 <span className="h-px flex-1 bg-brand-navy/10" /> or <span className="h-px flex-1 bg-brand-navy/10" />
               </div>
             </>

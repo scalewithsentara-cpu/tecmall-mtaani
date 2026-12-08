@@ -1,11 +1,12 @@
 import { Link, Route, Routes, useSearchParams } from 'react-router-dom';
 import { TECHMALL_SELLER_ID } from '../../../shared/catalog';
-import { ChevronRight, Inbox, Stethoscope } from 'lucide-react';
+import { ChevronRight, Inbox, Repeat, Stethoscope } from 'lucide-react';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Spinner } from '../../components/ui/Spinner';
 import { useAuth } from '../auth/AuthProvider';
 import { useEnquiries, useShopName, type Enquiry } from './data';
 import { EnquiryThread } from './EnquiryThread';
+import { useReturningSet } from '../customers/data';
 
 export function EnquiriesPage() {
   return (
@@ -30,6 +31,7 @@ function EnquiryLists() {
   const tab: Tab = asked && tabs.includes(asked) ? asked : tabs[0];
   const side = tab === 'sent' ? 'sent' : 'received';
   const list = useEnquiries(tab === 'store' ? TECHMALL_SELLER_ID : user?.uid, side);
+  const returning = useReturningSet(isShop && tab === 'received' ? user?.uid : undefined);
   const storeOpen = useEnquiries(isAdmin ? TECHMALL_SELLER_ID : undefined, 'received')?.filter((e) => e.status === 'open').length ?? 0;
 
   return (
@@ -60,12 +62,12 @@ function EnquiryLists() {
       {tab === 'store' && (
         <p className="text-sm text-ink-muted">Questions about products sold by TechMtaani itself. Any admin can reply for TechMtaani.</p>
       )}
-      <EnquiryList list={list} side={side} />
+      <EnquiryList list={list} side={side} returning={tab === 'received' ? returning : undefined} />
     </div>
   );
 }
 
-export function EnquiryList({ list, side }: { list: Enquiry[] | undefined; side: 'received' | 'sent' }) {
+export function EnquiryList({ list, side, returning }: { list: Enquiry[] | undefined; side: 'received' | 'sent'; returning?: Set<string> }) {
   if (list === undefined) return <Spinner label="Loading enquiries" />;
   if (list.length === 0)
     return (
@@ -83,23 +85,28 @@ export function EnquiryList({ list, side }: { list: Enquiry[] | undefined; side:
     <ul className="space-y-2">
       {list.map((e) => (
         <li key={e.id}>
-          <Row e={e} side={side} />
+          <Row e={e} side={side} returning={returning?.has(e.fromUid)} />
         </li>
       ))}
     </ul>
   );
 }
 
-function Row({ e, side }: { e: Enquiry; side: 'received' | 'sent' }) {
+function Row({ e, side, returning }: { e: Enquiry; side: 'received' | 'sent'; returning?: boolean }) {
   const shopName = useShopName(side === 'sent' ? e.recipientUid : '');
   const who = side === 'received' ? e.fromName || 'Customer' : shopName;
   const needsReply = side === 'received' && e.status === 'open';
   return (
-    <Link to={`/enquiries/${e.id}`} className="card flex items-center gap-3 p-4 transition hover:ring-brand-blue/40">
+    <Link to={`/enquiries/${e.id}`} className="card tap flex items-center gap-3 p-4 transition hover:ring-brand-blue/40">
       <span className="min-w-0 flex-1">
         <span className="flex flex-wrap items-center gap-2">
           <span className="font-semibold">{who}</span>
           <StatusBadge e={e} side={side} />
+          {returning && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700">
+              <Repeat className="h-3 w-3" aria-hidden="true" /> Returning customer
+            </span>
+          )}
           {e.diagnosticSessionId && (
             <span className="inline-flex items-center gap-1 rounded-full bg-brand-blue-50 px-2 py-0.5 text-xs font-semibold text-brand-blue">
               <Stethoscope className="h-3 w-3" aria-hidden="true" /> Smart Diagnostics

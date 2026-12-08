@@ -591,11 +591,13 @@ service cloud.firestore {
         && (!changed().hasAny(['outcome']) || validEnquiryOutcome(incoming().outcome))
         && updatedNow();
 
-      // Recipient side: mark responded / closed.
+      // Recipient side: mark responded / closed. shopRepliedAt marks a real reply from the
+      // shop; only the shop's side can set it, and the customer may review the shop after it.
       allow update: if active() && existing().fromUid != uid() && isParticipant(existing())
-        && changesOnly(['status', 'updatedAt', 'lastMessageAt'])
+        && changesOnly(['status', 'updatedAt', 'lastMessageAt', 'shopRepliedAt'])
         && incoming().status in ['open', 'responded', 'closed']
         && (!changed().hasAny(['lastMessageAt']) || incoming().lastMessageAt == request.time)
+        && (!changed().hasAny(['shopRepliedAt']) || incoming().shopRepliedAt == request.time)
         && updatedNow();
 
       allow delete: if false;
@@ -739,6 +741,176 @@ service cloud.firestore {
 
     match /rateLimits/{limitId} {
       allow read, write: if false;
+    }
+
+    // -------------------------------------------- 3.17 repeat customers
+    // A shop's own customer list and the jobs or sales it records, public reviews, and
+    // shops a customer saved. See docs/data-model.md 3.17.
+
+    // A job or customer record may name a TechMtaani account only when that person
+    // sent this shop the enquiry it came from, so a shop cannot push records onto strangers.
+    function customerLinkOk(d) {
+      return d.customerUid == null
+        || (d.enquiryId is string
+            && get(/databases/$(database)/documents/enquiries/$(d.enquiryId)).data.fromUid == d.customerUid
+            && get(/databases/$(database)/documents/enquiries/$(d.enquiryId)).data.recipientUid == d.shopUid);
+    }
+
+    function validCustomer(d) {
+      return d.keys().hasOnly(['shopUid', 'name', 'phone', 'customerUid', 'enquiryId', 'source', 'consent',
+                               'optedOut', 'visits', 'lastVisitAt', 'lastDevice', 'createdAt', 'updatedAt'])
+        && isNonEmptyStr(d.name, 80)
+        && (d.phone == null || isNonEmptyStr(d.phone, 20))
+        && (d.enquiryId == null || isNonEmptyStr(d.enquiryId, 128))
+        && d.source in ['enquiry', 'walk_in']
+        && d.consent is bool
+        && d.optedOut is bool
+        // Reminders by WhatsApp or phone only with the customer's OK.
+        && (d.phone == null || d.consent == true)
+        && d.visits is int && d.visits >= 0 && d.visits <= 100000
+        && d.lastVisitAt is timestamp
+        && optStr(d, 'lastDevice', 80)
+        && customerLinkOk(d);
+    }
+
+    match /customers/{customerId} {
+      allow read: if signedIn() && (existing().shopUid == uid() || isAdmin());
+      allow create: if isBusinessOwner() && incoming().shopUid == uid()
+        && customerId.matches(uid() + '_.+')
+        && validCustomer(incoming())
+        && createdNow();
+      allow update: if isBusinessOwner() && existing().shopUid == uid()
+        && incoming().shopUid == uid()
+        && incoming().createdAt == existing().createdAt
+        && validCustomer(incoming())
+        && updatedNow();
+      allow delete: if signedIn() && existing().shopUid == uid();
+    }
+
+    function validJob(d) {
+      return d.keys().hasOnly(['shopUid', 'shopName', 'customerId', 'customerName', 'customerUid', 'enquiryId',
+                               'kind', 'device', 'work', 'price', 'warrantyDays', 'warrantyEndsAt', 'checkAt',
+                               'checkNote', 'followedUp', 'remindersOff', 'reviewKey', 'reminded',
+                               'createdAt', 'updatedAt'])
+        && isNonEmptyStr(d.shopName, 80)
+        && isNonEmptyStr(d.customerName, 80)
+        && d.kind in ['repair', 'sale']
+        && isNonEmptyStr(d.device, 80)
+        && optStr(d, 'work', 500)
+        && (d.price == null || (d.price is number && d.price >= 0 && d.price <= 10000000))
+        && d.warrantyDays is int && d.warrantyDays >= 0 && d.warrantyDays <= 730
+        && (d.warrantyEndsAt == null || d.warrantyEndsAt is timestamp)
+        && (d.checkAt == null || d.checkAt is timestamp)
+        && optStr(d, 'checkNote', 120)
+        && d.followedUp is list && d.followedUp.size() <= 3
+        && d.followedUp.hasOnly(['thanks', 'warranty', 'check'])
+        && d.remindersOff is bool
+        && isNonEmptyStr(d.reviewKey, 40) && d.reviewKey.size() >= 16
+        && (d.enquiryId == null || isNonEmptyStr(d.enquiryId, 128))
+        && customerLinkOk(d);
+    }
+
+    match /jobs/{jobId} {
+      allow read: if signedIn() && (existing().shopUid == uid() || existing().customerUid == uid() || isAdmin());
+
+      allow create: if isBusinessOwner() && incoming().shopUid == uid()
+        && validJob(incoming())
+        && !('reminded' in incoming())
+        && getAfter(/databases/$(database)/documents/customers/$(incoming().customerId)).data.shopUid == uid()
+        && createdNow();
+
+      // The shop edits its record and ticks off follow-ups. Who the customer is, and the
+      // server's reminder log, stay as they were.
+      allow update: if isBusinessOwner() && existing().shopUid == uid()
+        && !changed().hasAny(['shopUid', 'customerId', 'customerUid', 'enquiryId', 'reviewKey', 'reminded',
+                              'remindersOff', 'createdAt'])
+        && validJob(incoming())
+        && updatedNow();
+
+      // The customer can stop reminders for their device.
+      allow update: if active() && existing().customerUid == uid()
+        && changesOnly(['remindersOff', 'updatedAt'])
+        && incoming().remindersOff is bool
+        && updatedNow();
+
+      allow delete: if signedIn() && existing().shopUid == uid();
+    }
+
+    // Only real customers review: the sender of an enquiry this shop answered, the customer
+    // named on a job, or someone holding the job's review link (walk-in customers).
+    function reviewJobOk(r) {
+      let job = get(/databases/$(database)/documents/jobs/$(r.via.id)).data;
+      return job.shopUid == r.shopUid
+        && (job.customerUid == uid() || (r.via.get('key', null) is string && r.via.key == job.reviewKey));
+    }
+
+    // Through an enquiry: only once the shop has replied to it on TechMtaani, so sending a
+    // throwaway enquiry (for example as a guest) is not enough to rate a shop.
+    function reviewEnquiryOk(r) {
+      let enquiry = get(/databases/$(database)/documents/enquiries/$(r.via.id)).data;
+      return enquiry.fromUid == uid() && enquiry.recipientUid == r.shopUid
+        && enquiry.get('shopRepliedAt', null) is timestamp;
+    }
+
+    function reviewViaOk(r) {
+      return r.via.keys().hasOnly(['type', 'id', 'key'])
+        && isNonEmptyStr(r.via.id, 128)
+        && ((r.via.type == 'job' && reviewJobOk(r)) || (r.via.type == 'enquiry' && reviewEnquiryOk(r)));
+    }
+
+    function validReview(r) {
+      return r.keys().hasOnly(['shopUid', 'reviewerUid', 'reviewerName', 'rating', 'text', 'via', 'hidden',
+                               'lastAuditLogId', 'createdAt', 'updatedAt'])
+        && r.reviewerUid == uid()
+        && r.shopUid != uid()
+        && isNonEmptyStr(r.reviewerName, 60)
+        && r.rating is int && r.rating >= 1 && r.rating <= 5
+        && optStr(r, 'text', 500)
+        && reviewViaOk(r);
+    }
+
+    match /reviews/{reviewId} {
+      // Public unless TechMtaani hid it. Public lists must filter on hidden == false.
+      allow read: if existing().hidden == false
+        || (signedIn() && (existing().reviewerUid == uid() || isAdmin()));
+
+      // One review per person per shop, kept up to date by its writer.
+      allow create: if active() && reviewId == incoming().shopUid + '_' + uid()
+        && validReview(incoming())
+        && incoming().hidden == false
+        && !('lastAuditLogId' in incoming())
+        && createdNow();
+
+      allow update: if active() && existing().reviewerUid == uid()
+        && !changed().hasAny(['shopUid', 'reviewerUid', 'hidden', 'lastAuditLogId', 'createdAt'])
+        && validReview(incoming())
+        && updatedNow();
+
+      // An admin hides or restores an abusive review, with an audit log.
+      allow update: if isAdmin()
+        && changesOnly(['hidden', 'lastAuditLogId', 'updatedAt'])
+        && incoming().hidden is bool
+        && audited('reviews/' + reviewId)
+        && updatedNow();
+
+      allow delete: if signedIn() && existing().reviewerUid == uid();
+    }
+
+    // "Save this shop": the customer's list; the shop can count who saved it.
+    match /savedShops/{savedId} {
+      allow read: if signedIn() && (existing().customerUid == uid() || existing().shopUid == uid());
+      allow create: if active()
+        && savedId == uid() + '_' + incoming().shopUid
+        && incoming().keys().hasOnly(['customerUid', 'shopUid', 'shopName', 'shopPath', 'createdAt'])
+        && incoming().customerUid == uid()
+        && incoming().shopUid != uid()
+        && isNonEmptyStr(incoming().shopName, 80)
+        && incoming().shopPath is string
+        && incoming().shopPath.matches('/(nearby/shop|marketplace/seller)/[A-Za-z0-9_-]{1,128}')
+        && (exists(/databases/$(database)/documents/providers/$(incoming().shopUid))
+            || exists(/databases/$(database)/documents/sellers/$(incoming().shopUid)))
+        && incoming().createdAt == request.time;
+      allow delete: if signedIn() && existing().customerUid == uid();
     }
 
     // ----------------------------------------------- enquiry alerts (Web Push)

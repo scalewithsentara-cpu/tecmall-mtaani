@@ -1,7 +1,7 @@
 import type { Firestore } from 'firebase-admin/firestore';
 
 /**
- * Moves a guest's enquiries, enquiry messages and diagnoses to the account they just
+ * Moves a guest's enquiries, enquiry messages, diagnoses, jobs, saved shops and reviews to the account they just
  * signed in to (POST /api/merge-guest). Needed when a guest signs in to an account that
  * already exists: Firebase can only keep the guest's uid when the account is brand new
  * (the client links it), so here the server re-points the guest's documents instead.
@@ -50,6 +50,24 @@ export async function handleMergeGuest(request: Request, deps: MergeDeps): Promi
   }
   const sessions = await db.collection('diagnosticSessions').where('uid', '==', guest.uid).get();
   for (const s of sessions.docs) writes.push([s.ref, { uid: me.uid }]);
+  // Repeat customers (data-model 3.17): jobs and shop customer records that name the guest.
+  for (const col of ['jobs', 'customers']) {
+    const docs = await db.collection(col).where('customerUid', '==', guest.uid).get();
+    for (const d of docs.docs) writes.push([d.ref, { customerUid: me.uid }]);
+  }
+  // Saved shops and reviews carry the person's uid in their id, so they move to a new id.
+  // If the account already has one for that shop, the account's own copy wins.
+  const moves: Array<[FirebaseFirestore.DocumentReference, FirebaseFirestore.DocumentReference, Record<string, unknown>]> = [];
+  for (const s of (await db.collection('savedShops').where('customerUid', '==', guest.uid).get()).docs)
+    moves.push([s.ref, db.doc(`savedShops/${me.uid}_${s.get('shopUid')}`), { ...s.data(), customerUid: me.uid }]);
+  for (const r of (await db.collection('reviews').where('reviewerUid', '==', guest.uid).get()).docs)
+    moves.push([r.ref, db.doc(`reviews/${r.get('shopUid')}_${me.uid}`), { ...r.data(), reviewerUid: me.uid }]);
+  for (const [from, to, data] of moves) {
+    await db.runTransaction(async (tx) => {
+      if (!(await tx.get(to)).exists) tx.set(to, data);
+      tx.delete(from);
+    });
+  }
 
   for (let i = 0; i < writes.length; i += 400) {
     const batch = db.batch();
