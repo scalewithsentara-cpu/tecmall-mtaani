@@ -1,13 +1,13 @@
 import { FieldValue, type Firestore } from 'firebase-admin/firestore';
 
 /**
- * Welcome emails (POST /api/welcome-email), sent through Resend (free plan: 3,000 a month,
- * 100 a day). The browser calls this right after someone creates an account
+ * Welcome emails (POST /api/welcome-email), sent from info@techmtaani.online (see
+ * api/welcome-email.ts). The browser calls this right after someone creates an account
  * ({ kind: 'customer' }) or lists a business ({ kind: 'business' }).
  *
  * Safe to call more than once: each account gets each kind of welcome at most once,
  * tracked in the server-only welcomeEmails/{uid} collection (Firestore rules deny every
- * client read and write). A daily cap keeps us inside Resend's free plan and stops anyone
+ * client read and write). A daily cap keeps us well inside the mailbox's sending limits and stops anyone
  * using sign-ups to spam strangers. Guests (anonymous accounts) and accounts without an
  * email address get nothing.
  */
@@ -207,7 +207,7 @@ export function customerWelcome({ name, siteUrl }: { name?: string | null; siteU
 export function businessWelcome({ name, business, siteUrl }: { name?: string | null; business: BusinessInfo; siteUrl: string }) {
   const first = firstName(name);
   const shop = business.displayName || 'your business';
-  const subject = `${business.displayName || 'Your business'} is on TechMtaani`;
+  const subject = 'Karibu to TechMtaani: your free trial has started';
   const where = [business.repairs && 'Nearby Services', business.sales && 'the Marketplace'].filter(Boolean).join(' and ');
   const steps: Step[] = [];
   if (business.repairs) {
@@ -224,15 +224,16 @@ export function businessWelcome({ name, business, siteUrl }: { name?: string | n
   );
   const { html, text } = layout({
     siteUrl,
-    preheader: `${shop} is listed. Here is how to get your first customers.`,
+    preheader: `${shop} is on TechMtaani, free during the trial. Here is how to get your first customers.`,
     greeting: first ? `Karibu, ${first}!` : 'Karibu to TechMtaani!',
     intro: [
-      `${shop} is now on TechMtaani${where ? `, on ${where}` : ''}. Customers nearby can find you, call you, WhatsApp you and send you enquiries. Listing is free during the pilot.`,
+      `${shop} is now on TechMtaani${where ? `, on ${where}` : ''}. Customers can find you, call you, WhatsApp you and send you enquiries.`,
+      'You are joining during our free trial, so everything is free for your shop: your listing, customer enquiries, phone alerts and your own shop link. We are building TechMtaani together with our first shops, so your ideas shape what comes next.',
       'Do these next to get your first customers:',
     ],
     steps,
     button: { href: `${siteUrl}/business`, label: 'Open my Business Hub' },
-    outro: ['Questions? Just reply to this email and we will help you set up.', 'Karibu sana,', 'The TechMtaani team'],
+    outro: ['Questions, or an idea that would help your shop? Just reply to this email. We read every reply and will help you set up.', 'Karibu sana,', 'The TechMtaani team'],
   });
   return { subject, html, text };
 }

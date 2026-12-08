@@ -50,7 +50,8 @@ test('a business gets its own welcome, matching what it offers', async () => {
   await db.doc('shopLinks/pat-repairs').set({ ownerUid: 'pat' });
   expect((await call({ kind: 'business' }, 'pat')).body.sent).toBe(true);
   const mail = send.mock.calls[0][0];
-  expect(mail.subject).toBe('Pat <Repairs> is on TechMtaani');
+  expect(mail.subject).toBe('Karibu to TechMtaani: your free trial has started');
+  expect(mail.text).toContain('Pat <Repairs> is now on TechMtaani');
   expect(mail.html).toContain('Pat &lt;Repairs&gt;'); // escaped
   expect(mail.html).not.toContain('<Repairs>');
   expect(mail.text).toContain('/business?tab=services');

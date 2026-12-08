@@ -22,6 +22,8 @@ export function SignInPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from ?? '/';
+  // Shops signing up from the Business Hub get the shop welcome once they list, not both.
+  const welcome = !from.startsWith('/business');
 
   const [mode, setMode] = useState<Mode>('sign-in');
   const [name, setName] = useState('');
@@ -56,7 +58,7 @@ export function SignInPage() {
       return;
     }
     run(async () => {
-      if (mode === 'sign-up') await signUpWithEmail(name.trim(), email, password);
+      if (mode === 'sign-up') await signUpWithEmail(name.trim(), email, password, { welcome });
       else await signInWithEmail(email, password);
       navigate(from, { replace: true });
     });
@@ -85,7 +87,7 @@ export function SignInPage() {
 
           {mode !== 'reset' && (
             <>
-              <button type="button" className="btn-ghost mt-5 w-full" disabled={busy || !configured} onClick={() => run(async () => { await signInWithGoogle(); navigate(from, { replace: true }); })}>
+              <button type="button" className="btn-ghost mt-5 w-full" disabled={busy || !configured} onClick={() => run(async () => { await signInWithGoogle({ welcome }); navigate(from, { replace: true }); })}>
                 <GoogleIcon /> Continue with Google
               </button>
               <div className="my-5 flex items-center gap-3 text-sm text-ink-muted">

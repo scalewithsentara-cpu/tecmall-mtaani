@@ -31,8 +31,9 @@ type AuthState = {
   loading: boolean;
   configured: boolean;
   signInWithEmail: (email: string, password: string) => Promise<void>;
-  signUpWithEmail: (name: string, email: string, password: string) => Promise<void>;
-  signInWithGoogle: () => Promise<void>;
+  /** welcome: false skips the customer welcome email (a shop gets its own once it lists). */
+  signUpWithEmail: (name: string, email: string, password: string, opts?: { welcome?: boolean }) => Promise<void>;
+  signInWithGoogle: (opts?: { welcome?: boolean }) => Promise<void>;
   /** Guest access, e.g. to try Smart Diagnostics before creating an account. */
   signInAnonymously: () => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
@@ -135,7 +136,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await signInWithEmailAndPassword(requireAuth(), email, password);
         await mergeGuestInto(guest);
       },
-      async signUpWithEmail(name, email, password) {
+      async signUpWithEmail(name, email, password, opts) {
         const a = requireAuth();
         const current = a.currentUser;
         const cred = current?.isAnonymous
@@ -143,20 +144,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           : await createUserWithEmailAndPassword(a, email, password);
         if (name) await updateProfile(cred.user, { displayName: name });
         await ensureUserProfile(cred.user, name || undefined);
-        sendWelcomeEmail('customer');
+        if (opts?.welcome !== false) sendWelcomeEmail('customer');
       },
-      async signInWithGoogle() {
+      async signInWithGoogle(opts) {
         const a = requireAuth();
         const current = a.currentUser;
         if (!current?.isAnonymous) {
           const cred = await signInWithPopup(a, new GoogleAuthProvider());
-          if (getAdditionalUserInfo(cred)?.isNewUser) sendWelcomeEmail('customer');
+          if (getAdditionalUserInfo(cred)?.isNewUser && opts?.welcome !== false) sendWelcomeEmail('customer');
           return;
         }
         try {
           const cred = await linkWithPopup(current, new GoogleAuthProvider());
           await ensureUserProfile(cred.user, cred.user.displayName ?? undefined);
-          sendWelcomeEmail('customer');
+          if (opts?.welcome !== false) sendWelcomeEmail('customer');
         } catch (err) {
           // That Google account already has a TechMtaani account: sign in to it and move the guest's things.
           const existing = GoogleAuthProvider.credentialFromError(err as Parameters<typeof GoogleAuthProvider.credentialFromError>[0]);
