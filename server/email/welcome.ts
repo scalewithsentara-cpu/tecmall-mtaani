@@ -122,7 +122,18 @@ async function loadBusiness(db: Firestore, uid: string): Promise<BusinessInfo | 
 // ------------------------------------------------------------------ templates
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
-const firstName = (name?: string | null) => (name ?? '').trim().split(/\s+/)[0]?.slice(0, 40) ?? '';
+// Words that start a business name or a placeholder rather than a person's first name.
+const NOT_A_NAME = new Set(['the', 'a', 'an', 'my', 'our', 'mr', 'mrs', 'ms', 'dr', 'test', 'testing', 'shop', 'store', 'user', 'admin', 'hello', 'hi', 'info', 'na', 'none']);
+const BUSINESS_WORD = /\b(shop|shops|store|stores|repairs?|electronics?|phones?|mobiles?|computers?|laptops?|tech|technolog(y|ies)|enterprises?|ltd|limited|ventures|solutions|services|agency|hub|centre|center|accessories|gadgets?|co)\b/i;
+
+/** A person's first name for the greeting, or '' when the name is missing or looks like a business. */
+export function firstName(name?: string | null): string {
+  const clean = (name ?? '').trim();
+  if (!clean || BUSINESS_WORD.test(clean)) return '';
+  const first = clean.split(/\s+/)[0];
+  if (first.length < 2 || first.length > 30 || NOT_A_NAME.has(first.toLowerCase()) || !/^\p{L}[\p{L}'-]*$/u.test(first)) return '';
+  return first.charAt(0).toUpperCase() + first.slice(1);
+}
 
 type Step = { title: string; text: string; href: string; cta: string };
 
