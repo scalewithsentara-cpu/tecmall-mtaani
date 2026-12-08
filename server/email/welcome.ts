@@ -135,6 +135,9 @@ export function firstName(name?: string | null): string {
   return first.charAt(0).toUpperCase() + first.slice(1);
 }
 
+/** PNG (not SVG: many email apps block SVG). Always the live site's copy, so it loads in any inbox. */
+const LOGO_URL = 'https://techmtaani.online/icons/icon-192.png';
+
 type Step = { title: string; text: string; href: string; cta: string };
 
 function layout(opts: { preheader: string; greeting: string; intro: string[]; steps: Step[]; button: { href: string; label: string }; outro: string[]; siteUrl: string }) {
@@ -161,7 +164,10 @@ function layout(opts: { preheader: string; greeting: string; intro: string[]; st
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f5f9"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:16px;overflow:hidden">
   <tr><td style="background:#10234a;padding:22px 24px">
-    <a href="${esc(siteUrl)}" style="font-size:22px;font-weight:800;color:#ffffff;text-decoration:none">Tech<span style="color:#ffd43b">Mtaani</span></a>
+    <a href="${esc(siteUrl)}" style="text-decoration:none"><table role="presentation" cellpadding="0" cellspacing="0"><tr>
+      <td valign="middle" style="padding-right:10px"><img src="${esc(LOGO_URL)}" width="40" height="40" alt="TechMtaani" style="display:block;border:0;border-radius:10px"></td>
+      <td valign="middle" style="font-size:22px;font-weight:800;color:#ffffff">Tech<span style="color:#ffd43b">Mtaani</span></td>
+    </tr></table></a>
   </td></tr>
   <tr><td style="padding:26px 24px 8px">
     <h1 style="margin:0 0 14px;font-size:22px;line-height:1.3;color:#10234a">${esc(greeting)}</h1>
