@@ -1,4 +1,4 @@
-import { Link, NavLink } from 'react-router-dom';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import { Inbox, LifeBuoy, UserRound } from 'lucide-react';
 import { Logo } from '../ui/Logo';
 import { businessNav, primaryNav } from '../../app/navigation';
@@ -8,6 +8,7 @@ import { TECHMALL_SELLER_ID } from '../../../shared/catalog';
 
 export function TopBar() {
   const { user, hasRole } = useAuth();
+  const location = useLocation();
   const received = useEnquiries(hasRole('provider') || hasRole('seller') ? user?.uid : undefined, 'received');
   const store = useEnquiries(hasRole('admin') ? TECHMALL_SELLER_ID : undefined, 'received');
   const fresh = [...(received ?? []), ...(store ?? [])].filter((e) => e.status === 'open').length;
@@ -65,7 +66,7 @@ export function TopBar() {
               )}
             </Link>
           ) : (
-            <Link to="/sign-in" className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-2 text-sm font-semibold text-white hover:bg-white/10 sm:px-3">
+            <Link to="/sign-in" state={{ from: location.pathname }} className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-2 text-sm font-semibold text-white hover:bg-white/10 sm:px-3">
               <UserRound className="h-4 w-4" aria-hidden="true" />
               Sign in
             </Link>
