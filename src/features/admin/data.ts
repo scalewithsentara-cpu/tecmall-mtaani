@@ -208,6 +208,11 @@ export function fromEmailInvite(u: AdminUserRow | undefined): boolean {
   return Boolean(u && (u.source?.business?.startsWith('email') || u.invited));
 }
 
+/** Came from the WhatsApp outreach: signed up through a ?ref=whatsapp link. */
+export function fromWhatsAppInvite(u: AdminUserRow | undefined): boolean {
+  return Boolean(u?.source?.business?.startsWith('whatsapp'));
+}
+
 /** Applies a role/status change to the loaded list without refetching. */
 export function patchUser(list: AdminUserRow[], uid: string, change: Partial<AdminUserRow>) {
   return list.map((u) => (u.uid === uid ? { ...u, ...change } : u));

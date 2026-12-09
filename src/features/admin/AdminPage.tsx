@@ -7,6 +7,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { when } from '../enquiries/EnquiriesPage';
 import {
   fromEmailInvite,
+  fromWhatsAppInvite,
   patchUser,
   saveInvites,
   setBusinessHidden,
@@ -211,7 +212,7 @@ const fmtDate = (d: Date | string | null) => {
 
 // ------------------------------------------------------------------ businesses
 
-type BizFilter = 'waiting' | 'unverified' | 'verified' | 'rejected' | 'hidden' | 'invite' | 'all';
+type BizFilter = 'waiting' | 'unverified' | 'verified' | 'rejected' | 'hidden' | 'invite' | 'whatsapp' | 'all';
 
 const VERIFICATION_PILL: Record<VerificationStatus, [string, 'green' | 'amber' | 'red' | 'grey']> = {
   verified: ['Verified', 'green'],
@@ -239,6 +240,8 @@ function Businesses({ users, people }: { users: AdminUserRow[] | undefined; peop
         ? b.moderation !== 'ok'
         : f === 'invite'
           ? fromEmailInvite(owners.get(b.id))
+          : f === 'whatsapp'
+            ? fromWhatsAppInvite(owners.get(b.id))
           : f === 'waiting'
             ? b.verification === 'pending'
             : b.verification === f;
@@ -263,6 +266,7 @@ function Businesses({ users, people }: { users: AdminUserRow[] | undefined; peop
           { id: 'rejected', label: 'Not approved', count: counts('rejected') },
           { id: 'hidden', label: 'Hidden by admin', count: counts('hidden') },
           { id: 'invite', label: 'From email invite', count: counts('invite') },
+          { id: 'whatsapp', label: 'From WhatsApp invite', count: counts('whatsapp') },
           { id: 'all', label: 'All', count: real.length },
         ]}
       />
@@ -279,6 +283,8 @@ function Businesses({ users, people }: { users: AdminUserRow[] | undefined; peop
             ? 'No business is waiting for review right now.'
             : active === 'invite'
               ? 'No shop from the email invites has signed up yet.'
+              : active === 'whatsapp'
+                ? 'No shop from the WhatsApp invites has signed up yet.'
               : 'No businesses here.'}
         </p>
       ) : (
@@ -358,6 +364,14 @@ function InviteList({ people }: { people: AdminUsersState & { reload: () => void
 }
 
 function InvitePill({ u }: { u: AdminUserRow | undefined }) {
+  if (fromWhatsAppInvite(u))
+    return (
+      <span title="Signed up through the WhatsApp invite link">
+        <Pill tone="green">
+          <MessageCircle className="h-3 w-3" aria-hidden="true" /> From WhatsApp invite
+        </Pill>
+      </span>
+    );
   if (!fromEmailInvite(u)) return null;
   const how = u!.source?.business?.startsWith('email') ? 'Signed up through the invite email link' : 'Owner email matches the email invite list';
   return (
