@@ -297,6 +297,14 @@ Follow-ups are due (shared/followUps.ts): thank-you and review request from 20 h
 
 ---
 
+### 3.18 `shopViews/{shopUid}_{day}` and automatic shop emails
+
+Daily counters per shop, `day` = days since 1970 (UTC): `views` (shop page or product page opened), `calls` and `whatsapp` (taps on those buttons). The app (`src/lib/shopViews.ts`) adds 1 per visitor, shop, kind and day (remembered on the device), never for the shop's own visits or sample shops. Rules: anyone may create today's document with exactly one counter at 1, or add exactly 1 to one counter; only the shop and admins read. The Business Hub shows "Your shop in the last 7 days" from the last 14 documents, read by id (no index).
+
+`emailPrefs/{uid}` (server only): what the automatic shop emails sent (`lastSentDay`, `weeklyDay`, `nudgeAt`, `nudgeStreak`, `enquiriesEmailed`, `sent.<kind>`), the "Stop these emails" switch `off`, and the random `key` in that link.
+
+`GET /api/reminders` (Vercel Cron at 05:00, 10:00 and 15:00 UTC = 08:00, 13:00, 18:00 Nairobi) also runs `server/email/shopEmails.ts`: at most one email per shop per day and 8 per run (the info@ mailbox takes about 15-20 an hour), in this order: an enquiry with no reply for 2+ hours (each enquiry once); the Monday weekly report (views, taps, enquiries, up to 3 tips from what the profile is missing); "here is what you missed" after 3 days without opening the app (Firebase Auth `lastRefreshTime`), at most weekly and 3 times in a row until the owner comes back. Only live, real shops whose owner account has an email; new shops get 3 days' grace except for enquiries. Every email has `List-Unsubscribe` (one-click) and a "Stop these emails" link to `/email/unsubscribe?u=&k=` (served by `/api/welcome-email`). `EMAIL_NUDGES=off` in Vercel switches the emails off.
+
 ## 4. Cloud Storage layout
 
 | Path | Read | Write | Limits |

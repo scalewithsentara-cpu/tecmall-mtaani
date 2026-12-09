@@ -119,3 +119,19 @@ export function useListing(id: string | undefined): Loaded<Listing | null> {
   }, [id]);
   return state;
 }
+
+/**
+ * A lighter copy of a sample stock photo for small spots like product cards
+ * (Unsplash resizes on its side). Uploaded photos are already capped at 1600px and are used as they are.
+ */
+export function sizedPhoto(url: string, width: number): string {
+  if (!url.startsWith('https://images.unsplash.com/')) return url;
+  try {
+    const u = new URL(url);
+    u.searchParams.set('w', String(width));
+    u.searchParams.set('h', String(Math.round((width * 3) / 4)));
+    return u.toString();
+  } catch {
+    return url;
+  }
+}

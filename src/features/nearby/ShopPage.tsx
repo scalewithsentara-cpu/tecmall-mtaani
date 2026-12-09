@@ -8,6 +8,7 @@ import { EnquiryForm } from '../enquiries/EnquiryForm';
 import { RatingSummary, ShopReviews } from '../customers/Reviews';
 import { SaveShopButton } from '../customers/SaveShopButton';
 import { DAY_KEYS, DAY_NAMES } from './myShop';
+import { countShop, useCountShopView } from '../../lib/shopViews';
 import { useDiagnosisContext, useShop, type DiagnosisContext, type ShopDetail } from './shopData';
 
 /** Public shop page: details, prices, and the three ways to get in touch (call, WhatsApp, enquiry). */
@@ -19,6 +20,7 @@ export function ShopPage({ providerId: fixedId }: { providerId?: string } = {}) 
   const { user } = useAuth();
   const { shop, services } = useShop(providerId);
   const diagnosis = useDiagnosisContext(from, user?.uid);
+  useCountShopView(shop ? (shop.ownerUid ?? shop.id) : null, shop?.seed);
 
   if (shop === undefined) return <Spinner label="Loading shop" />;
   if (shop === null)
@@ -120,12 +122,12 @@ export function ShopPage({ providerId: fixedId }: { providerId?: string } = {}) 
             {diagnosis && <DiagnosisNote d={diagnosis} />}
             <div className="grid gap-2 sm:grid-cols-2">
               {phone && (
-                <a href={telLink(phone)} className="btn-primary">
+                <a href={telLink(phone)} className="btn-primary" onClick={() => countShop(shop.ownerUid ?? shop.id, 'calls', user?.uid)}>
                   <Phone className="h-4 w-4" aria-hidden="true" /> Call {formatPhone(phone)}
                 </a>
               )}
               {whatsapp && (
-                <a href={whatsappLink(whatsapp, waText)} target="_blank" rel="noreferrer" className="btn-ghost border-emerald-600/30 text-emerald-700 hover:border-emerald-600 hover:text-emerald-800">
+                <a href={whatsappLink(whatsapp, waText)} target="_blank" rel="noreferrer" onClick={() => countShop(shop.ownerUid ?? shop.id, 'whatsapp', user?.uid)} className="btn-ghost border-emerald-600/30 text-emerald-700 hover:border-emerald-600 hover:text-emerald-800">
                   <MessageCircle className="h-4 w-4" aria-hidden="true" /> WhatsApp
                 </a>
               )}

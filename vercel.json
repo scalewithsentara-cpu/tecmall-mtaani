@@ -1,6 +1,10 @@
 {
   "regions": ["cpt1"],
-  "crons": [{ "path": "/api/reminders", "schedule": "0 5 * * *" }],
+  "crons": [
+    { "path": "/api/reminders", "schedule": "0 5 * * *" },
+    { "path": "/api/reminders?run=midday", "schedule": "0 10 * * *" },
+    { "path": "/api/reminders?run=evening", "schedule": "0 15 * * *" }
+  ],
   "headers": [
     {
       "source": "/(.*)",
@@ -30,6 +34,7 @@
       "has": [{ "type": "header", "key": "user-agent", "value": "(?i).*(whatsapp|facebookexternalhit|facebot|twitterbot|telegrambot|linkedinbot|slackbot|discordbot|skypeuripreview|pinterest|redditbot|applebot|googlebot|bingbot|embedly|iframely|vkshare).*" }],
       "destination": "/api/shop-preview?slug=:slug"
     },
+    { "source": "/email/unsubscribe", "destination": "/api/welcome-email?unsubscribe=1" },
     { "source": "/((?!api/).*)", "destination": "/index.html" }
   ]
 }

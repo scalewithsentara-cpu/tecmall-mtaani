@@ -862,3 +862,38 @@ describe('repeat customers', () => {
     await assertSucceeds(deleteDoc(doc(db('alice'), 'savedShops/alice_pat')));
   });
 });
+
+// ------------------------------------------------------------------ shop views
+describe('shop views and email settings', () => {
+  const today = Math.floor(Date.now() / 86_400_000);
+  beforeEach(async () => { await seed(env, { 'providers/pat': seededProvider('pat') }); });
+
+  test('any visitor adds one view or tap a day to a real shop; only the shop and admins read them', async () => {
+    const id = `pat_${today}`;
+    await assertSucceeds(setDoc(doc(db(null), `shopViews/${id}`), { shopUid: 'pat', day: today, views: 1 }));
+    await assertSucceeds(updateDoc(doc(db('alice'), `shopViews/${id}`), { views: 2 }));
+    await assertSucceeds(updateDoc(doc(db('alice'), `shopViews/${id}`), { whatsapp: 1 }));
+    await assertFails(updateDoc(doc(db('alice'), `shopViews/${id}`), { views: 10 }));
+    await assertFails(updateDoc(doc(db('alice'), `shopViews/${id}`), { views: 3, calls: 1 }));
+    await assertFails(updateDoc(doc(db('alice'), `shopViews/${id}`), { shopUid: 'mo' }));
+    await assertFails(updateDoc(doc(db('pat'), `shopViews/${id}`), { views: 3 })); // not its own visits
+    await assertSucceeds(getDoc(doc(db('pat'), `shopViews/${id}`)));
+    await assertSucceeds(getDoc(doc(db('admin'), `shopViews/${id}`)));
+    await assertFails(getDoc(doc(db('alice'), `shopViews/${id}`)));
+    await assertFails(getDoc(doc(db(null), `shopViews/${id}`)));
+  });
+
+  test('a new day starts at 1, for a shop that exists, on today\'s document only', async () => {
+    await assertFails(setDoc(doc(db(null), `shopViews/pat_${today}`), { shopUid: 'pat', day: today, views: 5 }));
+    await assertFails(setDoc(doc(db(null), `shopViews/pat_${today}`), { shopUid: 'pat', day: today, views: 1, calls: 1 }));
+    await assertFails(setDoc(doc(db(null), `shopViews/nobody_${today}`), { shopUid: 'nobody', day: today, views: 1 }));
+    await assertFails(setDoc(doc(db(null), `shopViews/pat_${today - 9}`), { shopUid: 'pat', day: today - 9, views: 1 }));
+    await assertFails(setDoc(doc(db(null), `shopViews/pat_x`), { shopUid: 'pat', day: today, views: 1 }));
+    await assertFails(setDoc(doc(db('pat'), `shopViews/pat_${today}`), { shopUid: 'pat', day: today, views: 1 }));
+  });
+
+  test('email settings are server only', async () => {
+    await assertFails(getDoc(doc(db('pat'), 'emailPrefs/pat')));
+    await assertFails(setDoc(doc(db('pat'), 'emailPrefs/pat'), { off: true }));
+  });
+});
