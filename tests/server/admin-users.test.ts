@@ -28,6 +28,8 @@ const deps: AdminUsersDeps = {
   },
 };
 const req = (token?: string) => new Request('http://x/api/admin-users', { headers: token ? { authorization: `Bearer ${token}` } : {} });
+const post = (token: string, invites: unknown) =>
+  new Request('http://x/api/admin-users', { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify({ invites }) });
 
 beforeEach(async () => {
   await fetch(`http://${process.env.FIRESTORE_EMULATOR_HOST}/emulator/v1/projects/${PROJECT}/databases/(default)/documents`, { method: 'DELETE' });
@@ -57,4 +59,26 @@ test('refuses non-admins, suspended admins and missing tokens', async () => {
   await db.doc('users/boss').update({ status: 'suspended' });
   expect((await handleAdminUsers(req('boss'), deps)).status).toBe(403);
   expect((await handleAdminUsers(req('nobody'), deps)).status).toBe(403);
+});
+
+test('an admin saves the email invite list; people are marked by invite match and sign-up link', async () => {
+  const saved = await handleAdminUsers(post('boss', 'INFO@example.com\nnot an email\nfixit@gmail.com'), deps);
+  expect(saved.body).toEqual({ ok: true, invites: ['fixit@gmail.com', 'info@example.com'] });
+  const log = await db.collection('auditLogs').where('action', '==', 'outreach.invites').get();
+  expect(log.size).toBe(1);
+  await db.doc('signupSources/new').set({ business: { ref: 'email' } });
+
+  const res = await handleAdminUsers(req('boss'), deps);
+  expect(res.body.invites).toEqual(['fixit@gmail.com', 'info@example.com']);
+  const users = res.body.users as AdminUserRow[];
+  // example.com is a company domain on the list, so every example.com owner matches.
+  expect(users.find((u) => u.uid === 'pat')!.invited).toBe(true);
+  expect(users.find((u) => u.uid === 'new')!.source).toEqual({ business: 'email', customer: null });
+  expect(users.find((u) => u.uid === 'boss')!.source).toEqual({ business: null, customer: null });
+});
+
+test('only admins may change the invite list', async () => {
+  expect((await handleAdminUsers(post('pat', 'a@b.co'), deps)).status).toBe(403);
+  expect((await handleAdminUsers(post('boss', 42), deps)).status).toBe(400);
+  expect((await db.doc('outreach/invites').get()).exists).toBe(false);
 });

@@ -1,4 +1,5 @@
 import { auth } from './firebase';
+import { savedRef } from './signupSource';
 
 /**
  * Asks the server to send this account its one-time welcome email. Fire and forget:
@@ -14,7 +15,7 @@ export function sendWelcomeEmail(kind: 'customer' | 'business'): void {
       fetch('/api/welcome-email', {
         method: 'POST',
         headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
-        body: JSON.stringify({ kind }),
+        body: JSON.stringify({ kind, ref: savedRef() ?? undefined }),
         keepalive: true,
       }),
     )

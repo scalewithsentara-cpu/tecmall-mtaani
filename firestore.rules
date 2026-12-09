@@ -981,5 +981,16 @@ service cloud.firestore {
     match /welcomeEmails/{id} {
       allow read, write: if false;
     }
+
+    // ------------------------------------------------------- sign-up sources
+    // Which ?ref= link each account signed up through, and the shop outreach invite list.
+    // Server only (api/welcome-email.ts, api/admin-users.ts); admins see them on /admin.
+
+    match /signupSources/{id} {
+      allow read, write: if false;
+    }
+    match /outreach/{id} {
+      allow read, write: if false;
+    }
   }
 }

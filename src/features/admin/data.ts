@@ -157,7 +157,7 @@ export async function updateUser(u: AdminUserRow, change: { roles?: string[]; st
 export type AdminUsersState =
   | { state: 'loading' }
   | { state: 'error'; code: string }
-  | { state: 'ready'; users: AdminUserRow[]; guests: number; truncated: boolean };
+  | { state: 'ready'; users: AdminUserRow[]; guests: number; truncated: boolean; invites: string[] };
 
 /** Everyone with an account, from the server (emails live in Firebase Auth). */
 export function useAdminUsers(): AdminUsersState & { reload: () => void } {
@@ -170,10 +170,10 @@ export function useAdminUsers(): AdminUsersState & { reload: () => void } {
         const me = auth?.currentUser;
         if (!me) throw new Error('unauthenticated');
         const res = await fetch('/api/admin-users', { headers: { authorization: `Bearer ${await me.getIdToken()}` } });
-        const body = (await res.json().catch(() => ({}))) as { ok?: boolean; code?: string; users?: AdminUserRow[]; guests?: number; truncated?: boolean };
+        const body = (await res.json().catch(() => ({}))) as { ok?: boolean; code?: string; users?: AdminUserRow[]; guests?: number; truncated?: boolean; invites?: string[] };
         if (cancelled) return;
         if (!res.ok || !body.ok) setResult({ state: 'error', code: body.code ?? String(res.status) });
-        else setResult({ state: 'ready', users: body.users ?? [], guests: body.guests ?? 0, truncated: Boolean(body.truncated) });
+        else setResult({ state: 'ready', users: body.users ?? [], guests: body.guests ?? 0, truncated: Boolean(body.truncated), invites: body.invites ?? [] });
       } catch {
         if (!cancelled) setResult({ state: 'error', code: 'network' });
       }
@@ -184,6 +184,33 @@ export function useAdminUsers(): AdminUsersState & { reload: () => void } {
   }, [version]);
   const reload = useCallback(() => setVersion((v) => v + 1), []);
   return { ...result, reload };
+}
+
+/**
+ * Replaces the email outreach invite list (server only: outreach/invites). Takes any
+ * pasted text and keeps the email addresses in it. Returns the saved list.
+ */
+export async function saveInvites(text: string): Promise<string[]> {
+  const me = auth?.currentUser;
+  if (!me) throw new Error('Not signed in');
+  const res = await fetch('/api/admin-users', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${await me.getIdToken()}` },
+    body: JSON.stringify({ invites: text }),
+  });
+  const body = (await res.json().catch(() => ({}))) as { ok?: boolean; invites?: string[] };
+  if (!res.ok || !body.ok) throw new Error(`save invites ${res.status}`);
+  return body.invites ?? [];
+}
+
+/** Came from the shop email outreach: signed up through a ?ref=email link, or their email is on the invite list. */
+export function fromEmailInvite(u: AdminUserRow | undefined): boolean {
+  return Boolean(u && (u.source?.business?.startsWith('email') || u.invited));
+}
+
+/** Came from the WhatsApp outreach: signed up through a ?ref=whatsapp link. */
+export function fromWhatsAppInvite(u: AdminUserRow | undefined): boolean {
+  return Boolean(u?.source?.business?.startsWith('whatsapp'));
 }
 
 /** Applies a role/status change to the loaded list without refetching. */

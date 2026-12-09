@@ -1,7 +1,10 @@
 import { adminAuth, adminConfigured, adminDb } from '../server/firebaseAdmin.js';
 import { handleAdminUsers } from '../server/admin/users.js';
 
-/** Admin-only list of everyone who has an account. See server/admin/users.ts. */
+/**
+ * Admin-only list of everyone who has an account (GET), and the email outreach invite
+ * list (POST). See server/admin/users.ts.
+ */
 export async function GET(request: Request): Promise<Response> {
   if (!adminConfigured()) return Response.json({ ok: false, code: 'not_configured' }, { status: 503 });
   try {
@@ -16,3 +19,5 @@ export async function GET(request: Request): Promise<Response> {
     return Response.json({ ok: false, code: 'failed' }, { status: 500 });
   }
 }
+
+export const POST = GET;

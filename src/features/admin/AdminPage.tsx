@@ -1,12 +1,15 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { BadgeCheck, EyeOff, History, MessageCircle, Phone, Search, ShieldCheck, Store, Users } from 'lucide-react';
+import { BadgeCheck, EyeOff, History, Mail, MessageCircle, Phone, Search, ShieldCheck, Store, Users } from 'lucide-react';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Spinner } from '../../components/ui/Spinner';
 import { useAuth } from '../auth/AuthProvider';
 import { when } from '../enquiries/EnquiriesPage';
 import {
+  fromEmailInvite,
+  fromWhatsAppInvite,
   patchUser,
+  saveInvites,
   setBusinessHidden,
   setVerification,
   updateUser,
@@ -59,7 +62,7 @@ export function AdminPage() {
           </button>
         ))}
       </div>
-      {tab === 'businesses' && <Businesses users={users} />}
+      {tab === 'businesses' && <Businesses users={users} people={people} />}
       {tab === 'people' && <People state={people} users={users} onChange={(uid, change) => setOverrides((o) => ({ ...o, [uid]: { ...o[uid], ...change } }))} />}
       {tab === 'history' && <AuditHistory users={users} />}
     </div>
@@ -209,7 +212,7 @@ const fmtDate = (d: Date | string | null) => {
 
 // ------------------------------------------------------------------ businesses
 
-type BizFilter = 'waiting' | 'unverified' | 'verified' | 'rejected' | 'hidden' | 'all';
+type BizFilter = 'waiting' | 'unverified' | 'verified' | 'rejected' | 'hidden' | 'invite' | 'whatsapp' | 'all';
 
 const VERIFICATION_PILL: Record<VerificationStatus, [string, 'green' | 'amber' | 'red' | 'grey']> = {
   verified: ['Verified', 'green'],
@@ -218,7 +221,7 @@ const VERIFICATION_PILL: Record<VerificationStatus, [string, 'green' | 'amber' |
   unverified: ['Not verified', 'grey'],
 };
 
-function Businesses({ users }: { users: AdminUserRow[] | undefined }) {
+function Businesses({ users, people }: { users: AdminUserRow[] | undefined; people: AdminUsersState & { reload: () => void } }) {
   const all = useAllBusinesses();
   const [filter, setFilter] = useState<BizFilter | null>(null);
   const [search, setSearch] = useState('');
@@ -235,9 +238,13 @@ function Businesses({ users }: { users: AdminUserRow[] | undefined }) {
       ? true
       : f === 'hidden'
         ? b.moderation !== 'ok'
-        : f === 'waiting'
-          ? b.verification === 'pending'
-          : b.verification === f;
+        : f === 'invite'
+          ? fromEmailInvite(owners.get(b.id))
+          : f === 'whatsapp'
+            ? fromWhatsAppInvite(owners.get(b.id))
+          : f === 'waiting'
+            ? b.verification === 'pending'
+            : b.verification === f;
   const counts = (f: BizFilter) => real.filter(matches(f)).length;
   // Open on the queue when there is one.
   const active: BizFilter = filter ?? (counts('waiting') ? 'waiting' : 'unverified');
@@ -258,6 +265,8 @@ function Businesses({ users }: { users: AdminUserRow[] | undefined }) {
           { id: 'verified', label: 'Verified', count: counts('verified') },
           { id: 'rejected', label: 'Not approved', count: counts('rejected') },
           { id: 'hidden', label: 'Hidden by admin', count: counts('hidden') },
+          { id: 'invite', label: 'From email invite', count: counts('invite') },
+          { id: 'whatsapp', label: 'From WhatsApp invite', count: counts('whatsapp') },
           { id: 'all', label: 'All', count: real.length },
         ]}
       />
@@ -270,7 +279,13 @@ function Businesses({ users }: { users: AdminUserRow[] | undefined }) {
       )}
       {list.length === 0 ? (
         <p className="card text-ink-muted">
-          {active === 'waiting' ? 'No business is waiting for review right now.' : 'No businesses here.'}
+          {active === 'waiting'
+            ? 'No business is waiting for review right now.'
+            : active === 'invite'
+              ? 'No shop from the email invites has signed up yet.'
+              : active === 'whatsapp'
+                ? 'No shop from the WhatsApp invites has signed up yet.'
+              : 'No businesses here.'}
         </p>
       ) : (
         <ul className="space-y-3">
@@ -279,7 +294,92 @@ function Businesses({ users }: { users: AdminUserRow[] | undefined }) {
           ))}
         </ul>
       )}
+      <InviteList people={people} />
     </div>
+  );
+}
+
+/**
+ * The email addresses the shop outreach emails went to. A business whose owner signs up
+ * with one of them (or the same company domain) is marked "From email invite", even if
+ * they typed the address without the ?ref=email link.
+ */
+function InviteList({ people }: { people: AdminUsersState & { reload: () => void } }) {
+  const saved = people.state === 'ready' ? people.invites : undefined;
+  const [text, setText] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState<'saved' | 'error' | null>(null);
+  if (!saved) return null;
+  const value = text ?? saved.join('\n');
+
+  return (
+    <details className="card">
+      <summary className="cursor-pointer font-semibold text-brand-navy">
+        <Mail className="mr-1.5 inline h-4 w-4 text-brand-blue" aria-hidden="true" />
+        Email invite list ({saved.length} {saved.length === 1 ? 'address' : 'addresses'})
+      </summary>
+      <div className="mt-3 space-y-2">
+        <p className="text-sm text-ink-muted">
+          Paste the email addresses you invited, one per line. Shops whose owner signs up with one of these addresses, or the same company email
+          domain, get the “From email invite” label. Shops that use the link techmtaani.online/business?ref=email get it automatically.
+        </p>
+        <textarea
+          className="input min-h-40 font-mono text-sm"
+          value={value}
+          onChange={(e) => {
+            setText(e.target.value);
+            setStatus(null);
+          }}
+          placeholder="info@shop.co.ke"
+        />
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            disabled={busy || text === null}
+            className="rounded-lg bg-brand-blue px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-brand-blue-600 disabled:opacity-60"
+            onClick={async () => {
+              setBusy(true);
+              setStatus(null);
+              try {
+                await saveInvites(value);
+                setText(null);
+                setStatus('saved');
+                people.reload();
+              } catch (err) {
+                console.error('save invites', err);
+                setStatus('error');
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            {busy ? 'Saving…' : 'Save list'}
+          </button>
+          {status === 'saved' && <span className="text-sm text-emerald-700">Saved.</span>}
+          {status === 'error' && <span className="text-sm text-red-700">That didn't save. Check your connection and try again.</span>}
+        </div>
+      </div>
+    </details>
+  );
+}
+
+function InvitePill({ u }: { u: AdminUserRow | undefined }) {
+  if (fromWhatsAppInvite(u))
+    return (
+      <span title="Signed up through the WhatsApp invite link">
+        <Pill tone="green">
+          <MessageCircle className="h-3 w-3" aria-hidden="true" /> From WhatsApp invite
+        </Pill>
+      </span>
+    );
+  if (!fromEmailInvite(u)) return null;
+  const how = u!.source?.business?.startsWith('email') ? 'Signed up through the invite email link' : 'Owner email matches the email invite list';
+  return (
+    <span title={how}>
+      <Pill tone="amber">
+        <Mail className="h-3 w-3" aria-hidden="true" /> From email invite
+      </Pill>
+    </span>
   );
 }
 
@@ -313,6 +413,7 @@ function BusinessCard({ b, owner }: { b: AdminBusiness; owner: AdminUserRow | un
           )}
           {!hidden && !b.published && <Pill tone="grey">Owner has hidden it</Pill>}
           {b.sample && <Pill tone="blue">Sample</Pill>}
+          <InvitePill u={owner} />
         </div>
       </div>
 
@@ -468,6 +569,7 @@ function PersonCard({ u, onChange }: { u: AdminUserRow; onChange: (change: Parti
           {u.business.repairs && <Pill tone="grey">Repairs</Pill>}
           {u.business.sales && <Pill tone="grey">Sells</Pill>}
           {suspended && <Pill tone="red">Suspended</Pill>}
+          <InvitePill u={u} />
           {u.disabled && <Pill tone="red">Sign-in disabled</Pill>}
         </div>
       </div>
@@ -532,6 +634,7 @@ const ACTION_NAMES: Record<string, [string, string]> = {
   'user.reactivate': ['Reactivated', ''],
   'user.make_admin': ['Made', 'an admin'],
   'user.remove_admin': ['Removed admin access from', ''],
+  'outreach.invites': ['Updated the email invite list', ''],
 };
 
 function AuditHistory({ users }: { users: AdminUserRow[] | undefined }) {
@@ -557,7 +660,7 @@ function AuditHistory({ users }: { users: AdminUserRow[] | undefined }) {
     <ul className="card divide-y divide-brand-navy/5 p-0">
       {rows.map((e) => {
         const [col, id] = e.targetPath.split('/');
-        const target = col === 'users' ? people.get(id) : bizNames.get(id);
+        const target = col === 'users' ? people.get(id) : col === 'outreach' ? '' : bizNames.get(id);
         return (
           <li key={e.id} className="px-5 py-3 text-sm">
             <p>
