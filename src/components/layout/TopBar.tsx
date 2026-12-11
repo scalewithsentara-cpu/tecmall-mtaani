@@ -53,7 +53,7 @@ export function TopBar() {
             to={businessNav.to}
             className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-brand-yellow px-2.5 py-2 text-sm sm:px-3 font-semibold text-brand-navy transition hover:bg-brand-yellow-600"
           >
-            <BusinessIcon className="h-4 w-4" aria-hidden="true" />
+            <BusinessIcon className="hidden h-4 w-4 min-[380px]:block" aria-hidden="true" />
             <span className="hidden sm:inline">{businessNav.label}</span>
             <span className="sm:hidden">{businessNav.short}</span>
           </Link>

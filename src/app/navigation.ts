@@ -14,4 +14,4 @@ export const primaryNav: NavItem[] = [
   { to: '/marketplace', label: 'Marketplace', short: 'Market', icon: ShoppingBag },
 ];
 
-export const businessNav: NavItem = { to: '/business', label: 'For shops', short: 'For shops', icon: Store };
+export const businessNav: NavItem = { to: '/business', label: 'Start selling', short: 'Start selling', icon: Store };
