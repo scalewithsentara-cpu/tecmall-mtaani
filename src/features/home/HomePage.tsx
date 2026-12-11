@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, MapPin, ShoppingBag, Stethoscope } from 'lucide-react';
+import { ArrowRight, MapPin, ShoppingBag, Stethoscope, Store } from 'lucide-react';
 import { Reveal } from '../../components/ui/Reveal';
 import { AboutSection } from './AboutSection';
 import { AskBox } from './AskBox';
@@ -15,7 +15,7 @@ export function HomePage() {
           aria-hidden="true"
         />
         <div className="relative max-w-xl">
-          <p className="text-sm font-semibold text-brand-yellow sm:text-base">Fix faster. Buy smarter. Grow your shop.</p>
+          <p className="text-sm font-semibold text-brand-yellow sm:text-base">Fix faster. Buy smarter. Sell easier.</p>
           <h1 className="mt-2 text-3xl font-bold leading-[1.1] tracking-tight sm:text-5xl">What's wrong with your gadget?</h1>
           <p className="mt-3 text-white/75 sm:text-lg">Tell us in your own words. We'll point you to the fix, or to a fundi nearby.</p>
           <AskBox />
@@ -46,6 +46,19 @@ export function HomePage() {
               Diagnose <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </span>
           </span>
+        </Link>
+      </Reveal>
+
+      <Reveal>
+        <Link to="/business?start=sell" className="tap flex items-center justify-between gap-4 rounded-2xl bg-brand-navy p-5 text-white">
+          <span className="flex items-center gap-3">
+            <Store className="h-6 w-6 shrink-0 text-brand-yellow" aria-hidden="true" />
+            <span>
+              <span className="block text-sm font-medium text-brand-yellow">Snap it. List it. Sell it.</span>
+              <span className="mt-0.5 block text-lg font-bold">Got gadgets to sell? Start selling free</span>
+            </span>
+          </span>
+          <ArrowRight className="h-5 w-5 shrink-0" aria-hidden="true" />
         </Link>
       </Reveal>
 

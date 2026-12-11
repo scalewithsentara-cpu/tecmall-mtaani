@@ -23,9 +23,10 @@ const AVAILABILITY: { id: Availability; label: string }[] = [
 ];
 
 /** A gadget seller's products: add, edit, photos, stock level, show/hide and delete. */
-export function ProductsManager({ uid, business }: { uid: string; business: MyBusiness }) {
+export function ProductsManager({ uid, business, startNew = false }: { uid: string; business: MyBusiness; startNew?: boolean }) {
   const products = useMyProducts(uid);
-  const [editing, setEditing] = useState<MyProduct | 'new' | null>(null);
+  // Right after sign-up the add-product form is already open, so the first listing is one step away.
+  const [editing, setEditing] = useState<MyProduct | 'new' | null>(startNew ? 'new' : null);
   const [error, setError] = useState(false);
 
   const run = async (action: () => Promise<unknown>) => {

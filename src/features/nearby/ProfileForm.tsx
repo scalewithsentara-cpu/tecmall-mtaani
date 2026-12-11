@@ -61,7 +61,7 @@ const OFFERS: { id: Offer; label: string; hint: string; icon: typeof Store }[] =
     {
       id: "sales",
       label: "We sell gadgets",
-      hint: "Shown on the Marketplace. List phones, laptops, accessories and more.",
+      hint: "Shown on the Marketplace. For gadget shops and sales agents who sell phones, laptops and more.",
       icon: ShoppingBag,
     },
   ];
@@ -100,7 +100,8 @@ function validate(
     errors.products = "Pick at least one kind of product you sell.";
   if (!p.area.trim()) errors.area = "Enter the area, e.g. Westlands.";
   if (!p.city.trim()) errors.city = "Enter the town or city.";
-  if (p.lat == null || p.lng == null)
+  // Repairs need a pin for Nearby Services. Sellers and sales agents can skip it.
+  if (repairs && (p.lat == null || p.lng == null))
     errors.pin =
       "Place your business on the map so nearby customers can find you.";
   const phone = normalizePhone(p.phone);
@@ -423,6 +424,11 @@ export function ProfileForm({
             setP((prev) => ({ ...prev, lat, lng }));
           }}
         />
+        {!repairs && (
+          <p className="text-sm text-ink-muted">
+            The map pin is optional for sellers. It helps buyers nearby find you.
+          </p>
+        )}
         <FieldError text={errors.pin} />
       </Section>
 
@@ -468,9 +474,12 @@ export function ProfileForm({
         </p>
       </Section>
 
-      <Section title="Opening hours">
-        <HoursEditor hours={p.hours} onChange={(h) => set("hours", h)} />
-      </Section>
+      {/* New sellers skip opening hours to reach their first product faster; they can add them later. */}
+      {(repairs || !isNew) && (
+        <Section title="Opening hours">
+          <HoursEditor hours={p.hours} onChange={(h) => set("hours", h)} />
+        </Section>
+      )}
 
       <Section title="Show my business">
         <label className="flex items-start gap-3">

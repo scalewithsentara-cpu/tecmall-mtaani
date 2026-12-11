@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { BadgeCheck, Briefcase, CircleCheck, ExternalLink, Inbox, ListChecks, Package, ShoppingBag, UserRound, Users, Wrench } from 'lucide-react';
+import { ArrowRight, BadgeCheck, Briefcase, Camera, Send, CircleCheck, ExternalLink, Inbox, ListChecks, Package, ShoppingBag, UserRound, Users, Wrench } from 'lucide-react';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Spinner } from '../../components/ui/Spinner';
 import { AlertsCard } from '../../components/ui/AlertsCard';
@@ -35,18 +35,63 @@ export function BusinessHubPage() {
 
 const KINDS: { id: Offer | 'both'; title: string; text: string; icon: typeof Wrench }[] = [
   { id: 'repairs', title: 'Repair shops and technicians', text: 'Phone, laptop, TV and other repairs. Show up on Nearby Services and when Smart Diagnostics says a customer needs a professional.', icon: Wrench },
-  { id: 'sales', title: 'Gadget shops and sellers', text: 'Phones, laptops, accessories, TVs and more. List your products with prices on the Marketplace.', icon: ShoppingBag },
+  { id: 'sales', title: 'Gadget shops and sellers', text: 'Phones, laptops, accessories, TVs and more. Shops and sales agents list products with prices on the Marketplace.', icon: ShoppingBag },
   { id: 'both', title: 'Shops that sell and repair', text: 'One business, one inbox: your repairs on Nearby Services and your products on the Marketplace.', icon: Briefcase },
+];
+
+const STEPS: { title: string; text: string; icon: typeof Camera }[] = [
+  { title: 'Snap it', text: 'Take photos of the phones, laptops and accessories you sell, or of stock at a shop you work with.', icon: Camera },
+  { title: 'List it', text: 'Add a price and post it on the TechMtaani Marketplace in about a minute.', icon: ListChecks },
+  { title: 'Sell it', text: 'Share your shop link on WhatsApp Status and groups. Buyers call, WhatsApp or message you.', icon: Send },
 ];
 
 function Landing() {
   return (
     <div className="space-y-5">
-      <PageHeader icon={Briefcase} title="Business Hub" subtitle="Free for the pilot. Give your technology business a home on TechMtaani.">
-        <Link to="/sign-in" state={{ from: '/business' }} className="btn-accent">
-          Sign in to list your business
+      <section className="relative overflow-hidden rounded-3xl bg-brand-navy px-6 py-10 text-white sm:px-10 sm:py-12">
+        <div
+          className="pointer-events-none absolute -bottom-16 -right-16 h-56 w-56 rounded-full border border-white/10 shadow-[0_0_0_28px_rgb(255_255_255/0.03),0_0_0_56px_rgb(255_255_255/0.02)] sm:h-80 sm:w-80"
+          aria-hidden="true"
+        />
+        <div className="relative max-w-xl">
+          <p className="text-sm font-semibold text-brand-yellow sm:text-base">For gadget shops and sales agents</p>
+          <h1 className="mt-2 text-3xl font-bold leading-[1.1] tracking-tight sm:text-5xl">The easiest way to sell gadgets.</h1>
+          <p className="mt-3 text-white/75 sm:text-lg">
+            Snap a photo, post it, share your link. Buyers reach you on WhatsApp. Free, whether you own a shop or sell for one.
+          </p>
+          <Link to="/sign-in" state={{ from: '/business?start=sell' }} className="btn-accent mt-6">
+            Start selling free <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        </div>
+      </section>
+
+      <ol className="grid gap-3 sm:grid-cols-3" aria-label="How selling works">
+        {STEPS.map(({ title, text, icon: Icon }, i) => (
+          <li key={title} className="card">
+            <p className="flex items-center gap-2 font-bold">
+              <span className="grid h-7 w-7 place-items-center rounded-full bg-brand-yellow text-sm text-brand-navy">{i + 1}</span>
+              {title}
+              <Icon className="ml-auto h-5 w-5 text-brand-blue" aria-hidden="true" />
+            </p>
+            <p className="mt-2 text-sm text-ink-muted">{text}</p>
+          </li>
+        ))}
+      </ol>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-brand-navy/10 bg-surface-raised p-4">
+        <p className="flex items-center gap-2">
+          <Wrench className="h-5 w-5 shrink-0 text-brand-blue" aria-hidden="true" />
+          <span>
+            <span className="block font-semibold">Fix phones or laptops?</span>
+            <span className="block text-sm text-ink-muted">List your repair services too, and get customers from Smart Diagnostics.</span>
+          </span>
+        </p>
+        <Link to="/sign-in" state={{ from: '/business' }} className="btn-ghost py-2">
+          List my repair shop
         </Link>
-      </PageHeader>
+      </div>
+
+      <h2 className="px-1 pt-2 text-lg font-bold">Who it's for</h2>
       <KindCards />
     </div>
   );
@@ -70,10 +115,16 @@ function KindCards() {
 type Roles = { provider: boolean; seller: boolean };
 
 function JoinPage({ uid, roles }: { uid: string; roles: Roles }) {
-  const [, setParams] = useSearchParams();
+  const [params, setParams] = useSearchParams();
+  // Coming from "Start selling": selling is already picked, so a seller only fills in the basics.
+  const selling = params.get('start') === 'sell';
   return (
     <div className="space-y-5">
-      <PageHeader icon={Briefcase} title="List your business" subtitle="Free for the pilot. Customers nearby find you, call you, WhatsApp you and send enquiries." />
+      {selling ? (
+        <PageHeader icon={ShoppingBag} title="Open your free shop" subtitle="Two quick steps: your shop details, then your first product." />
+      ) : (
+        <PageHeader icon={Briefcase} title="List your business" subtitle="Free for the pilot. Customers nearby find you, call you, WhatsApp you and send enquiries." />
+      )}
       <ul className="grid gap-3 sm:grid-cols-3">
         {[
           ['Get found', 'Repairs show on Nearby Services. Products show on the Marketplace. Customers search by area, brand and product.'],
@@ -89,7 +140,7 @@ function JoinPage({ uid, roles }: { uid: string; roles: Roles }) {
         ))}
       </ul>
       <ProfileForm
-        initial={EMPTY_PROFILE}
+        initial={selling ? { ...EMPTY_PROFILE, offers: ['sales'] } : EMPTY_PROFILE}
         isNew
         onSave={async (p: ShopProfile) => {
           await saveBusiness(uid, p, null, roles);
@@ -193,7 +244,7 @@ function Dashboard({ uid, business: b, roles }: { uid: string; business: MyBusin
           <strong>Your business is created.</strong>{' '}
           {tab === 'services'
             ? 'Now add the services you offer and a starting price, so customers know what to expect.'
-            : 'Now add the products you sell, with a price and a photo.'}
+            : 'Now add your first product: a name, a price, then a photo.'}
         </p>
       )}
 
@@ -210,7 +261,7 @@ function Dashboard({ uid, business: b, roles }: { uid: string; business: MyBusin
       )}
       {tab === 'customers' && <CustomersTab uid={uid} shopName={b.displayName} offers={b.offers} />}
       {tab === 'services' && <ServicesManager uid={uid} shopName={b.displayName} city={b.city} categories={b.serviceCategoryIds} />}
-      {tab === 'products' && <ProductsManager uid={uid} business={b} />}
+      {tab === 'products' && <ProductsManager uid={uid} business={b} startNew={!!params.get('welcome')} />}
       {tab === 'profile' && (
         <div className="space-y-5">
           {!removed && <VerificationCard uid={uid} business={b} />}

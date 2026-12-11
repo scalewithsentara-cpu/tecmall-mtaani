@@ -13,7 +13,7 @@ export type ShopMeta = { title: string; description: string; image: string; url:
 
 export const DEFAULT_IMAGE = `${SITE_URL}/og-default.png`;
 const SITE_DESCRIPTION =
-  'TechMtaani: Fix faster. Buy smarter. Grow your shop. Diagnose gadget problems, find nearby tech professionals, and discover products from trusted sellers.';
+  'TechMtaani: Fix faster. Buy smarter. Sell easier. Diagnose gadget problems, find nearby tech professionals, and discover products from trusted sellers.';
 
 type Raw = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
@@ -71,7 +71,7 @@ function esc(s: string) {
 
 /** The page's head tags for a shop, or the site's own when meta is null. */
 export function metaTags(meta: ShopMeta | null): string {
-  const m = meta ?? { title: 'TechMtaani · Fix faster. Buy smarter. Grow your shop.', description: SITE_DESCRIPTION, image: DEFAULT_IMAGE, url: SITE_URL };
+  const m = meta ?? { title: 'TechMtaani · Fix faster. Buy smarter. Sell easier.', description: SITE_DESCRIPTION, image: DEFAULT_IMAGE, url: SITE_URL };
   return [
     `<title>${esc(m.title)}</title>`,
     `<meta name="description" content="${esc(m.description)}" />`,
