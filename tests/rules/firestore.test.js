@@ -517,6 +517,23 @@ describe('gadget seller journey', () => {
     await assertSucceeds(getDocs(query(collection(db(null), 'sellers'), where('published', '==', true), where('moderation.status', '==', 'ok'))));
   });
 
+  test('instant reply settings: the business and, for the TechMtaani store, admins', async () => {
+    const s = { enabled: true, ai: false, prices: true, faq: 'Warranty 3 months', updatedAt: now() };
+    await assertSucceeds(setDoc(doc(db('sam'), 'providers/sam/private/autoReply'), s));
+    await assertSucceeds(getDoc(doc(db('sam'), 'providers/sam/private/autoReply')));
+    await assertFails(getDoc(doc(db('alice'), 'providers/sam/private/autoReply')));
+    await assertFails(setDoc(doc(db('alice'), 'providers/sam/private/autoReply'), s));
+    await assertFails(setDoc(doc(db('sam'), 'providers/sam/private/autoReply'), { ...s, extra: 1 }));
+    await assertFails(setDoc(doc(db('sam'), 'providers/sam/private/autoReply'), { ...s, faq: 'x'.repeat(1501) }));
+    await assertFails(setDoc(doc(db('sam'), 'providers/sam/private/autoReply'), { ...s, enabled: 'yes' }));
+    await assertFails(setDoc(doc(db('mo'), 'providers/mo/private/autoReply'), s));
+    await assertFails(setDoc(doc(db('sam'), 'autoReplies/e1'), { kind: 'note' }));
+    await assertFails(setDoc(doc(db('alice'), 'providers/techmall/private/autoReply'), s));
+    await assertSucceeds(setDoc(doc(db('admin'), 'providers/techmall/private/autoReply'), s));
+    await assertSucceeds(getDoc(doc(db('admin'), 'providers/techmall/private/autoReply')));
+    await assertFails(getDoc(doc(db('admin'), 'providers/sam/private/autoReply')));
+  });
+
   test('quick replies work for a seller-only business', async () => {
     await assertSucceeds(setDoc(doc(db('sam'), 'providers/sam/private/settings'), { quickReplies: ['Yes, in stock'], updatedAt: now() }));
     await assertFails(setDoc(doc(db('mo'), 'providers/mo/private/settings'), { quickReplies: [], updatedAt: now() }));

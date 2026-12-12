@@ -2,6 +2,7 @@ import { Link, Route, Routes, useSearchParams } from 'react-router-dom';
 import { TECHMALL_SELLER_ID } from '../../../shared/catalog';
 import { ChevronRight, Inbox, Repeat, Stethoscope } from 'lucide-react';
 import { PageHeader } from '../../components/ui/PageHeader';
+import { InstantRepliesCard } from './InstantReplies';
 import { Spinner } from '../../components/ui/Spinner';
 import { useAuth } from '../auth/AuthProvider';
 import { useEnquiries, useShopName, type Enquiry } from './data';
@@ -60,7 +61,10 @@ function EnquiryLists() {
         </div>
       )}
       {tab === 'store' && (
-        <p className="text-sm text-ink-muted">Questions about products sold by TechMtaani itself. Any admin can reply for TechMtaani.</p>
+        <>
+          <p className="text-sm text-ink-muted">Questions about products sold by TechMtaani itself. Any admin can reply for TechMtaani.</p>
+          <InstantRepliesCard uid={TECHMALL_SELLER_ID} store />
+        </>
       )}
       <EnquiryList list={list} side={side} returning={tab === 'received' ? returning : undefined} />
     </div>
