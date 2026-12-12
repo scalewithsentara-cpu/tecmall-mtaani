@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, CheckCircle2, ClipboardCheck, MessageCircle, Phone, Send, Stethoscope } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, ClipboardCheck, MessageCircle, Phone, Send, Sparkles, Stethoscope } from 'lucide-react';
 import { Spinner } from '../../components/ui/Spinner';
 import { formatPhone, telLink, whatsappLink } from '../../../shared/contact';
 import { useAuth } from '../auth/AuthProvider';
@@ -73,7 +73,7 @@ export function EnquiryThread() {
       <ol className="space-y-2" aria-label="Messages">
         <Bubble mine={!isShop} body={enquiry.message} at={enquiry.createdAt?.toDate()} />
         {messages.map((m) => (
-          <Bubble key={m.id} mine={m.senderUid === user.uid} body={m.body} at={m.createdAt?.toDate()} />
+          <Bubble key={m.id} mine={m.auto ? isShop : m.senderUid === user.uid} body={m.body} at={m.createdAt?.toDate()} auto={m.auto} isShop={isShop} />
         ))}
       </ol>
       <div ref={end} />
@@ -107,10 +107,15 @@ function CustomerContact({ e }: { e: Enquiry }) {
   );
 }
 
-function Bubble({ mine, body, at }: { mine: boolean; body: string; at?: Date }) {
+function Bubble({ mine, body, at, auto, isShop }: { mine: boolean; body: string; at?: Date; auto?: boolean; isShop?: boolean }) {
   return (
     <li className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
       <div className={`max-w-[85%] rounded-2xl px-4 py-2.5 ${mine ? 'rounded-br-md bg-brand-blue text-white' : 'rounded-bl-md bg-surface-raised ring-1 ring-brand-navy/10'}`}>
+        {auto && (
+          <p className={`mb-1 inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide ${mine ? 'text-white/80' : 'text-brand-blue'}`}>
+            <Sparkles className="h-3 w-3" aria-hidden="true" /> {isShop ? 'Instant reply sent for you' : 'Instant reply · automatic'}
+          </p>
+        )}
         <p className="whitespace-pre-line break-words">{body}</p>
         <p className={`mt-1 text-right text-[11px] ${mine ? 'text-white/70' : 'text-ink-muted'}`}>{when(at)}</p>
       </div>

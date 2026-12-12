@@ -49,7 +49,8 @@ export type Enquiry = {
 /** What the enquiry is about: a repair shop, a seller, or one product (listing). */
 export type EnquiryTarget = { type: 'provider' | 'seller' | 'listing'; id: string };
 
-export type Message = { id: string; senderUid: string; body: string; createdAt?: Timestamp | null };
+/** `auto`: an instant reply TechMtaani sent for the business (shared/autoReply.ts). */
+export type Message = { id: string; senderUid: string; body: string; auto?: boolean; createdAt?: Timestamp | null };
 
 function requireDb() {
   if (!db) throw new Error('Firebase is not configured');

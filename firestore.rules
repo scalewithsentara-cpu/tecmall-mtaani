@@ -289,16 +289,28 @@ service cloud.firestore {
 
       allow delete: if signedIn() && uid() == providerId;
 
-      // The business's own working settings (saved quick replies), shared by repair shops
-      // and gadget sellers. Never public.
+      // The business's own working settings, shared by repair shops and gadget sellers.
+      // Never public. 'settings' = saved quick replies; 'autoReply' = instant replies to
+      // enquiries (shared/autoReply.ts). Admins manage TechMtaani's own store's instant replies.
       match /private/{docId} {
-        allow read, delete: if signedIn() && uid() == providerId;
-        allow create, update: if isBusinessOwner() && uid() == providerId
-          && docId == 'settings'
-          && incoming().keys().hasOnly(['quickReplies', 'updatedAt'])
-          && incoming().quickReplies is list
-          && incoming().quickReplies.size() <= 20
-          && updatedNow();
+        function ownsIt() {
+          return signedIn() && (uid() == providerId || (providerId == 'techmall' && docId == 'autoReply' && isAdmin()));
+        }
+        allow read, delete: if ownsIt();
+        allow create, update: if (isBusinessOwner() && uid() == providerId
+            && docId == 'settings'
+            && incoming().keys().hasOnly(['quickReplies', 'updatedAt'])
+            && incoming().quickReplies is list
+            && incoming().quickReplies.size() <= 20
+            && updatedNow())
+          || (docId == 'autoReply' && ownsIt() && (isBusinessOwner() || providerId == 'techmall')
+            && incoming().keys().hasOnly(['enabled', 'ai', 'prices', 'faq', 'updatedAt'])
+            && incoming().enabled is bool
+            && incoming().ai is bool
+            && incoming().prices is bool
+            && incoming().faq is string
+            && incoming().faq.size() <= 1500
+            && updatedNow());
       }
     }
 
@@ -602,6 +614,8 @@ service cloud.firestore {
 
       allow delete: if false;
 
+      // Messages marked `auto` are instant replies written only by the server
+      // (server/enquiries/autoReply.ts); clients cannot set that field.
       match /messages/{messageId} {
         function parent() {
           return get(/databases/$(database)/documents/enquiries/$(enquiryId)).data;
@@ -971,6 +985,10 @@ service cloud.firestore {
       allow read, write: if false;
     }
     match /pushLog/{id} {
+      allow read, write: if false;
+    }
+    // One record per enquiry that got an instant reply (server/enquiries/autoReply.ts).
+    match /autoReplies/{id} {
       allow read, write: if false;
     }
 

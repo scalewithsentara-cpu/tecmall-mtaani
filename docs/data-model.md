@@ -244,6 +244,15 @@ On create, the rules load the target document and check that `recipientUid` and 
 
 **Guess:** contact preference defaults to in-app messages, with phone and WhatsApp as options, since WhatsApp is the usual way to reach a technician in the target market. Admins can read all enquiries (the brief's "monitor enquiries").
 
+#### 3.8.1 Instant replies
+
+Within seconds of a customer's **first** message, the server (`/api/push` notify → `server/enquiries/autoReply.ts`) writes one message for the business, `{ senderUid: recipientUid, body, auto: true, createdAt }`. Clients cannot write `auto`. It does not change `status`, `lastMessageAt` or `shopRepliedAt`, so the enquiry still counts as waiting for the business (alerts, the 2-hour email, reviews unchanged). `autoReplies/{enquiryId}` (server-only) allows one per enquiry and records `kind` (`note`, `ai`, `off`), `model` and times, for usage counts and a paid plan later.
+
+- **Note** (rules): thanks, open now / next opening from `hours` (Nairobi time), the listed price and availability of the product asked about, and that the business will reply personally.
+- **AI** (Gemini, same models as diagnostics, 15 s budget): answers the question from the business's published facts only (profile, hours, active listings and services, its FAQ). The reply is dropped for the note if it mentions an amount not among published prices, a phone number or a link. A follow-up line is always added.
+- **Settings** at `providers/{uid}/private/autoReply`: `enabled`, `ai`, `prices` (bools, default true) and `faq` (≤1500). For TechMtaani's own store the doc is `providers/techmall/private/autoReply`, managed by admins from the store tab.
+- Skipped for sample (`seed-*`) shops and enquiries older than 10 minutes. `AUTO_REPLY=off` in Vercel switches it off.
+
 ### 3.9 `articles/{articleId}` — Technology Intelligence
 
 `title`, `slug`, `summary`, `body` (Markdown, ≤200 KB), `coverImagePath`, `categoryIds`, `deviceTags` (e.g. `["android", "samsung"]`), `kind` (`article` \| `guide` \| `tutorial` \| `update`), `relatedArticleIds`, `searchTokens`, `authorUid`, `status` (`draft` \| `review` \| `published` \| `archived`), `publishedAt`, timestamps.

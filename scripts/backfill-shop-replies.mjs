@@ -31,7 +31,7 @@ async function main() {
     if (e.get('shopRepliedAt')) continue;
     const fromUid = e.get('fromUid');
     const msgs = await e.ref.collection('messages').orderBy('createdAt', 'asc').get();
-    const reply = msgs.docs.find((m) => m.get('senderUid') !== fromUid);
+    const reply = msgs.docs.find((m) => m.get('senderUid') !== fromUid && !m.get('auto'));
     if (!reply) continue;
     await e.ref.update({ shopRepliedAt: reply.get('createdAt') ?? FieldValue.serverTimestamp() });
     marked++;

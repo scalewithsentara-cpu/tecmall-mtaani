@@ -1,5 +1,6 @@
 import { FieldValue, type Firestore } from 'firebase-admin/firestore';
 import { TECHMALL_SELLER_ID } from '../../shared/catalog.js';
+import { autoReply, type ReplyModel } from '../enquiries/autoReply.js';
 
 /**
  * Free phone and browser alerts for enquiries (POST /api/push), using standard Web Push:
@@ -11,7 +12,8 @@ import { TECHMALL_SELLER_ID } from '../../shared/catalog.js';
  *   key          → { publicKey }                    (no sign-in needed)
  *   subscribe    { subscription } → stores it for the signed-in person (max 5 devices)
  *   unsubscribe  { endpoint }
- *   notify       { enquiryId } → alerts the OTHER side of that enquiry, once per new message
+ *   notify       { enquiryId } → alerts the OTHER side of that enquiry, once per new message.
+ *                On a customer's first message it also sends the instant reply.
  */
 
 export type PushSubscriptionJSON = { endpoint: string; keys: { p256dh: string; auth: string } };
@@ -22,6 +24,8 @@ export type PushDeps = {
   verify: (token: string) => Promise<{ uid: string }>;
   generateKeys: () => VapidKeys;
   send: Sender;
+  /** AI for instant replies (server/enquiries/autoReply.ts). Without it, the rules-only note goes out. */
+  replyModel?: ReplyModel | null;
 };
 type Result = { status: number; body: Record<string, unknown> };
 const fail = (status: number, code: string): Result => ({ status, body: { ok: false, code } });
@@ -130,11 +134,22 @@ export async function handlePush(request: Request, deps: PushDeps): Promise<Resu
     const payload = JSON.stringify({ title: clip(title, 80), body: clip(text ?? '', 140), url: `/enquiries/${body.enquiryId}`, tag: body.enquiryId });
 
     // A message to TechMtaani's store goes to every admin's devices.
-    const people = toUid === TECHMALL_SELLER_ID ? await adminUids(db) : [toUid];
-    const keys = await vapidKeys(deps);
-    let sent = 0;
-    for (const person of people) sent += await sendTo(deps, person, payload, keys);
-    return { status: 200, body: { ok: true, sent } };
+    const alert = async () => {
+      const people = toUid === TECHMALL_SELLER_ID ? await adminUids(db) : [toUid];
+      const keys = await vapidKeys(deps);
+      let sent = 0;
+      for (const person of people) sent += await sendTo(deps, person, payload, keys);
+      return sent;
+    };
+    // The customer gets an instant reply while the business is alerted.
+    const instant = isNew
+      ? autoReply(db, enquiry, { model: deps.replyModel }).catch((err) => {
+          console.error('auto reply failed', err instanceof Error ? err.message : err);
+          return 'skipped' as const;
+        })
+      : Promise.resolve(undefined);
+    const [sent, autoReplied] = await Promise.all([alert(), instant]);
+    return { status: 200, body: { ok: true, sent, ...(autoReplied ? { autoReply: autoReplied } : {}) } };
   }
   return fail(400, 'bad_request');
 }

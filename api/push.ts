@@ -1,12 +1,19 @@
 import webpush from 'web-push';
 import { adminAuth, adminConfigured, adminDb } from '../server/firebaseAdmin.js';
 import { handlePush } from '../server/push/push.js';
+import { geminiReplyModel } from '../server/enquiries/autoReply.js';
+
+// Room for the instant reply's AI call (about 15 s at most) after the alert.
+export const maxDuration = 30;
 
 /** Free phone and browser alerts for enquiries. See server/push/push.ts. */
 export async function POST(request: Request): Promise<Response> {
   if (!adminConfigured()) return Response.json({ ok: false, code: 'not_configured' }, { status: 503 });
   try {
+    const key = process.env.GEMINI_API_KEY;
+    const fallbacks = process.env.GEMINI_FALLBACK_MODELS?.split(',').map((m) => m.trim()).filter(Boolean);
     const { status, body } = await handlePush(request, {
+      replyModel: key ? geminiReplyModel(key, process.env.GEMINI_MODEL || undefined, fallbacks) : null,
       db: adminDb(),
       verify: (token) => adminAuth().verifyIdToken(token),
       generateKeys: () => webpush.generateVAPIDKeys(),

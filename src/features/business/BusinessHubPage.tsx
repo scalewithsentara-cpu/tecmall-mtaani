@@ -13,6 +13,7 @@ import { ShopPhotos } from '../nearby/ShopPhotos';
 import { EMPTY_PROFILE, requestVerification, saveBusiness, setPublished, useMyBusiness, type MyBusiness, type Offer, type ShopProfile } from '../nearby/myShop';
 import { ProductsManager } from './ProductsManager';
 import { CustomersTab } from '../customers/CustomersTab';
+import { InstantRepliesCard } from '../enquiries/InstantReplies';
 import { useReturningSet } from '../customers/data';
 import { ShopNumbersCard } from './ShopNumbersCard';
 import { ShopLinkCard } from './ShopLinkCard';
@@ -253,6 +254,7 @@ function Dashboard({ uid, business: b, roles }: { uid: string; business: MyBusin
           {!removed && <ShopLinkCard uid={uid} name={b.displayName} area={b.area} />}
           {!removed && <ShopNumbersCard uid={uid} />}
           <AlertsCard who="shop" />
+          {!removed && <InstantRepliesCard uid={uid} />}
           <EnquiryList list={enquiries} side="received" returning={returning} />
           <p className="flex items-start gap-1.5 text-xs text-ink-muted">
             <ListChecks className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" /> Turn on alerts on each phone or computer you use. Customers can also call or WhatsApp you directly.
