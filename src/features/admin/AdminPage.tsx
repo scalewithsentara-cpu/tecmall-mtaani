@@ -6,10 +6,12 @@ import { Spinner } from '../../components/ui/Spinner';
 import { useAuth } from '../auth/AuthProvider';
 import { when } from '../enquiries/EnquiriesPage';
 import {
+  fromBnakInvite,
   fromEmailInvite,
   fromWhatsAppInvite,
   patchUser,
   saveInvites,
+  setBnakMember,
   setBusinessHidden,
   setVerification,
   updateUser,
@@ -212,7 +214,7 @@ const fmtDate = (d: Date | string | null) => {
 
 // ------------------------------------------------------------------ businesses
 
-type BizFilter = 'waiting' | 'unverified' | 'verified' | 'rejected' | 'hidden' | 'invite' | 'whatsapp' | 'all';
+type BizFilter = 'waiting' | 'unverified' | 'verified' | 'rejected' | 'hidden' | 'invite' | 'whatsapp' | 'bnak' | 'all';
 
 const VERIFICATION_PILL: Record<VerificationStatus, [string, 'green' | 'amber' | 'red' | 'grey']> = {
   verified: ['Verified', 'green'],
@@ -242,6 +244,8 @@ function Businesses({ users, people }: { users: AdminUserRow[] | undefined; peop
           ? fromEmailInvite(owners.get(b.id))
           : f === 'whatsapp'
             ? fromWhatsAppInvite(owners.get(b.id))
+          : f === 'bnak'
+            ? b.bnak || fromBnakInvite(owners.get(b.id))
           : f === 'waiting'
             ? b.verification === 'pending'
             : b.verification === f;
@@ -267,6 +271,7 @@ function Businesses({ users, people }: { users: AdminUserRow[] | undefined; peop
           { id: 'hidden', label: 'Hidden by admin', count: counts('hidden') },
           { id: 'invite', label: 'From email invite', count: counts('invite') },
           { id: 'whatsapp', label: 'From WhatsApp invite', count: counts('whatsapp') },
+          { id: 'bnak', label: 'BNAK', count: counts('bnak') },
           { id: 'all', label: 'All', count: real.length },
         ]}
       />
@@ -285,6 +290,8 @@ function Businesses({ users, people }: { users: AdminUserRow[] | undefined; peop
               ? 'No shop from the email invites has signed up yet.'
               : active === 'whatsapp'
                 ? 'No shop from the WhatsApp invites has signed up yet.'
+              : active === 'bnak'
+                ? 'No BNAK members yet. Shops that sign up with techmtaani.online/business?ref=bnak show here, and so do shops you mark as BNAK members.'
               : 'No businesses here.'}
         </p>
       ) : (
@@ -364,6 +371,12 @@ function InviteList({ people }: { people: AdminUsersState & { reload: () => void
 }
 
 function InvitePill({ u }: { u: AdminUserRow | undefined }) {
+  if (fromBnakInvite(u))
+    return (
+      <span title="Signed up through the BNAK link (?ref=bnak)">
+        <Pill tone="blue">From BNAK link</Pill>
+      </span>
+    );
   if (fromWhatsAppInvite(u))
     return (
       <span title="Signed up through the WhatsApp invite link">
@@ -413,6 +426,7 @@ function BusinessCard({ b, owner }: { b: AdminBusiness; owner: AdminUserRow | un
           )}
           {!hidden && !b.published && <Pill tone="grey">Owner has hidden it</Pill>}
           {b.sample && <Pill tone="blue">Sample</Pill>}
+          {b.bnak && <Pill tone="blue">BNAK member</Pill>}
           <InvitePill u={owner} />
         </div>
       </div>
@@ -451,6 +465,11 @@ function BusinessCard({ b, owner }: { b: AdminBusiness; owner: AdminUserRow | un
         )}
         {b.verification === 'verified' && (
           <ConfirmAction label="Remove verified badge" confirmLabel="Remove badge" danger askReason="Reason (optional)" onConfirm={(r) => decide('unverified', r || undefined)} />
+        )}
+        {b.bnak ? (
+          <ConfirmAction label="Remove BNAK Member tag" confirmLabel="Remove tag" danger onConfirm={() => setBnakMember(b, false)} />
+        ) : (
+          <QuickAction label="Mark as BNAK member" onClick={() => setBnakMember(b, true)} />
         )}
         {hidden ? (
           <QuickAction label="Show to customers again" onClick={() => setBusinessHidden(b, false)} />

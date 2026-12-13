@@ -643,6 +643,40 @@ describe('admin area', () => {
     await assertFails(updateDoc(doc(db('pat'), 'providers/pat'), { verification: { status: 'pending', requestedAt: now() }, updatedAt: now() }));
   });
 
+  test('only an admin, with a log per profile, marks a shop as a BNAK member', async () => {
+    await seed(env, {
+      'users/pat': user(['user', 'provider', 'seller']),
+      'providers/pat': seededProvider('pat'),
+      'sellers/pat': sellerOf('pat'),
+      'users/bob': user(['user', 'provider']),
+    });
+    // The owner cannot give themselves the badge, on update or on create.
+    await assertFails(updateDoc(doc(db('pat'), 'providers/pat'), { partners: ['bnak'], updatedAt: now() }));
+    await assertFails(setDoc(doc(db('bob'), 'providers/bob'), { ...providerProfile('bob'), partners: ['bnak'] }));
+    await assertSucceeds(setDoc(doc(db('bob'), 'providers/bob'), providerProfile('bob')));
+    const a = db('admin');
+    const b = writeBatch(a);
+    b.set(doc(a, 'auditLogs/p1'), { actorUid: 'admin', action: 'business.partner.add', targetPath: 'providers/pat', changes: { partners: ['bnak'] }, createdAt: now() });
+    b.update(doc(a, 'providers/pat'), { partners: ['bnak'], lastAuditLogId: 'p1', updatedAt: now() });
+    b.set(doc(a, 'auditLogs/p2'), { actorUid: 'admin', action: 'business.partner.add', targetPath: 'sellers/pat', changes: { partners: ['bnak'] }, createdAt: now() });
+    b.update(doc(a, 'sellers/pat'), { partners: ['bnak'], lastAuditLogId: 'p2', updatedAt: now() });
+    await assertSucceeds(b.commit());
+    // The owner keeps editing their page, but cannot remove the badge.
+    await assertSucceeds(updateDoc(doc(db('pat'), 'providers/pat'), { bio: 'New bio', updatedAt: now() }));
+    await assertFails(updateDoc(doc(db('pat'), 'providers/pat'), { partners: [], updatedAt: now() }));
+    // No log, or an unknown partner: refused.
+    await assertFails(updateDoc(doc(a, 'providers/pat'), { partners: [], updatedAt: now() }));
+    const c = writeBatch(a);
+    c.set(doc(a, 'auditLogs/p3'), { actorUid: 'admin', action: 'business.partner.add', targetPath: 'providers/pat', createdAt: now() });
+    c.update(doc(a, 'providers/pat'), { partners: ['other'], lastAuditLogId: 'p3', updatedAt: now() });
+    await assertFails(c.commit());
+    // Admin removes it.
+    const d = writeBatch(a);
+    d.set(doc(a, 'auditLogs/p4'), { actorUid: 'admin', action: 'business.partner.remove', targetPath: 'providers/pat', createdAt: now() });
+    d.update(doc(a, 'providers/pat'), { partners: [], lastAuditLogId: 'p4', updatedAt: now() });
+    await assertSucceeds(d.commit());
+  });
+
   test('admin suspends a person with a log; a suspended person can no longer write', async () => {
     const a = db('admin');
     const b = writeBatch(a);

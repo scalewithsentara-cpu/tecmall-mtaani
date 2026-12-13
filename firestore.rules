@@ -141,7 +141,7 @@ service cloud.firestore {
     }
 
     function systemKeys() {
-      return ['ownerUid', 'createdAt', 'moderation', 'lastAuditLogId'];
+      return ['ownerUid', 'createdAt', 'moderation', 'lastAuditLogId', 'partners'];
     }
 
     function ownerContentUpdateOk() {
@@ -162,6 +162,18 @@ service cloud.firestore {
         && changesOnly(['verification', 'moderation', 'lastAuditLogId', 'updatedAt'])
         && validVerification(incoming().verification)
         && validModeration(incoming().moderation)
+        && updatedNow()
+        && audited(path);
+    }
+
+    // Admin marks a shop as a member of a partner association (shared/partners.ts).
+    // Only admins set it, with an audit entry, so a shop cannot claim a badge itself.
+    function adminPartnersOk(path) {
+      return isAdmin()
+        && changesOnly(['partners', 'lastAuditLogId', 'updatedAt'])
+        && incoming().partners is list
+        && incoming().partners.hasOnly(['bnak'])
+        && incoming().partners.size() <= 1
         && updatedNow()
         && audited(path);
     }
@@ -271,6 +283,7 @@ service cloud.firestore {
         && incoming().published is bool
         && validLocation(incoming())
         && newVerification() && newModeration()
+        && !('partners' in incoming())
         && (incoming().get('businessId', null) == null || isBusinessMember(incoming().businessId))
         && createdNow();
 
@@ -286,6 +299,7 @@ service cloud.firestore {
         && (!changed().hasAny(['businessId']) || incoming().businessId == null || isBusinessMember(incoming().businessId));
 
       allow update: if adminModerationOk('providers/' + providerId);
+      allow update: if adminPartnersOk('providers/' + providerId);
 
       allow delete: if signedIn() && uid() == providerId;
 
@@ -328,6 +342,7 @@ service cloud.firestore {
         && incoming().published is bool
         && validLocation(incoming())
         && newVerification() && newModeration()
+        && !('partners' in incoming())
         && (incoming().get('businessId', null) == null || isBusinessMember(incoming().businessId))
         && createdNow();
 
@@ -341,6 +356,7 @@ service cloud.firestore {
         && (!changed().hasAny(['businessId']) || incoming().businessId == null || isBusinessMember(incoming().businessId));
 
       allow update: if adminModerationOk('sellers/' + sellerId);
+      allow update: if adminPartnersOk('sellers/' + sellerId);
 
       allow delete: if signedIn() && uid() == sellerId;
     }

@@ -98,6 +98,7 @@ The document id is the owner's uid, so each person has at most one provider prof
 | `businessId` | string \| null | if they work for a business on TechMtaani |
 | `published` | bool | owner's on/off switch |
 | `verification` | map | `status`: `unverified` → `pending` → `verified` \| `rejected`; `requestedAt`, `reviewedBy`, `reviewedAt`, `note` |
+| `partners` | string[] | partner associations the shop belongs to, only `'bnak'` today. Admin-only, with an audit log (`adminPartnersOk`); shows a "BNAK Member" tag on the shop's pages. Also on `sellers`. |
 | `moderation` | map | *admin*. `status`: `ok` \| `suspended` \| `removed`; `reason` |
 | `searchTokens` | array<string> ≤60 | lowercase words and prefixes, see section 7.2 |
 | `stats` | map | *server*. `enquiries`, `successfulConnections`, `avgRating` |

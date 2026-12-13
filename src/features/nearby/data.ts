@@ -19,6 +19,8 @@ export type Provider = {
   hours?: Record<string, string>;
   contact?: { phone?: string; whatsapp?: string };
   verification?: { status?: string };
+  /** Partner associations the shop belongs to, set by admins (shared/partners.ts). */
+  partners?: string[];
   seed?: boolean;
 };
 

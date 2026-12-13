@@ -1,4 +1,6 @@
 import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { BnakMemberPill } from '../partners/Bnak';
+import { isBnakMember } from '../../../shared/partners';
 import { ArrowLeft, BadgeCheck, Clock, MapPin, MessageCircle, Phone, ShoppingBag, Stethoscope, Truck } from 'lucide-react';
 import { Spinner } from '../../components/ui/Spinner';
 import { SERVICE_CATEGORY_NAMES, formatKes } from '../../../shared/catalog';
@@ -53,6 +55,11 @@ export function ShopPage({ providerId: fixedId }: { providerId?: string } = {}) 
           <div className="min-w-0 flex-1">
             <h1 className="text-2xl font-bold">{shop.displayName}</h1>
             {shop.headline && <p className="text-ink-muted">{shop.headline}</p>}
+            {isBnakMember(shop) && (
+              <div className="mt-1.5">
+                <BnakMemberPill />
+              </div>
+            )}
           </div>
           {shop.verification?.status === 'verified' ? (
             <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700">
