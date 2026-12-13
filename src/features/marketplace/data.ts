@@ -41,6 +41,8 @@ export type Seller = {
   hours?: Record<string, string>;
   location?: { area?: string; city?: string; address?: string } | null;
   verification?: { status?: string };
+  /** Partner associations the shop belongs to, set by admins (shared/partners.ts). */
+  partners?: string[];
   seed?: boolean;
 };
 

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { collection, doc, limit, onSnapshot, orderBy, query, serverTimestamp, writeBatch, type Timestamp, type WriteBatch } from 'firebase/firestore';
 import { auth, db } from '../../lib/firebase';
 import type { AdminUserRow } from '../../../shared/admin';
+import { BNAK, fromBnakLink, isBnakMember } from '../../../shared/partners';
 
 /**
  * Data for the admin area. Every admin change goes in one batch with an auditLogs entry
@@ -27,6 +28,8 @@ export type AdminBusiness = {
   reviewNote: string;
   moderation: ModerationStatus;
   sample: boolean;
+  /** Marked by an admin as a BNAK member: shows the "BNAK Member" tag on its pages. */
+  bnak: boolean;
   createdAt: Date | null;
 };
 
@@ -59,6 +62,7 @@ function merge(id: string, provider: Raw | undefined, seller: Raw | undefined): 
     reviewNote: d.verification?.note ?? '',
     moderation: mods.find((m) => m !== 'ok') ?? 'ok',
     sample: Boolean(d.seed) || id.startsWith('seed-'),
+    bnak: isBnakMember(provider) || isBnakMember(seller),
     createdAt: toDate(d.createdAt),
   };
 }
@@ -144,6 +148,19 @@ export async function setBusinessHidden(b: AdminBusiness, hidden: boolean, reaso
   await batch.commit();
 }
 
+/** Adds or removes the "BNAK Member" tag on every page of the business. */
+export async function setBnakMember(b: AdminBusiness, member: boolean) {
+  const firestore = requireDb();
+  const actor = myUid();
+  const batch = writeBatch(firestore);
+  const partners = member ? [BNAK.id] : [];
+  for (const path of businessPaths(b)) {
+    const logId = audit(batch, actor, member ? 'business.partner.add' : 'business.partner.remove', path, { partners });
+    batch.update(doc(firestore, path), { partners, lastAuditLogId: logId, updatedAt: serverTimestamp() });
+  }
+  await batch.commit();
+}
+
 export async function updateUser(u: AdminUserRow, change: { roles?: string[]; status?: 'active' | 'suspended' }, action: string, reason?: string) {
   const firestore = requireDb();
   const actor = myUid();
@@ -211,6 +228,11 @@ export function fromEmailInvite(u: AdminUserRow | undefined): boolean {
 /** Came from the WhatsApp outreach: signed up through a ?ref=whatsapp link. */
 export function fromWhatsAppInvite(u: AdminUserRow | undefined): boolean {
   return Boolean(u?.source?.business?.startsWith('whatsapp'));
+}
+
+/** Signed up through the BNAK link (?ref=bnak). */
+export function fromBnakInvite(u: AdminUserRow | undefined): boolean {
+  return fromBnakLink(u?.source);
 }
 
 /** Applies a role/status change to the loaded list without refetching. */

@@ -4,6 +4,7 @@ import { Reveal } from '../../components/ui/Reveal';
 import { AboutSection } from './AboutSection';
 import { AskBox } from './AskBox';
 import { NewShops } from './NewShops';
+import { BnakPartnerStrip } from '../partners/Bnak';
 
 export function HomePage() {
   return (
@@ -21,6 +22,8 @@ export function HomePage() {
           <AskBox />
         </div>
       </section>
+
+      <BnakPartnerStrip />
 
       <Reveal as="section" className="grid grid-cols-2 gap-3 md:grid-cols-3">
         <h2 className="sr-only">Explore TechMtaani</h2>
