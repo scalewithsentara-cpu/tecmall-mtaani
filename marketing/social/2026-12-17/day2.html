@@ -1,0 +1,109 @@
+<!DOCTYPE html><html><head><link href="https://fonts.googleapis.com/css2?family=Anton&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet"><style>
+*{box-sizing:border-box}body{margin:0;font-family:Outfit,sans-serif;background:#ccc}
+.p{width:1080px;height:1350px;position:relative;overflow:hidden;background:linear-gradient(160deg,#0a6bff 0%,#075bff 45%,#0441c4 100%);color:#fff;margin-bottom:20px}
+#c-cover{width:1640px;height:624px}#c-profile{width:1080px;height:1080px}.c{position:relative;overflow:hidden;background:linear-gradient(160deg,#0a6bff 0%,#075bff 45%,#0441c4 100%);color:#fff;margin-bottom:20px}
+.blob{position:absolute;border-radius:50%;}
+.swirl{position:absolute;border:70px solid rgba(255,255,255,.07);border-radius:50%}
+.kick{position:absolute;left:70px;top:70px;background:#ffd43b;color:#10234a;font-weight:800;font-size:30px;padding:12px 28px;border-radius:999px;letter-spacing:.5px}
+.h{position:absolute;left:70px;top:150px;font-family:Anton,sans-serif;font-size:132px;line-height:1.0;text-transform:uppercase;transform:skewX(-6deg);transform-origin:left;text-shadow:0 6px 0 rgba(0,0,0,.12)}
+.h .y{color:#ffd43b}
+.sub{position:absolute;left:72px;font-size:38px;font-weight:600;line-height:1.3;max-width:560px;color:#e8f0ff}
+.card{position:absolute;left:0;right:0;bottom:150px;height:430px;background:#fff;}
+.prod{position:absolute;filter:drop-shadow(0 40px 40px rgba(0,0,0,.35))}
+.ticks{position:absolute;left:72px;display:flex;flex-direction:column;gap:16px}
+.tick{background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.25);border-radius:18px;padding:14px 22px;font-size:30px;font-weight:600;display:flex;gap:14px;align-items:center;width:max-content}
+.tick b{width:38px;height:38px;border-radius:50%;background:#ffd43b;color:#10234a;display:inline-flex;align-items:center;justify-content:center;font-size:24px}
+.foot{position:absolute;left:50px;right:50px;bottom:44px;height:92px;background:#fff;border-radius:22px;display:flex;align-items:center;justify-content:space-between;padding:0 18px 0 22px;color:#10234a;box-shadow:0 14px 40px rgba(0,0,0,.25)}
+.brand{display:flex;align-items:center;gap:14px;font-weight:800;font-size:34px}
+.brand span{color:#075bff}
+.contact{font-size:24px;font-weight:600;color:#4a5a7a;line-height:1.35;text-align:left}
+.cta{background:#ffd43b;color:#10234a;font-weight:800;font-size:28px;padding:16px 26px;border-radius:14px;text-transform:uppercase}
+.badge{position:absolute;width:210px;height:210px;border-radius:50%;background:#ffd43b;color:#10234a;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-weight:800;transform:rotate(-10deg);box-shadow:0 18px 40px rgba(0,0,0,.25)}
+.badge .big{font-family:Anton;font-size:64px;line-height:1}
+.badge .sm{font-size:24px;line-height:1.1}
+
+.s{width:1080px;height:1920px;position:relative;overflow:hidden;background:linear-gradient(165deg,#0a6bff 0%,#075bff 45%,#0441c4 100%);color:#fff;margin-bottom:20px}
+.s.navy{background:linear-gradient(165deg,#173064 0%,#10234a 60%,#0b1a38 100%)}
+.s .kick{top:150px;left:80px}
+.s .h{top:240px;left:80px;font-size:150px}
+.s .sub{left:84px;font-size:46px;max-width:880px}
+.s .foot{bottom:120px;left:60px;right:60px;height:110px}
+.s .foot .brand{font-size:40px}
+.tip{position:absolute;left:80px;right:80px;background:#fff;color:#10234a;border-radius:36px;padding:44px 48px;font-size:44px;font-weight:600;line-height:1.3;box-shadow:0 30px 60px rgba(0,0,0,.25)}
+.tip b{color:#075bff}
+.steps{position:absolute;left:80px;right:80px;display:flex;flex-direction:column;gap:26px}
+.step{background:#fff;color:#10234a;border-radius:30px;padding:30px 36px;font-size:42px;font-weight:700;display:flex;gap:26px;align-items:center}
+.step i{font-style:normal;width:76px;height:76px;flex:none;border-radius:50%;background:#ffd43b;display:flex;align-items:center;justify-content:center;font-family:Anton;font-size:44px}
+</style></head><body><div id="root"></div><script>const logo=(s)=>`<svg width="${s}" height="${s}" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#10234A"/><path d="M32 56C32 56 14 39 14 27a18 18 0 0 1 36 0c0 12-18 29-18 29z" fill="#FFD43B"/><path d="M25 18h14a5 5 0 0 1 5 5v6a5 5 0 0 1-5 5h-8l-5 4.5V34a5 5 0 0 1-6-5v-6a5 5 0 0 1 5-5z" fill="#075BFF"/><circle cx="27" cy="26" r="1.9" fill="#fff"/><circle cx="32" cy="26" r="1.9" fill="#fff"/><circle cx="37" cy="26" r="1.9" fill="#fff"/></svg>`;
+
+const foot=(cta)=>`<div class="foot"><div class="brand">${logo(62)}<div>Tech<span>Mtaani</span></div></div><div class="contact">techmtaani.online<br>WhatsApp 0735 114714</div><div class="cta">${cta}</div></div>`;
+const deco=`<div class="swirl" style="width:900px;height:900px;right:-420px;top:-300px"></div><div class="swirl" style="width:620px;height:620px;left:-330px;bottom:120px"></div>`;
+const sdeco=`<div class="swirl" style="width:1000px;height:1000px;right:-480px;top:-380px"></div><div class="swirl" style="width:760px;height:760px;left:-420px;bottom:260px"></div>`;
+const P=[
+// FEED
+{id:'f1-water',cls:'p',html:`${deco}
+<div class="blob" style="width:760px;height:760px;right:-180px;top:470px;background:#ffd43b"></div>
+<div class="blob" style="width:560px;height:560px;right:-80px;top:570px;background:#fff;opacity:.95"></div>
+<div class="kick">PHONE FELL IN WATER?</div>
+<div class="h">Act fast.<br><span class="y">Do this.</span></div>
+<div class="ticks" style="top:440px"><div class="tick"><b>1</b>Switch it off right away</div><div class="tick"><b>2</b>Don't charge it</div><div class="tick"><b>3</b>Dry the outside, remove the case</div><div class="tick"><b>4</b>Get it to a fundi quickly</div></div>
+<img class="prod" src="phonehand.png" style="width:540px;right:0px;top:640px;transform:rotate(-6deg)">
+${foot('Find a fundi')}`},
+{id:'f2-usedlaptop',cls:'p',html:`${deco}
+<div class="blob" style="width:820px;height:820px;left:-200px;top:660px;background:#fff;opacity:.95"></div>
+<div class="kick">BUY SMARTER</div>
+<div class="h">Buying a<br><span class="y">used laptop?</span></div>
+<div class="sub" style="top:440px">Check these 4 things before you pay:</div>
+<div class="tip" style="top:530px;left:auto;right:60px;width:520px;font-size:32px;padding:30px 34px">1. <b>Battery</b> holds charge off the plug<br>2. Every <b>key and port</b> works<br>3. <b>Screen</b> has no dead spots<br>4. Ask for a <b>receipt</b></div>
+<img class="prod" src="laptop.png" style="width:640px;left:10px;top:840px;transform:rotate(-4deg)">
+${foot('Shop now')}`},
+{id:'f3-shoponline',cls:'p',html:`${deco}
+<div class="blob" style="width:700px;height:700px;right:-200px;top:420px;background:#ffd43b"></div>
+<div class="blob" style="width:560px;height:560px;left:-140px;top:780px;background:#fff;opacity:.95"></div>
+<div class="kick">FOR GADGET SHOPS</div>
+<div class="h">Your shop,<br><span class="y">online.</span></div>
+<div class="sub" style="top:440px">Free shop page. Add stock with a photo and a price. Buyers WhatsApp you directly.</div>
+<img class="prod" src="headphones.png" style="width:420px;right:30px;top:640px;transform:rotate(8deg)">
+<img class="prod" src="phones.png" style="width:470px;left:30px;top:780px;transform:rotate(-8deg)">
+<img class="prod" src="watch.png" style="width:300px;left:500px;top:900px;transform:rotate(6deg)">
+${foot('Start selling')}`},
+// STORIES
+{id:'s01-morning',cls:'s navy',html:`${sdeco}<div class="kick">HABARI YA ASUBUHI</div><div class="h" style="font-size:140px">Gadget<br>giving you<br><span class="y">trouble?</span></div>
+<div class="tip" style="top:860px">Tell our <b>free AI check</b> what's wrong. Get the likely cause before you pay anyone.</div>
+<img class="prod" src="phonehand.png" style="width:600px;left:240px;top:1200px;transform:rotate(-6deg)">${foot('Try it')}`},
+{id:'s02-port',cls:'s',html:`${sdeco}<div class="kick">QUICK TIP</div><div class="h" style="font-size:140px">Charger<br>keeps<br><span class="y">falling out?</span></div>
+<div class="tip" style="top:860px">Lint builds up in the port. Switch off and clean it gently with a <b>dry, soft brush</b>. Never use metal.</div>
+<img class="prod" src="phones.png" style="width:640px;left:220px;top:1220px;transform:rotate(4deg)">${foot('More tips')}`},
+{id:'s03-laptop-sw',cls:'s navy',html:`${sdeco}<div class="kick">KWA KISWAHILI</div><div class="h" style="font-size:140px">Laptop<br><span class="y">haiwaki?</span></div>
+<div class="tip" style="top:660px">Eleza shida kwa Kiswahili. AI yetu itakuambia chanzo kinachowezekana, <b>bure</b>.</div>
+<img class="prod" src="laptop.png" style="width:820px;left:130px;top:1080px">${foot('Jaribu')}`},
+{id:'s04-earbuds',cls:'s',html:`${sdeco}<div class="kick">QUICK TIP</div><div class="h" style="font-size:140px">One earbud<br><span class="y">too quiet?</span></div>
+<div class="tip" style="top:700px">Earwax blocks the mesh. Clean it with a <b>dry, soft toothbrush</b>. No water, no pins.</div>
+<img class="prod" src="earbuds.png" style="width:640px;left:220px;top:1120px">${foot('Ask AI')}`},
+{id:'s05-photos',cls:'s navy',html:`${sdeco}<div class="kick">SELLER TIP</div><div class="h" style="font-size:140px">Good photos<br><span class="y">sell faster.</span></div>
+<div class="steps" style="top:660px"><div class="step"><i>1</i>Use daylight</div><div class="step"><i>2</i>Plain, clean background</div><div class="step"><i>3</i>Show any scratches honestly</div></div>
+<img class="prod" src="controller.png" style="width:700px;left:190px;top:1180px;transform:rotate(-6deg)">${foot('Start selling')}`},
+{id:'s06-safety',cls:'s',html:`${sdeco}<div class="kick">BUYER SAFETY</div><div class="h" style="font-size:140px">Check it<br><span class="y">before</span><br>you pay.</div>
+<div class="tip" style="top:860px">Meet in a <b>busy public place</b>, test the gadget properly, then pay. Never send money first.</div>
+<img class="prod" src="phonehand.png" style="width:600px;left:240px;top:1210px;transform:rotate(6deg)">${foot('Buy smarter')}`},
+{id:'s07-update',cls:'s navy',html:`${sdeco}<div class="kick">QUICK TIP</div><div class="h" style="font-size:140px">Update<br>your<br><span class="y">phone.</span></div>
+<div class="tip" style="top:860px">Software updates fix bugs and <b>security holes</b>. Update on Wi-Fi with your battery above 50%.</div>
+<img class="prod" src="phones.png" style="width:640px;left:220px;top:1220px;transform:rotate(-4deg)">${foot('More tips')}`},
+{id:'s08-poll',cls:'s',html:`${sdeco}<div class="kick">YOUR PICK</div><div class="h" style="font-size:150px">Phone<br><span class="y">or</span><br>laptop?</div>
+<div class="tip" style="top:860px">If both broke today, which would you <b>fix first?</b> Tell us on WhatsApp 0735 114714.</div>
+<img class="prod" src="phonehand.png" style="width:420px;left:70px;top:1200px;transform:rotate(-8deg)"><img class="prod" src="laptop.png" style="width:560px;right:40px;top:1280px">${foot('Chat with us')}`},
+{id:'s09-fundi-sw',cls:'s navy',html:`${sdeco}<div class="kick">KWA KISWAHILI</div><div class="h" style="font-size:140px">Fundi wa<br><span class="y">kuaminika.</span></div>
+<div class="tip" style="top:660px">Maduka yenye alama ya <b>verified</b> kwenye TechMtaani yamekaguliwa na timu yetu.</div>
+<img class="prod" src="headphones.png" style="width:520px;left:100px;top:1060px;transform:rotate(-8deg)"><img class="prod" src="watch.png" style="width:380px;right:90px;top:1160px;transform:rotate(10deg)">${foot('Tafuta fundi')}`},
+{id:'s10-storage',cls:'s',html:`${sdeco}<div class="kick">QUICK TIP</div><div class="h" style="font-size:140px">Storage<br><span class="y">full?</span></div>
+<div class="tip" style="top:640px">WhatsApp photos and videos fill phones fast. Go to <b>Settings, Storage and data, Manage storage</b> and clear big files.</div>
+<img class="prod" src="phonehand.png" style="width:620px;left:230px;top:1120px;transform:rotate(-6deg)">${foot('More tips')}`},
+{id:'s11-free',cls:'s navy',html:`${sdeco}<div class="kick">FOR SHOPS &amp; SALES AGENTS</div><div class="h" style="font-size:150px">Listing is<br><span class="y">free.</span></div>
+<div class="sub" style="top:640px">No fees to list. Snap a photo, add a price and your gadget is online in about a minute.</div>
+<img class="prod" src="headphones.png" style="width:640px;left:220px;top:1100px;transform:rotate(-6deg)">${foot('Start selling')}`},
+{id:'s12-share',cls:'s',html:`${sdeco}<div class="kick">BEFORE YOU SLEEP</div><div class="h" style="font-size:140px">Know<br>someone<br><span class="y">with a<br>cracked<br>screen?</span></div>
+<div class="tip" style="top:1080px">Share this with them. <b>techmtaani.online</b> helps them find out what to do next.</div>
+<img class="prod" src="earbuds.png" style="width:420px;left:330px;top:1360px">${foot('Share')}`},
+];
+document.getElementById('root').innerHTML=P.map(p=>`<div class="${p.cls}" id="${p.id}">${p.html}</div>`).join('');
+</script></body></html>
