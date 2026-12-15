@@ -943,6 +943,23 @@ describe('shop views and email settings', () => {
     await assertFails(setDoc(doc(db('pat'), `shopViews/pat_${today}`), { shopUid: 'pat', day: today, views: 1 }));
   });
 
+  test('anyone adds one count a day to a group link; only admins read them', async () => {
+    const id = `stage-ruiru_${today}`;
+    await assertSucceeds(setDoc(doc(db(null), `refStats/${id}`), { ref: 'stage-ruiru', day: today, visits: 1 }));
+    await assertSucceeds(updateDoc(doc(db('alice'), `refStats/${id}`), { checks: 1 }));
+    await assertSucceeds(updateDoc(doc(db(null), `refStats/${id}`), { visits: 2 }));
+    await assertFails(updateDoc(doc(db('alice'), `refStats/${id}`), { visits: 9 }));
+    await assertFails(updateDoc(doc(db('alice'), `refStats/${id}`), { visits: 3, enquiries: 1 }));
+    await assertFails(updateDoc(doc(db('alice'), `refStats/${id}`), { ref: 'other' }));
+    await assertSucceeds(getDoc(doc(db('admin'), `refStats/${id}`)));
+    await assertFails(getDoc(doc(db('alice'), `refStats/${id}`)));
+    await assertFails(getDoc(doc(db(null), `refStats/${id}`)));
+    await assertFails(setDoc(doc(db(null), `refStats/stage-x_${today}`), { ref: 'stage-x', day: today, visits: 5 }));
+    await assertFails(setDoc(doc(db(null), `refStats/Bad Ref_${today}`), { ref: 'Bad Ref', day: today, visits: 1 }));
+    await assertFails(setDoc(doc(db(null), `refStats/stage-x_${today - 9}`), { ref: 'stage-x', day: today - 9, visits: 1 }));
+    await assertFails(setDoc(doc(db(null), `refStats/other_${today}`), { ref: 'stage-x', day: today, visits: 1 }));
+  });
+
   test('email settings are server only', async () => {
     await assertFails(getDoc(doc(db('pat'), 'emailPrefs/pat')));
     await assertFails(setDoc(doc(db('pat'), 'emailPrefs/pat'), { off: true }));

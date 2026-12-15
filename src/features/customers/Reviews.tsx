@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { CheckCircle2, EyeOff, Star } from 'lucide-react';
+import { CheckCircle2, EyeOff, MessageCircle, Star } from 'lucide-react';
 import { useAuth } from '../auth/AuthProvider';
 import { averageRating, saveReview, setReviewHidden, useMyReview, useShopReviews, type Review, type ReviewVia } from './data';
 
@@ -115,6 +115,7 @@ export function ReviewForm({
   if (mine === undefined) return null;
   if (mine && !editing)
     return (
+      <>
       <section className="card flex flex-wrap items-center gap-2 text-sm">
         <CheckCircle2 className="h-4 w-4 text-emerald-600" aria-hidden="true" />
         You reviewed {shopName}: <Stars value={mine.rating} size="h-3.5 w-3.5" />
@@ -133,6 +134,8 @@ export function ReviewForm({
           Change
         </button>
       </section>
+      {mine.rating >= 4 && <RecommendShop shopUid={shopUid} shopName={shopName} />}
+      </>
     );
 
   const shownName = started ? name : (defaultName ?? user?.displayName ?? '');
@@ -194,5 +197,32 @@ export function ReviewForm({
         </p>
       )}
     </form>
+  );
+}
+
+/** The WhatsApp message a happy customer sends a friend about a shop. */
+export function recommendText(shopUid: string, shopName: string, origin = 'https://techmtaani.online'): string {
+  return `I recommend ${shopName} for phone and gadget repairs. They sorted me out well. You can see their reviews and contact them on TechMtaani: ${origin}/nearby/shop/${encodeURIComponent(shopUid)}?ref=recommend`;
+}
+
+/**
+ * After a good review (4 or 5 stars): one tap sends the shop's TechMtaani page to a friend
+ * on WhatsApp (?ref=recommend, counted in Admin > Group links).
+ */
+export function RecommendShop({ shopUid, shopName }: { shopUid: string; shopName: string }) {
+  return (
+    <section className="card flex flex-wrap items-center justify-between gap-3">
+      <p className="text-sm sm:max-w-sm">
+        <strong>Happy with {shopName}?</strong> Recommend them to a friend who needs a fundi.
+      </p>
+      <a
+        href={`https://wa.me/?text=${encodeURIComponent(recommendText(shopUid, shopName))}`}
+        target="_blank"
+        rel="noreferrer"
+        className="btn-primary bg-emerald-600 py-2 text-sm hover:bg-emerald-700"
+      >
+        <MessageCircle className="h-4 w-4" aria-hidden="true" /> Recommend this fundi
+      </a>
+    </section>
   );
 }

@@ -50,6 +50,10 @@ type Strings = {
   seePro: string;
   seeProBody: string;
   findPro: string;
+  share: string;
+  shareHint: string;
+  /** {summary} and {link} are filled in. */
+  shareText: string;
   services: Record<ServiceCategoryId, string>;
   outOfScope: string;
   feedbackQ: string;
@@ -127,6 +131,9 @@ const en: Strings = {
   seePro: 'We recommend a professional',
   seeProBody: 'This likely needs tools, parts or opening the device.',
   findPro: 'Find a professional nearby',
+  share: 'Send to WhatsApp',
+  shareHint: 'Know someone with a phone or laptop problem? Share TechMtaani\'s free check with them.',
+  shareText: 'I used TechMtaani\'s free AI check to find out what\'s wrong with my device: "{summary}"\n\nTry it free and find verified fundis near you: {link}',
   services: {
     'phone-screen-repair': 'Phone screen repair',
     'phone-repair': 'Phone repair',
@@ -237,6 +244,9 @@ const sw: Strings = {
   seePro: 'Tunapendekeza fundi',
   seeProBody: 'Huenda hili linahitaji vifaa, vipuri au kufungua kifaa.',
   findPro: 'Tafuta fundi karibu nawe',
+  share: 'Tuma kwa WhatsApp',
+  shareHint: 'Unajua mtu mwenye shida ya simu au laptop? Mtumie check ya bure ya TechMtaani.',
+  shareText: 'Nimetumia check ya bure ya AI ya TechMtaani kujua shida ya kifaa changu: "{summary}"\n\nJaribu bure na upate mafundi waliothibitishwa karibu nawe: {link}',
   services: {
     'phone-screen-repair': 'Kurekebisha skrini ya simu',
     'phone-repair': 'Kurekebisha simu',

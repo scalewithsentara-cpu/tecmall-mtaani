@@ -28,3 +28,12 @@ test('inviteMatcher matches the address or a shared company domain, never a free
   expect(invited('jane@othershop.co.ke')).toBe(false);
   expect(invited(null)).toBe(false);
 });
+
+test('group links get a short, safe ?ref= code', async () => {
+  const { groupRef, groupLink } = await import('../../shared/invites');
+  expect(groupRef('Ruiru Town Stage')).toBe('ruiru-town-stage');
+  expect(groupRef('  St. Mary\'s Church — Youth!! ')).toBe('st-mary-s-church-youth');
+  expect(groupRef('A very long group name that keeps going and going')).toBe('a-very-long-group-name-that-keep');
+  expect(groupRef('!!!')).toBeNull();
+  expect(groupLink('ruiru-town-stage', 'check')).toBe('https://techmtaani.online/diagnostics?ref=ruiru-town-stage');
+});

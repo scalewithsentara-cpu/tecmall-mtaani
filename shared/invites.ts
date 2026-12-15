@@ -43,3 +43,30 @@ export function inviteMatcher(invited: string[]): (email: string | null | undefi
     return Boolean(domain) && domains.has(domain);
   };
 }
+
+/**
+ * Turns a group's name ("Ruiru Town stage") into a short ?ref= code ("ruiru-town-stage")
+ * for the customer group links made in /admin. Always passes cleanRef, or is null.
+ */
+export function groupRef(name: string): string | null {
+  const slug = name
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 32)
+    .replace(/-+$/g, '');
+  return cleanRef(slug);
+}
+
+/** Where a customer group link can open. */
+export const GROUP_LANDINGS = {
+  home: { path: '/', label: 'Homepage' },
+  check: { path: '/diagnostics', label: 'Free AI phone check' },
+  shops: { path: '/nearby', label: 'Shops nearby' },
+} as const;
+export type GroupLanding = keyof typeof GROUP_LANDINGS;
+
+export function groupLink(ref: string, landing: GroupLanding, origin = 'https://techmtaani.online'): string {
+  return `${origin}${GROUP_LANDINGS[landing].path}?ref=${encodeURIComponent(ref)}`;
+}

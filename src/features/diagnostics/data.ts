@@ -1,3 +1,4 @@
+import { countRef } from '../../lib/refStats';
 import {
   collection,
   deleteDoc,
@@ -118,7 +119,10 @@ export async function requestDiagnosis(sessionId: string): Promise<void> {
   } catch {
     throw new DiagnoseError('offline');
   }
-  if (res.ok) return;
+  if (res.ok) {
+    countRef('checks');
+    return;
+  }
   const body = (await res.json().catch(() => null)) as { code?: DiagnoseErrorCode } | null;
   throw new DiagnoseError(body?.code ?? 'unknown');
 }

@@ -1,10 +1,11 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { BadgeCheck, EyeOff, History, Mail, MessageCircle, Phone, Search, ShieldCheck, Store, Users } from 'lucide-react';
+import { BadgeCheck, EyeOff, History, Link2, Mail, MessageCircle, Phone, Search, ShieldCheck, Store, Users } from 'lucide-react';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Spinner } from '../../components/ui/Spinner';
 import { useAuth } from '../auth/AuthProvider';
 import { InviteLinkMaker } from './InviteLinkMaker';
+import { GroupLinks } from './GroupLinks';
 import { when } from '../enquiries/EnquiriesPage';
 import {
   fromBnakInvite,
@@ -30,12 +31,12 @@ import {
  * of every admin change. Only admins reach it (route guard), and the Firestore rules
  * check every write for real.
  */
-type Tab = 'businesses' | 'people' | 'history';
+type Tab = 'businesses' | 'people' | 'groups' | 'history';
 
 export function AdminPage() {
   const [params, setParams] = useSearchParams();
   const asked = params.get('tab') as Tab | null;
-  const tab: Tab = asked === 'people' || asked === 'history' ? asked : 'businesses';
+  const tab: Tab = asked === 'people' || asked === 'groups' || asked === 'history' ? asked : 'businesses';
   const people = useAdminUsers();
   const [overrides, setOverrides] = useState<Record<string, Partial<AdminUserRow>>>({});
   const users = useMemo(() => {
@@ -46,6 +47,7 @@ export function AdminPage() {
   const tabs: { id: Tab; label: string; icon: typeof Store }[] = [
     { id: 'businesses', label: 'Businesses', icon: Store },
     { id: 'people', label: 'People', icon: Users },
+    { id: 'groups', label: 'Group links', icon: Link2 },
     { id: 'history', label: 'Admin history', icon: History },
   ];
 
@@ -67,6 +69,7 @@ export function AdminPage() {
       </div>
       {tab === 'businesses' && <Businesses users={users} people={people} />}
       {tab === 'people' && <People state={people} users={users} onChange={(uid, change) => setOverrides((o) => ({ ...o, [uid]: { ...o[uid], ...change } }))} />}
+      {tab === 'groups' && <GroupLinks users={users} />}
       {tab === 'history' && <AuditHistory users={users} />}
     </div>
   );
