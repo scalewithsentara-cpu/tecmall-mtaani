@@ -4,6 +4,7 @@ import { BadgeCheck, EyeOff, History, Mail, MessageCircle, Phone, Search, Shield
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Spinner } from '../../components/ui/Spinner';
 import { useAuth } from '../auth/AuthProvider';
+import { InviteLinkMaker } from './InviteLinkMaker';
 import { when } from '../enquiries/EnquiriesPage';
 import {
   fromBnakInvite,
@@ -301,6 +302,7 @@ function Businesses({ users, people }: { users: AdminUserRow[] | undefined; peop
           ))}
         </ul>
       )}
+      <InviteLinkMaker />
       <InviteList people={people} />
     </div>
   );

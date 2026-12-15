@@ -18,6 +18,10 @@ import { useReturningSet } from '../customers/data';
 import { ShopNumbersCard } from './ShopNumbersCard';
 import { ShopLinkCard } from './ShopLinkCard';
 import { sendWelcomeEmail } from '../../lib/welcomeEmail';
+import { clearInvite, savedInvite } from '../../lib/shopInvite';
+import { formatPhone } from '../../../shared/contact';
+import { SERVICE_CATEGORY_NAMES, PRODUCT_CATEGORY_NAMES } from '../../../shared/catalog';
+import type { ShopInvite } from '../../../shared/shopInvite';
 
 /**
  * The Business Hub: where repair shops, gadget sellers and businesses that do both sign
@@ -47,9 +51,11 @@ const STEPS: { title: string; text: string; icon: typeof Camera }[] = [
 ];
 
 function Landing() {
+  const invite = savedInvite();
   return (
     <div className="space-y-5">
-      <section className="relative overflow-hidden rounded-3xl bg-brand-navy px-6 py-10 text-white sm:px-10 sm:py-12">
+      {invite && <InviteHero invite={invite} />}
+      {!invite && <section className="relative overflow-hidden rounded-3xl bg-brand-navy px-6 py-10 text-white sm:px-10 sm:py-12">
         <div
           className="pointer-events-none absolute -bottom-16 -right-16 h-56 w-56 rounded-full border border-white/10 shadow-[0_0_0_28px_rgb(255_255_255/0.03),0_0_0_56px_rgb(255_255_255/0.02)] sm:h-80 sm:w-80"
           aria-hidden="true"
@@ -64,7 +70,7 @@ function Landing() {
             Start selling free <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </div>
-      </section>
+      </section>}
 
       <ol className="grid gap-3 sm:grid-cols-3" aria-label="How selling works">
         {STEPS.map(({ title, text, icon: Icon }, i) => (
@@ -79,7 +85,7 @@ function Landing() {
         ))}
       </ol>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-brand-navy/10 bg-surface-raised p-4">
+      {!invite && <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-brand-navy/10 bg-surface-raised p-4">
         <p className="flex items-center gap-2">
           <Wrench className="h-5 w-5 shrink-0 text-brand-blue" aria-hidden="true" />
           <span>
@@ -90,12 +96,74 @@ function Landing() {
         <Link to="/sign-in" state={{ from: '/business' }} className="btn-ghost py-2">
           List my repair shop
         </Link>
-      </div>
+      </div>}
 
       <h2 className="px-1 pt-2 text-lg font-bold">Who it's for</h2>
       <KindCards />
     </div>
   );
+}
+
+/** What a shop sees when it opens the pre-filled link we sent it. */
+function InviteHero({ invite: inv }: { invite: ShopInvite }) {
+  const does = [inv.repairs && 'Repairs', inv.sales && 'Sells gadgets'].filter(Boolean).join(' and ');
+  const what = [...inv.serviceCategoryIds.map((id) => SERVICE_CATEGORY_NAMES[id]), ...inv.productCategoryIds.map((id) => PRODUCT_CATEGORY_NAMES[id])];
+  const rows: [string, string][] = [
+    ['Business name', inv.name],
+    ...(inv.phone ? [['Phone', formatPhone(inv.phone)] as [string, string]] : []),
+    ...(inv.whatsapp ? [['WhatsApp', formatPhone(inv.whatsapp)] as [string, string]] : []),
+    ...(inv.area || inv.city ? [['Location', [inv.area, inv.city].filter(Boolean).join(', ')] as [string, string]] : []),
+    ...(does ? [['What you do', does] as [string, string]] : []),
+    ...(what.length ? [['Categories', what.join(', ')] as [string, string]] : []),
+  ];
+  return (
+    <section className="relative overflow-hidden rounded-3xl bg-brand-navy px-6 py-8 text-white sm:px-10 sm:py-10">
+      <div className="relative grid gap-6 sm:grid-cols-[1.1fr_1fr] sm:items-center">
+        <div>
+          <p className="text-sm font-semibold text-brand-yellow sm:text-base">Karibu, {inv.name}</p>
+          <h1 className="mt-2 text-3xl font-bold leading-[1.1] tracking-tight sm:text-4xl">Your free shop page is ready to claim.</h1>
+          <p className="mt-3 text-white/75">
+            We've filled in your details. Sign in, check them, and your shop goes live. Then add photos of your stock{inv.repairs ? ' or your repair prices' : ''}.
+          </p>
+          <Link to="/sign-in" state={{ from: inv.sales && !inv.repairs ? '/business?start=sell' : '/business' }} className="btn-accent mt-6">
+            Claim my free shop <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        </div>
+        <div className="rounded-2xl bg-white p-4 text-brand-navy shadow-lg">
+          <p className="flex items-center gap-2 text-sm font-bold">
+            <CircleCheck className="h-4 w-4 text-emerald-600" aria-hidden="true" /> Already filled in for you
+          </p>
+          <dl className="mt-3 space-y-2 text-sm">
+            {rows.map(([k, v]) => (
+              <div key={k} className="flex gap-3 border-b border-brand-navy/5 pb-2 last:border-0 last:pb-0">
+                <dt className="w-28 shrink-0 text-ink-muted">{k}</dt>
+                <dd className="font-semibold">{v}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="mt-3 text-xs text-ink-muted">
+            Taken from your public business listing. Nothing is shown to customers until you save it, and you can change anything.
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** A pre-filled invite as the starting point of the sign-up form. */
+function profileFromInvite(inv: ShopInvite, selling: boolean): ShopProfile {
+  const offers: Offer[] = [...(inv.repairs ? ['repairs' as const] : []), ...(inv.sales || (selling && !inv.repairs) ? ['sales' as const] : [])];
+  return {
+    ...EMPTY_PROFILE,
+    offers,
+    displayName: inv.name,
+    serviceCategoryIds: inv.serviceCategoryIds,
+    productCategoryIds: inv.productCategoryIds,
+    area: inv.area,
+    city: inv.city || EMPTY_PROFILE.city,
+    phone: inv.phone,
+    whatsapp: inv.whatsapp,
+  };
 }
 
 function KindCards() {
@@ -119,6 +187,7 @@ function JoinPage({ uid, roles }: { uid: string; roles: Roles }) {
   const [params, setParams] = useSearchParams();
   // Coming from "Start selling": selling is already picked, so a seller only fills in the basics.
   const selling = params.get('start') === 'sell';
+  const [invite] = useState(savedInvite);
   return (
     <div className="space-y-5">
       {selling ? (
@@ -140,11 +209,21 @@ function JoinPage({ uid, roles }: { uid: string; roles: Roles }) {
           </li>
         ))}
       </ul>
+      {invite && (
+        <p className="flex items-start gap-2 rounded-2xl bg-emerald-50 p-4 text-emerald-900">
+          <CircleCheck className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+          <span>
+            <strong>We've filled in {invite.name}'s details.</strong> Check them below
+            {invite.repairs ? ', place your shop on the map' : ''}, then tap save. Next you'll add photos{invite.sales ? ' and prices of what you sell' : ' and your repair prices'}.
+          </span>
+        </p>
+      )}
       <ProfileForm
-        initial={selling ? { ...EMPTY_PROFILE, offers: ['sales'] } : EMPTY_PROFILE}
+        initial={invite ? profileFromInvite(invite, selling) : selling ? { ...EMPTY_PROFILE, offers: ['sales'] } : EMPTY_PROFILE}
         isNew
         onSave={async (p: ShopProfile) => {
           await saveBusiness(uid, p, null, roles);
+          clearInvite();
           sendWelcomeEmail('business');
           // Next step: add services (repairs) or products (sales).
           setParams({ tab: p.offers.includes('repairs') ? 'services' : 'products', welcome: '1' }, { replace: true });
