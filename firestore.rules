@@ -813,6 +813,33 @@ service cloud.firestore {
           || (changesOnly(['whatsapp']) && incoming().whatsapp == existing().get('whatsapp', 0) + 1));
     }
 
+    // ------------------------------------------- customer group links (?ref=)
+    // Daily counts per ?ref= link: visits, AI checks, enquiries (data-model.md 3.19).
+    // Anyone adds 1 to one counter on today's document; only admins read.
+
+    function refCounter() {
+      return ['visits', 'checks', 'enquiries'];
+    }
+
+    match /refStats/{docId} {
+      allow read: if isAdmin();
+
+      allow create: if incoming().keys().hasAll(['ref', 'day'])
+        && incoming().keys().hasOnly(['ref', 'day', 'visits', 'checks', 'enquiries'])
+        && incoming().keys().size() == 3
+        && incoming().get('visits', 1) == 1 && incoming().get('checks', 1) == 1 && incoming().get('enquiries', 1) == 1
+        && incoming().ref is string && incoming().ref.matches('^[a-z0-9][a-z0-9_-]{0,31}$')
+        && incoming().day is int
+        && docId == incoming().ref + '_' + string(incoming().day)
+        && incoming().day >= todayNumber() - 1 && incoming().day <= todayNumber();
+
+      allow update: if changed().size() == 1
+        && changed().hasOnly(refCounter())
+        && ((changesOnly(['visits']) && incoming().visits == existing().get('visits', 0) + 1)
+          || (changesOnly(['checks']) && incoming().checks == existing().get('checks', 0) + 1)
+          || (changesOnly(['enquiries']) && incoming().enquiries == existing().get('enquiries', 0) + 1));
+    }
+
     // ------------------------------------------- automatic shop emails
     // What was emailed to each shop, and its "stop these emails" choice and key. Server only.
 

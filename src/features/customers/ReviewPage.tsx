@@ -4,7 +4,7 @@ import { ArrowLeft, CheckCircle2 } from 'lucide-react';
 import { Spinner } from '../../components/ui/Spinner';
 import { useAuth } from '../auth/AuthProvider';
 import { useShopName } from '../enquiries/data';
-import { ReviewForm } from './Reviews';
+import { RecommendShop, ReviewForm } from './Reviews';
 
 /**
  * /nearby/review/:jobId?s=<shop>&k=<key>: the link a shop sends after a job, so the
@@ -19,7 +19,7 @@ export function ReviewPage() {
   const shopName = useShopName(shopUid);
   const { user, loading, signInAnonymously } = useAuth();
   const [failed, setFailed] = useState(false);
-  const [done, setDone] = useState(false);
+  const [done, setDone] = useState<number | null>(null);
 
   useEffect(() => {
     if (!loading && !user && key) signInAnonymously().catch(() => setFailed(true));
@@ -42,7 +42,8 @@ export function ReviewPage() {
         <ArrowLeft className="h-4 w-4" aria-hidden="true" /> {shopName}
       </Link>
       <h1 className="text-2xl font-bold">Review {shopName}</h1>
-      {done ? (
+      {done !== null ? (
+        <>
         <p className="flex items-start gap-2 rounded-2xl bg-emerald-50 p-4 text-emerald-900">
           <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
           <span>
@@ -50,8 +51,10 @@ export function ReviewPage() {
             <Link to={`/nearby/shop/${shopUid}`} className="font-semibold underline">See it on their page</Link>
           </span>
         </p>
+        {done >= 4 && <RecommendShop shopUid={shopUid} shopName={shopName} />}
+        </>
       ) : (
-        <ReviewForm shopUid={shopUid} shopName={shopName} via={{ type: 'job', id: jobId, key }} onSaved={() => setDone(true)} />
+        <ReviewForm shopUid={shopUid} shopName={shopName} via={{ type: 'job', id: jobId, key }} onSaved={(rating) => setDone(rating)} />
       )}
     </div>
   );

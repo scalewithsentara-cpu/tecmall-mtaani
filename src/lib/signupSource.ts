@@ -16,6 +16,13 @@ export function captureRef(search: string = typeof location === 'undefined' ? ''
   } catch {
     // Private mode or storage full: tracking is a nice-to-have.
   }
+  onCapture?.(ref);
+}
+
+/** Set by main.tsx to count the visit (kept out of here so tests need no Firebase). */
+let onCapture: ((ref: string) => void) | undefined;
+export function onRefCaptured(fn: (ref: string) => void): void {
+  onCapture = fn;
 }
 
 export function savedRef(now = Date.now()): string | null {

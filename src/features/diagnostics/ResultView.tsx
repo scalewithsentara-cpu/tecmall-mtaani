@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { AlertTriangle, HelpCircle, MapPin, ShieldAlert, Wrench } from 'lucide-react';
+import { AlertTriangle, HelpCircle, MapPin, MessageCircle, ShieldAlert, Wrench } from 'lucide-react';
 import type { Confidence, Likelihood } from '../../../shared/diagnostics';
 import type { Session } from './data';
 import type { Strings } from './i18n';
@@ -135,7 +135,32 @@ export function ResultView({ session, t }: { session: Session; t: Strings }) {
         </section>
       )}
 
+      <ShareResult summary={r.summary} t={t} />
+
       <p className="rounded-xl bg-surface p-3 text-sm text-ink-muted">{r.disclaimer}</p>
     </div>
+  );
+}
+
+/**
+ * Lets the person pass TechMtaani on: a WhatsApp message with the short summary and a link
+ * to start their own free check (?ref=share, counted in Admin > Group links). The private
+ * diagnosis itself is never linked.
+ */
+function ShareResult({ summary, t }: { summary: string; t: Strings }) {
+  const short = summary.length > 160 ? `${summary.slice(0, 157).trimEnd()}...` : summary;
+  const text = t.shareText.replace('{summary}', short).replace('{link}', 'https://techmtaani.online/diagnostics?ref=share');
+  return (
+    <section className="card flex flex-wrap items-center justify-between gap-3">
+      <p className="text-sm text-ink-muted sm:max-w-sm">{t.shareHint}</p>
+      <a
+        href={`https://wa.me/?text=${encodeURIComponent(text)}`}
+        target="_blank"
+        rel="noreferrer"
+        className="btn-primary bg-emerald-600 py-2 text-sm hover:bg-emerald-700"
+      >
+        <MessageCircle className="h-4 w-4" aria-hidden="true" /> {t.share}
+      </a>
+    </section>
   );
 }

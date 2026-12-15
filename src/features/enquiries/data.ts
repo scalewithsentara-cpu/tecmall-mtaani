@@ -1,3 +1,4 @@
+import { countRef } from '../../lib/refStats';
 import { useEffect, useState } from 'react';
 import {
   collection,
@@ -92,6 +93,7 @@ export async function createEnquiry(user: User, e: NewEnquiry): Promise<string> 
   });
   await batch.commit();
   notifyEnquiry(ref.id);
+  countRef('enquiries');
 
   if (e.diagnosticSessionId) {
     // Successful Assistance Outcomes (data-model.md section 5): link the diagnosis to the

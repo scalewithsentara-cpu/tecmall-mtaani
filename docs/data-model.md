@@ -315,6 +315,10 @@ Daily counters per shop, `day` = days since 1970 (UTC): `views` (shop page or pr
 
 `GET /api/reminders` (Vercel Cron at 05:00, 10:00 and 15:00 UTC = 08:00, 13:00, 18:00 Nairobi) also runs `server/email/shopEmails.ts`: at most one email per shop per day and 8 per run (the info@ mailbox takes about 15-20 an hour), in this order: an enquiry with no reply for 2+ hours (each enquiry once); the Monday weekly report (views, taps, enquiries, up to 3 tips from what the profile is missing); "here is what you missed" after 3 days without opening the app (Firebase Auth `lastRefreshTime`), at most weekly and 3 times in a row until the owner comes back. Only live, real shops whose owner account has an email; new shops get 3 days' grace except for enquiries. Every email has `List-Unsubscribe` (one-click) and a "Stop these emails" link to `/email/unsubscribe?u=&k=` (served by `/api/welcome-email`). `EMAIL_NUDGES=off` in Vercel switches the emails off.
 
+### 3.19 `refStats/{ref}_{day}` (customer group links)
+
+Daily counters per `?ref=` link (`ref` as `cleanRef` in `shared/invites.ts`; `day` = days since 1970, UTC): `visits` (opened the site through the link), `checks` (finished an AI diagnosis) and `enquiries` (sent an enquiry) by people whose last link, remembered on the device for 60 days, was this one. The app (`src/lib/refStats.ts`) adds 1 per device, link, kind and day. Rules: anyone may create today's document with exactly one counter at 1, or add exactly 1 to one counter; only admins read. Admin > Group links shows the last 30 days (one range query on `day`) and makes the links (`groupRef`, `groupLink`). Sign-ups through a link are in `signupSources/{uid}`.
+
 ## 4. Cloud Storage layout
 
 | Path | Read | Write | Limits |
