@@ -1,7 +1,8 @@
-import { BNAK } from '../../../shared/partners';
+import { BNAK, BNAK_PUBLIC } from '../../../shared/partners';
 
 /** Homepage strip: BNAK as TechMtaani's founding association partner. */
 export function BnakPartnerStrip() {
+  if (!BNAK_PUBLIC) return null;
   return (
     <section aria-label="Our partner" className="rounded-2xl border border-brand-navy/10 bg-white p-4">
       <p className="text-xs font-semibold text-ink-muted">Founding association partner</p>
@@ -17,6 +18,7 @@ export function BnakPartnerStrip() {
 
 /** "BNAK Member" tag on a member shop's page. */
 export function BnakMemberPill() {
+  if (!BNAK_PUBLIC) return null;
   return (
     <span
       className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#0c6bad]/30 bg-white py-0.5 pl-0.5 pr-2.5 text-xs font-semibold text-[#0c6bad]"

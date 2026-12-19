@@ -17,3 +17,11 @@ describe('BNAK partner helpers', () => {
     expect(fromBnakLink(undefined)).toBe(false);
   });
 });
+
+describe('BNAK on the public site', () => {
+  it('is hidden until the MOU is finalised', async () => {
+    const { BNAK_PUBLIC, showBnakBadge } = await import('../../shared/partners');
+    expect(BNAK_PUBLIC).toBe(false);
+    expect(showBnakBadge({ partners: ['bnak'] })).toBe(false);
+  });
+});
