@@ -10,7 +10,7 @@ import { RatingSummary, ShopReviews } from '../customers/Reviews';
 import { SaveShopButton } from '../customers/SaveShopButton';
 import { Hours } from '../nearby/ShopPage';
 import { BnakMemberPill } from '../partners/Bnak';
-import { isBnakMember } from '../../../shared/partners';
+import { showBnakBadge } from '../../../shared/partners';
 import { useSeller, useSellerListings, type Listing, type Seller } from './data';
 import { ProductCard, ProductGridSkeleton, productGridClass } from './MarketplacePage';
 
@@ -148,7 +148,7 @@ export function SellerHeading({ seller, large = false }: { seller: Seller; large
               <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" /> Verified
             </span>
           )}
-          {isBnakMember(seller) && <BnakMemberPill />}
+          {showBnakBadge(seller) && <BnakMemberPill />}
         </div>
         {seller.headline && <p className="text-ink-muted">{seller.headline}</p>}
         {where && (
