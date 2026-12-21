@@ -1,0 +1,107 @@
+<!DOCTYPE html><html><head><link href="https://fonts.googleapis.com/css2?family=Anton&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet"><style>
+*{box-sizing:border-box}body{margin:0;font-family:Outfit,sans-serif;background:#ccc}
+.p{width:1080px;height:1350px;position:relative;overflow:hidden;background:linear-gradient(160deg,#0a6bff 0%,#075bff 45%,#0441c4 100%);color:#fff;margin-bottom:20px}
+#c-cover{width:1640px;height:624px}#c-profile{width:1080px;height:1080px}.c{position:relative;overflow:hidden;background:linear-gradient(160deg,#0a6bff 0%,#075bff 45%,#0441c4 100%);color:#fff;margin-bottom:20px}
+.blob{position:absolute;border-radius:50%;}
+.swirl{position:absolute;border:70px solid rgba(255,255,255,.07);border-radius:50%}
+.kick{position:absolute;left:70px;top:70px;background:#ffd43b;color:#10234a;font-weight:800;font-size:30px;padding:12px 28px;border-radius:999px;letter-spacing:.5px}
+.h{position:absolute;left:70px;top:150px;font-family:Anton,sans-serif;font-size:132px;line-height:1.0;text-transform:uppercase;transform:skewX(-6deg);transform-origin:left;text-shadow:0 6px 0 rgba(0,0,0,.12)}
+.h .y{color:#ffd43b}
+.sub{position:absolute;left:72px;font-size:38px;font-weight:600;line-height:1.3;max-width:560px;color:#e8f0ff}
+.card{position:absolute;left:0;right:0;bottom:150px;height:430px;background:#fff;}
+.prod{position:absolute;filter:drop-shadow(0 40px 40px rgba(0,0,0,.35))}
+.ticks{position:absolute;left:72px;display:flex;flex-direction:column;gap:16px}
+.tick{background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.25);border-radius:18px;padding:14px 22px;font-size:30px;font-weight:600;display:flex;gap:14px;align-items:center;width:max-content}
+.tick b{width:38px;height:38px;border-radius:50%;background:#ffd43b;color:#10234a;display:inline-flex;align-items:center;justify-content:center;font-size:24px}
+.foot{position:absolute;left:50px;right:50px;bottom:44px;height:92px;background:#fff;border-radius:22px;display:flex;align-items:center;justify-content:space-between;padding:0 18px 0 22px;color:#10234a;box-shadow:0 14px 40px rgba(0,0,0,.25)}
+.brand{display:flex;align-items:center;gap:14px;font-weight:800;font-size:34px}
+.brand span{color:#075bff}
+.contact{font-size:24px;font-weight:600;color:#4a5a7a;line-height:1.35;text-align:left}
+.cta{background:#ffd43b;color:#10234a;font-weight:800;font-size:28px;padding:16px 26px;border-radius:14px;text-transform:uppercase}
+.badge{position:absolute;width:210px;height:210px;border-radius:50%;background:#ffd43b;color:#10234a;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-weight:800;transform:rotate(-10deg);box-shadow:0 18px 40px rgba(0,0,0,.25)}
+.badge .big{font-family:Anton;font-size:64px;line-height:1}
+.badge .sm{font-size:24px;line-height:1.1}
+
+.s{width:1080px;height:1920px;position:relative;overflow:hidden;background:linear-gradient(165deg,#0a6bff 0%,#075bff 45%,#0441c4 100%);color:#fff;margin-bottom:20px}
+.s.navy{background:linear-gradient(165deg,#173064 0%,#10234a 60%,#0b1a38 100%)}
+.s .kick{top:150px;left:80px}
+.s .h{top:240px;left:80px;font-size:150px}
+.s .sub{left:84px;font-size:46px;max-width:880px}
+.s .foot{bottom:120px;left:60px;right:60px;height:110px}
+.s .foot .brand{font-size:40px}
+.tip{position:absolute;left:80px;right:80px;background:#fff;color:#10234a;border-radius:36px;padding:44px 48px;font-size:44px;font-weight:600;line-height:1.3;box-shadow:0 30px 60px rgba(0,0,0,.25)}
+.tip b{color:#075bff}
+.steps{position:absolute;left:80px;right:80px;display:flex;flex-direction:column;gap:26px}
+.step{background:#fff;color:#10234a;border-radius:30px;padding:30px 36px;font-size:42px;font-weight:700;display:flex;gap:26px;align-items:center}
+.step i{font-style:normal;width:76px;height:76px;flex:none;border-radius:50%;background:#ffd43b;display:flex;align-items:center;justify-content:center;font-family:Anton;font-size:44px}
+</style></head><body><div id="root"></div><script>const logo=(s)=>`<svg width="${s}" height="${s}" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#10234A"/><path d="M32 56C32 56 14 39 14 27a18 18 0 0 1 36 0c0 12-18 29-18 29z" fill="#FFD43B"/><path d="M25 18h14a5 5 0 0 1 5 5v6a5 5 0 0 1-5 5h-8l-5 4.5V34a5 5 0 0 1-6-5v-6a5 5 0 0 1 5-5z" fill="#075BFF"/><circle cx="27" cy="26" r="1.9" fill="#fff"/><circle cx="32" cy="26" r="1.9" fill="#fff"/><circle cx="37" cy="26" r="1.9" fill="#fff"/></svg>`;
+
+const foot=(cta)=>`<div class="foot"><div class="brand">${logo(62)}<div>Tech<span>Mtaani</span></div></div><div class="contact">techmtaani.online<br>WhatsApp 0735 114714</div><div class="cta">${cta}</div></div>`;
+const deco=`<div class="swirl" style="width:900px;height:900px;right:-420px;top:-300px"></div><div class="swirl" style="width:620px;height:620px;left:-330px;bottom:120px"></div>`;
+const sdeco=`<div class="swirl" style="width:1000px;height:1000px;right:-480px;top:-380px"></div><div class="swirl" style="width:760px;height:760px;left:-420px;bottom:260px"></div>`;
+const P=[
+{id:'f1-battery',cls:'p',html:`${deco}
+<div class="blob" style="width:760px;height:760px;right:-180px;top:470px;background:#ffd43b"></div>
+<div class="blob" style="width:560px;height:560px;right:-80px;top:570px;background:#fff;opacity:.95"></div>
+<div class="kick">BATTERY INAISHA HARAKA?</div>
+<div class="h">Jaribu hizi<br><span class="y">kwanza.</span></div>
+<div class="ticks" style="top:440px"><div class="tick"><b>1</b>Punguza brightness</div><div class="tick"><b>2</b>Washa battery saver</div><div class="tick"><b>3</b>Check app inakula battery</div><div class="tick"><b>4</b>Bado? Ona fundi verified</div></div>
+<img class="prod" src="phonehand.png" style="width:540px;right:0px;top:640px;transform:rotate(-6deg)">
+${foot('Pata fundi')}`},
+{id:'f2-gift',cls:'p',html:`${deco}
+<div class="blob" style="width:820px;height:820px;left:-200px;top:660px;background:#fff;opacity:.95"></div>
+<div class="kick">ZAWADI YA CHRISTMAS?</div>
+<div class="h">Gadget gift,<br><span class="y">nunua smart.</span></div>
+<div class="tip" style="top:470px;left:auto;right:60px;width:520px;font-size:32px;padding:30px 34px">1. Test kabla <b>ulipe</b><br>2. Uliza <b>warranty</b><br>3. <b>Charger original</b> iwe ndani<br>4. Itisha <b>risiti</b></div>
+<img class="prod" src="earbuds.png" style="width:380px;left:60px;top:800px;transform:rotate(-8deg)">
+<img class="prod" src="watch.png" style="width:330px;left:420px;top:860px;transform:rotate(8deg)">
+<img class="prod" src="controller.png" style="width:420px;right:30px;top:860px;transform:rotate(-6deg)">
+${foot('Shop sasa')}`},
+{id:'f3-fundi',cls:'p',html:`${deco}
+<div class="blob" style="width:700px;height:700px;right:-200px;top:420px;background:#ffd43b"></div>
+<div class="blob" style="width:560px;height:560px;left:-140px;top:780px;background:#fff;opacity:.95"></div>
+<div class="kick">MAFUNDI WA SIMU &amp; LAPTOP</div>
+<div class="h">Wateja wako<br><span class="y">online.</span></div>
+<div class="sub" style="top:440px">Page ya bure ya repair shop yako. Wateja wanakupata, wanakuWhatsApp direct, na reviews zinajenga trust.</div>
+<img class="prod" src="laptop.png" style="width:600px;left:20px;top:800px;transform:rotate(-4deg)">
+<img class="prod" src="phones.png" style="width:420px;right:30px;top:700px;transform:rotate(8deg)">
+${foot('Jiunge bure')}`},
+{id:'s01-monday',cls:'s navy',html:`${sdeco}<div class="kick">MONDAY MOOD</div><div class="h" style="font-size:140px">Simu<br><span class="y">inahang?</span></div>
+<div class="tip" style="top:860px">Ipe <b>restart</b> mara moja kwa wiki. Inaclear memory na inarudi kuwa fast.</div>
+<img class="prod" src="phonehand.png" style="width:600px;left:240px;top:1200px;transform:rotate(-6deg)">${foot('Tips zaidi')}`},
+{id:'s02-protector',cls:'s',html:`${sdeco}<div class="kick">QUICK TIP</div><div class="h" style="font-size:140px">Screen<br>protector<br><span class="y">imepasuka?</span></div>
+<div class="tip" style="top:860px">Ibadilishe mapema. Protector iliyopasuka haiprotect screen, na <b>tempered glass</b> ni bei poa kuliko screen mpya.</div>
+<img class="prod" src="phones.png" style="width:640px;left:220px;top:1240px;transform:rotate(4deg)">${foot('Tips zaidi')}`},
+{id:'s03-joto-sw',cls:'s navy',html:`${sdeco}<div class="kick">KWA KISWAHILI</div><div class="h" style="font-size:140px">Simu inapata<br><span class="y">joto sana?</span></div>
+<div class="tip" style="top:660px">Toa cover unapochaji, usiitumie ikiwa kwa chaji, na <b>usiiache kwenye jua</b>.</div>
+<img class="prod" src="phonehand.png" style="width:600px;left:240px;top:1080px;transform:rotate(6deg)">${foot('Uliza AI')}`},
+{id:'s04-bei',cls:'s',html:`${sdeco}<div class="kick">SELLER TIP</div><div class="h" style="font-size:140px">Weka bei<br><span class="y">wazi.</span></div>
+<div class="tip" style="top:700px">"DM for price" inafukuza wateja. Bei ikionekana, buyer anaamua <b>haraka</b> na anakuWhatsApp ready kununua.</div>
+<img class="prod" src="headphones.png" style="width:600px;left:240px;top:1160px;transform:rotate(-6deg)">${foot('Anza kuuza')}`},
+{id:'s05-charger',cls:'s navy',html:`${sdeco}<div class="kick">CHRISTMAS SHOPPING</div><div class="h" style="font-size:140px">Charger<br><span class="y">feki?</span><br>Hapana.</div>
+<div class="tip" style="top:860px">Charger ya bei rahisi sana inaweza <b>kuharibu battery</b>. Nunua original ama brand inayojulikana.</div>
+<img class="prod" src="phones.png" style="width:640px;left:220px;top:1230px;transform:rotate(-4deg)">${foot('Nunua smart')}`},
+{id:'s06-wifi',cls:'s',html:`${sdeco}<div class="kick">QUICK TIP</div><div class="h" style="font-size:140px">Wi-Fi<br>iko<br><span class="y">slow?</span></div>
+<div class="tip" style="top:860px">Zima router <b>sekunde 30</b>, iwashe tena. Iweke juu, katikati ya nyumba, mbali na kuta nene.</div>
+<img class="prod" src="laptop.png" style="width:760px;left:160px;top:1240px">${foot('Uliza AI')}`},
+{id:'s07-poll',cls:'s navy',html:`${sdeco}<div class="kick">CHAGUA MOJA</div><div class="h" style="font-size:150px">iPhone<br><span class="y">ama</span><br>Android?</div>
+<div class="tip" style="top:860px">Team gani wewe? Tuambie <b>kwa nini</b> kwa WhatsApp 0735 114714.</div>
+<img class="prod" src="phones.png" style="width:640px;left:220px;top:1220px;transform:rotate(-6deg)">${foot('Chat na sisi')}`},
+{id:'s08-backup',cls:'s',html:`${sdeco}<div class="kick">KABLA YA REPAIR</div><div class="h" style="font-size:140px">Backup<br><span class="y">kwanza.</span></div>
+<div class="steps" style="top:640px"><div class="step"><i>1</i>Backup picha na contacts</div><div class="step"><i>2</i>Toa SIM na memory card</div><div class="step"><i>3</i>Uliza bei kabla kazi ianze</div></div>
+<img class="prod" src="phonehand.png" style="width:560px;left:260px;top:1200px;transform:rotate(-6deg)">${foot('Pata fundi')}`},
+{id:'s09-ai-sw',cls:'s navy',html:`${sdeco}<div class="kick">KWA KISWAHILI</div><div class="h" style="font-size:140px">Uliza AI,<br><span class="y">ni bure.</span></div>
+<div class="tip" style="top:660px">Eleza shida ya simu ama laptop. Utapata ushauri <b>sasa hivi</b>, kabla ya kumlipa mtu.</div>
+<img class="prod" src="laptop.png" style="width:820px;left:130px;top:1080px">${foot('Jaribu')}`},
+{id:'s10-laptop-joto',cls:'s',html:`${sdeco}<div class="kick">QUICK TIP</div><div class="h" style="font-size:140px">Laptop<br>inapata<br><span class="y">joto?</span></div>
+<div class="tip" style="top:860px">Itumie kwa <b>meza</b>, sio kitanda ama blanket. Vents zikiblock, inaslow na inaharibika haraka.</div>
+<img class="prod" src="laptop.png" style="width:780px;left:150px;top:1250px;transform:rotate(-3deg)">${foot('Tips zaidi')}`},
+{id:'s11-shops',cls:'s navy',html:`${sdeco}<div class="kick">WENYE MADUKA &amp; MAFUNDI</div><div class="h" style="font-size:150px">Wateja<br>wanakutafuta<br><span class="y">online.</span></div>
+<div class="sub" style="top:800px">Page ya bure. Wateja wanakupata na kukuWhatsApp direct.</div>
+<img class="prod" src="headphones.png" style="width:600px;left:240px;top:1120px;transform:rotate(-6deg)">${foot('Jiunge bure')}`},
+{id:'s12-night',cls:'s',html:`${sdeco}<div class="kick">KABLA ULALE</div><div class="h" style="font-size:140px">Usichaji<br>simu<br><span class="y">chini ya<br>mto.</span></div>
+<div class="tip" style="top:1080px">Inapata joto na ni hatari. Iweke kwa <b>meza</b>, mahali hewa inapita.</div>
+<img class="prod" src="phonehand.png" style="width:440px;left:320px;top:1330px;transform:rotate(6deg)">${foot('Tips zaidi')}`},
+];
+document.getElementById('root').innerHTML=P.map(p=>`<div class="${p.cls}" id="${p.id}">${p.html}</div>`).join('');
+</script></body></html>
