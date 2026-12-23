@@ -14,8 +14,8 @@ import { verifyWithFirebase, type Verify } from './handler.js';
 
 const SESSION_ID = /^[A-Za-z0-9_-]{1,64}$/;
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
-/** 12 characters nobody can guess, without look-alikes such as 0 and O. */
-const newShareId = () => Array.from({ length: 12 }, () => LETTERS[randomInt(LETTERS.length)]).join('');
+/** 7 characters: short to send, and over a trillion possibilities, so not worth guessing, without look-alikes such as 0 and O. */
+const newShareId = () => Array.from({ length: 7 }, () => LETTERS[randomInt(LETTERS.length)]).join('');
 
 /** What goes public, field by field, so nothing added to a session later leaks out by itself. */
 export function publicCopy(session: DocumentData): SharedAnswer {

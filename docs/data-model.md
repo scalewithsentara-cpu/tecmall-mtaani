@@ -344,9 +344,9 @@ A gadget someone saved, with its check-ups. Only the owner reads it; admins cann
 
 ### 3.21 `sharedAnswers/{shareId}` (answers people shared)
 
-A copy of one answer, made when the person who asked taps "Make a link to share". `techmtaani.online/a/{shareId}` opens it (`SharedAnswerPage`) and invites the visitor to ask their own. The server writes it (`PUT /api/diagnose`) and removes it (`DELETE /api/diagnose`, also when the question is deleted), and keeps the id on the session as `shareId`.
+A copy of one answer, made when the person who asked turns on "Share this answer" (off by default). `techmtaani.online/a/{shareId}` opens it (`SharedAnswerPage`) and invites the visitor to ask their own. The server writes it (`PUT /api/diagnose`) and removes it (`DELETE /api/diagnose`, also when the question is deleted), and keeps the id on the session as `shareId`.
 
-It holds `device` (kind, brand, model), `locale`, `createdAt` and `result` without `model` and `followUpQuestions`, copied field by field by `publicCopy`. It never holds the uid, the session id, the question or the photos. Rules: anyone may `get` one by its unguessable 12-character id; nobody may list them; clients never write. Pages carry `X-Robots-Tag: noindex`, so search engines leave them out.
+It holds `device` (kind, brand, model), `locale`, `createdAt` and `result` without `model` and `followUpQuestions`, copied field by field by `publicCopy`. It never holds the uid, the session id, the question or the photos. Rules: anyone may `get` one by its random 7-character id; nobody may list them; clients never write. Pages carry `X-Robots-Tag: noindex`, so search engines leave them out.
 
 Visits, and the questions those visitors ask, are counted in `refStats` under `answer`.
 

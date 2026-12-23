@@ -73,13 +73,8 @@ type Strings = {
   shareTitle: string;
   /** What others will and will not see. */
   sharePrivacy: string;
-  shareMake: string;
-  shareMaking: string;
-  shareReady: string;
   shareCopy: string;
   shareCopied: string;
-  sharePreview: string;
-  shareStop: string;
   shareFailed: string;
   sharedTitle: string;
   sharedSubtitle: string;
@@ -216,14 +211,9 @@ const en: Strings = {
   findPro: 'Find a professional nearby',
   share: 'Send to WhatsApp',
   shareTitle: 'Share this answer',
-  sharePrivacy: 'Anyone with the link can see your gadget and this answer. Your name, your question and your photos stay private. Read the answer first, in case it repeats something personal.',
-  shareMake: 'Make a link to share',
-  shareMaking: 'Making your link...',
-  shareReady: 'Your link is ready',
-  shareCopy: 'Copy link',
+  sharePrivacy: 'Get a link to send. Your name, question and photos stay private.',
+  shareCopy: 'Copy',
   shareCopied: 'Copied',
-  sharePreview: 'See what others see',
-  shareStop: 'Stop sharing',
   shareFailed: "That didn't work. Check your internet and try again.",
   sharedTitle: 'A gadget question, answered',
   sharedSubtitle: 'Someone asked TechMtaani and shared the answer.',
@@ -392,14 +382,9 @@ const sw: Strings = {
   findPro: 'Tafuta fundi karibu nawe',
   share: 'Tuma kwa WhatsApp',
   shareTitle: 'Shiriki jibu hili',
-  sharePrivacy: 'Yeyote mwenye link ataona kifaa chako na jibu hili. Jina lako, swali lako na picha zako zitabaki siri. Soma jibu kwanza, isije likawa limerudia jambo lako la binafsi.',
-  shareMake: 'Tengeneza link ya kushiriki',
-  shareMaking: 'Tunatengeneza link...',
-  shareReady: 'Link yako iko tayari',
-  shareCopy: 'Nakili link',
+  sharePrivacy: 'Pata link ya kutuma. Jina, swali na picha zako zitabaki siri.',
+  shareCopy: 'Nakili',
   shareCopied: 'Imenakiliwa',
-  sharePreview: 'Ona wanachoona wengine',
-  shareStop: 'Acha kushiriki',
   shareFailed: 'Haikufaulu. Angalia intaneti yako ujaribu tena.',
   sharedTitle: 'Swali la kifaa, limejibiwa',
   sharedSubtitle: 'Mtu aliuliza TechMtaani na akashiriki jibu.',

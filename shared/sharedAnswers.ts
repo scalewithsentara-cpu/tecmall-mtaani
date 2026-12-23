@@ -16,7 +16,7 @@ export type SharedAnswer = {
 /** The ?ref= code that counts people who arrive through a shared answer (Admin > Group links). */
 export const SHARED_ANSWER_REF = 'answer';
 
-const SHARE_ID = /^[A-Za-z0-9]{12}$/;
+const SHARE_ID = /^[A-Za-z0-9]{7}$/;
 export const isShareId = (id: string): boolean => SHARE_ID.test(id);
 
 export const sharedAnswerUrl = (id: string): string => `${SITE_URL}/a/${id}`;
