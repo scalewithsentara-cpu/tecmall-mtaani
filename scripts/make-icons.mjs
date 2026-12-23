@@ -1,4 +1,4 @@
-// Renders the PNG app icons in public/icons/ (and og-default.png) from public/favicon.svg.
+// Renders the PNG app icons in public/icons/ (and the og-home.jpg link preview) from public/favicon.svg.
 // Run with: node scripts/make-icons.mjs   (needs Playwright's Chromium)
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -29,16 +29,23 @@ for (const [file, markup, size] of out) {
   await page.screenshot({ path: `public/${file}`, omitBackground: true });
 }
 
-// Link preview image (WhatsApp, Facebook...) at 1200x630.
+// Link preview picture (WhatsApp, Facebook...) at 1200x630: the top of the home page, simplified so it
+// still reads at phone size. A JPEG, because WhatsApp skips large files. When the picture changes, give
+// the file a new name (here, index.html and server/shops/preview.ts): the apps cache it by address.
+const woman = readFileSync(new URL('../public/photos/hero-woman.webp', import.meta.url)).toString('base64');
 await page.setViewportSize({ width: 1200, height: 630 });
-await page.setContent(`<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;800&display=swap" rel="stylesheet">
-<style>body{margin:0;width:1200px;height:630px;background:#10234A;font-family:Outfit,sans-serif;position:relative;overflow:hidden}
-.c{position:absolute;right:-160px;top:-260px;width:660px;height:660px;border-radius:50%;background:#0d388f}
-.row{position:absolute;left:90px;top:184px;display:flex;align-items:center;gap:30px}.row svg{width:130px;height:130px}
-h1{margin:0;font-size:96px;font-weight:800;color:#fff;letter-spacing:-1px}h1 span{color:#FFD43B}
-p{position:absolute;left:90px;top:344px;margin:0;font-size:40px;line-height:1.3;color:#d6deef;width:860px}
-.u{position:absolute;left:90px;bottom:62px;font-size:30px;font-weight:800;color:#FFD43B}</style>
-<div class="c"></div><div class="row">${svg}<h1>Tech<span>Mtaani</span></h1></div>
-<p>Diagnose gadget problems, find nearby repair shops and buy from trusted sellers.</p><div class="u">techmtaani.online</div>`, { waitUntil: 'networkidle' });
-await page.screenshot({ path: 'public/og-default.png' });
+await page.setContent(`<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>*{box-sizing:border-box}body{margin:0;width:1200px;height:630px;background:#FFD43B;font-family:Outfit,sans-serif;color:#10234A;position:relative;overflow:hidden}
+.bar{position:absolute;inset:0 0 auto;height:104px;background:#1B2D55;display:flex;align-items:center;justify-content:space-between;padding:0 56px}
+.logo{display:flex;align-items:center;gap:16px;font-size:48px;font-weight:700;letter-spacing:-1px;color:#fff}.logo svg{width:68px;height:68px}.logo b{color:#FFD43B;font-weight:700}
+.url{font-size:30px;font-weight:500;color:#fff}
+h1{position:absolute;left:56px;top:150px;margin:0;font-size:92px;line-height:1.02;font-weight:700;letter-spacing:-3px}
+.ask{position:absolute;left:56px;top:466px;width:570px;height:100px;border-radius:26px;background:#fff;box-shadow:0 4px 0 rgba(16,35,74,.14);display:flex;align-items:center;justify-content:space-between;padding:0 14px 0 28px;font-size:32px;color:#46536F}
+.ask b{background:#075BFF;color:#fff;font-weight:600;border-radius:18px;padding:16px 28px}
+.w{position:absolute;right:20px;bottom:0;height:510px}</style>
+<img class="w" src="data:image/webp;base64,${woman}">
+<div class="bar"><div class="logo">${svg}<span>Tech<b>Mtaani</b></span></div><div class="url">techmtaani.online</div></div>
+<h1>Ask anything<br>about your<br>gadget</h1>
+<div class="ask">Battery at 76%, is it okay?<b>Ask</b></div>`, { waitUntil: 'networkidle' });
+await page.screenshot({ path: 'public/og-home.jpg', type: 'jpeg', quality: 88 });
 await browser.close();
