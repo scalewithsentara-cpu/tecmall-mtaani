@@ -2,6 +2,7 @@ import { FieldValue, Timestamp, type DocumentData, type Firestore } from 'fireba
 import {
   MAX_ATTACHMENTS,
   MAX_IMAGE_BYTES,
+  toIntent,
   toLocale,
   type DiagnoseErrorCode,
 } from '../../shared/diagnostics.js';
@@ -152,11 +153,12 @@ export async function runDiagnosis(deps: Deps, caller: Caller, sessionId: string
       images,
     });
     const { text, model: answeredBy } = typeof reply === 'object' ? reply : { text: reply, model: model.id };
-    const result = normalizeResult(parseModelJson(text), { model: answeredBy, locale });
+    const result = normalizeResult(parseModelJson(text), { model: answeredBy, locale, intent: toIntent(session.intent) });
     await ref.update({
       status: 'completed',
       result: { ...result, analysedAt: FieldValue.serverTimestamp() },
-      followUpAt: Timestamp.fromMillis(now().getTime() + FOLLOW_UP_MS),
+      // Only a problem can be "solved", so only problems get the follow-up question.
+      ...(result.intent === 'problem' && { followUpAt: Timestamp.fromMillis(now().getTime() + FOLLOW_UP_MS) }),
       updatedAt: FieldValue.serverTimestamp(),
     });
     return { ok: true, status: 'completed' };

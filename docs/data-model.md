@@ -174,14 +174,15 @@ One document per problem a person brings to TechMtaani.
 |---|---|---|---|
 | `uid` | string | client | owner |
 | `device` | map | client | `categoryId`, `brand`, `model`, `description` |
-| `problem` | string ≤4000 | client | what the person typed |
+| `intent` | string, optional | client | `problem` \| `health` \| `meaning` \| `buying`: the kind of question the person picked. Missing means they did not pick one |
+| `problem` | string ≤4000 | client | what the person typed or tapped |
 | `attachmentPaths` | array ≤5 (app sends ≤3) | client | Vercel Blob paths under `diagnostics/{uid}/{sessionId}/`, returned by `/api/diagnosis-photos` |
 | `locale` | string | client | e.g. `en-KE`, `sw-KE` |
 | `status` | `submitted` → `analysing` → `completed` \| `failed` | client sets `submitted` only, then *server* | |
 | `result` | map | *server* | see below |
 | `feedback` | map | owner | `helpful` (bool), `rating` 1–5, `comment`, `submittedAt` |
 | `outcome` | map | owner | SAO, see section 5 |
-| `followUpAt` | ts | *server* | when to ask "did this solve it?" |
+| `followUpAt` | ts | *server* | when to ask "did this solve it?"; set for problems only |
 | `review` | map | *admin* | `flagged`, `note`, `reviewedBy`, `reviewedAt` for AI quality review |
 | `createdAt`, `updatedAt` | ts | | |
 
@@ -199,6 +200,10 @@ One document per problem a person brings to TechMtaani.
   suggestedServiceCategoryIds: ["phone-screen-repair"],
   confidence: "low" | "medium" | "high",
   disclaimer: "This is guidance, not a definitive technical assessment.",
+  intent: "problem",              // the kind of question the AI answered; missing on old answers
+  verdict: "good" | "watch" | "act" | "unknown" | null, // null for problems
+  findings: [ { title: "Battery", status: "watch", detail: "…" } ], // empty for problems
+  considerReplacing: false,       // repair probably not worth it
   inScope: true,                  // false when the request is not a gadget problem
   safetyWarning: "…" | null,      // swollen battery, burning smell, liquid + power
   followUpQuestions: ["…"],       // up to 3, asked when the model is unsure

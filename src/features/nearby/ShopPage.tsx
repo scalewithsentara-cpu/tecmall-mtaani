@@ -180,7 +180,7 @@ export function DiagnosisNote({ d }: { d: DiagnosisContext }) {
     <p className="flex items-start gap-2 rounded-xl bg-brand-blue-50 p-3 text-sm text-brand-navy">
       <Stethoscope className="mt-0.5 h-4 w-4 shrink-0 text-brand-blue" aria-hidden="true" />
       <span>
-        Your Smart Diagnostics result{d.device ? ` for your ${d.device}` : ''} will be shared with your enquiry, so the shop knows what's wrong before you arrive.
+        Your TechMtaani answer{d.device ? ` for your ${d.device}` : ''} will be shared with your enquiry, so the shop knows what you need before you arrive.
       </span>
     </p>
   );

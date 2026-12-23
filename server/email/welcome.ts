@@ -163,7 +163,7 @@ export function customerWelcome({ name, siteUrl }: { name?: string | null; siteU
       'Here are three things you can do today:',
     ],
     steps: [
-      { title: 'Find out what is wrong', text: 'Describe the problem (in English or Kiswahili) and Smart Diagnostics tells you the likely cause, what you can try yourself, and a fair repair price.', href: `${siteUrl}/diagnostics`, cta: 'Check my gadget' },
+      { title: 'Ask anything about your gadget', text: 'Ask what is wrong, how healthy it is, or what a message means, in English or Kiswahili. You get a clear answer and what you can try yourself.', href: `${siteUrl}/diagnostics`, cta: 'Check my gadget' },
       { title: 'Find a repairer near you', text: 'See repair shops around you with their services, prices and hours. Call, WhatsApp or send an enquiry.', href: `${siteUrl}/nearby`, cta: 'Find nearby shops' },
       { title: 'Buy from trusted sellers', text: 'Compare phones, laptops and accessories from local shops before you go.', href: `${siteUrl}/marketplace`, cta: 'Browse the Marketplace' },
     ],

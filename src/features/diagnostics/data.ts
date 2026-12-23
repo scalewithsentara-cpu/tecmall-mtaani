@@ -19,6 +19,7 @@ import type {
   DeviceCategoryId,
   DiagnoseErrorCode,
   DiagnosisResult,
+  Intent,
   Locale,
   OutcomeStatus,
   SessionStatus,
@@ -30,6 +31,8 @@ export type Session = {
   id: string;
   uid: string;
   device: { categoryId: DeviceCategoryId | null; brand: string | null; model: string | null; description: string | null };
+  /** The kind of question the person picked, if any. The answer's own kind is result.intent. */
+  intent?: Intent;
   problem: string;
   attachmentPaths: string[];
   locale: Locale;
@@ -54,6 +57,7 @@ function requireDb() {
 
 export type NewSession = {
   device: Session['device'];
+  intent: Intent | null;
   problem: string;
   locale: Locale;
   images: Blob[];
@@ -94,6 +98,7 @@ export async function createSession(user: User, input: NewSession): Promise<stri
     uid: user.uid,
     device: input.device,
     problem: input.problem,
+    ...(input.intent && { intent: input.intent }),
     attachmentPaths,
     locale: input.locale,
     status: 'submitted',

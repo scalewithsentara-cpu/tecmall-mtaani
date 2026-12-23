@@ -7,14 +7,14 @@ type Topic = { icon: LucideIcon; title: string; body: string; link: { to: string
 const topics: Topic[] = [
   {
     icon: Stethoscope,
-    title: 'Find out what is wrong with a gadget',
-    body: 'Open Smart Diagnostics, describe your device and the problem in English or Kiswahili. You get likely causes, safe things to try and whether it needs a professional.',
-    link: { to: '/diagnostics', label: 'Start a diagnosis' },
+    title: 'Ask about a gadget',
+    body: 'Open Ask and choose what you want to know: what is wrong, how healthy it is, what a message means, or what to check before you buy. Write in English or Kiswahili, or send a photo. You get a clear answer and safe next steps.',
+    link: { to: '/diagnostics', label: 'Ask a question' },
   },
   {
     icon: MapPin,
     title: 'Get a gadget repaired',
-    body: 'Nearby Services lists repair shops by area and service. Open a shop to see its prices, then call, WhatsApp or send an enquiry. You can share your diagnosis so they know the problem before you arrive.',
+    body: 'Nearby Services lists repair shops by area and service. Open a shop to see its prices, then call, WhatsApp or send an enquiry. You can share your answer from TechMtaani so they know the problem before you arrive.',
     link: { to: '/nearby', label: 'Find a repair shop' },
   },
   {

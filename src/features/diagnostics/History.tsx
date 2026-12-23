@@ -32,6 +32,7 @@ export function History({ t }: { t: Strings }) {
           const due =
             s.status === 'completed' &&
             s.result?.inScope !== false &&
+            (s.result?.intent ?? 'problem') === 'problem' &&
             (!s.outcome || s.outcome.status === 'pending') &&
             (s.followUpAt?.toMillis() ?? Infinity) <= now;
           return (
@@ -39,8 +40,9 @@ export function History({ t }: { t: Strings }) {
               <Link to={`/diagnostics/${s.id}`} className="card tap flex items-center gap-3 py-3 transition hover:ring-brand-blue/40">
                 <span className="min-w-0 flex-1">
                   <span className="block text-xs text-ink-muted">
-                    {[s.device?.categoryId && t.devices[s.device.categoryId], s.device?.brand, s.device?.model].filter(Boolean).join(' · ')}
-                    {s.createdAt && ` · ${s.createdAt.toDate().toLocaleDateString()}`}
+                    {[s.device?.categoryId && t.devices[s.device.categoryId], s.device?.brand, s.device?.model, s.createdAt?.toDate().toLocaleDateString()]
+                      .filter(Boolean)
+                      .join(' · ')}
                   </span>
                   <span className="block truncate font-medium">{s.problem}</span>
                 </span>

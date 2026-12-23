@@ -231,6 +231,12 @@ describe('diagnosticSessions', () => {
     await assertFails(setDoc(doc(db('alice'), 'diagnosticSessions/d3'), session('mo')));
   });
 
+  test('a session may say what kind of question it is, from the known list only', async () => {
+    await assertSucceeds(setDoc(doc(db('alice'), 'diagnosticSessions/d1'), session('alice', { intent: 'health' })));
+    await assertFails(setDoc(doc(db('alice'), 'diagnosticSessions/d2'), session('alice', { intent: 'recipe' })));
+    await assertFails(setDoc(doc(db('alice'), 'diagnosticSessions/d3'), session('alice', { intent: null })));
+  });
+
   test('sessions are private', async () => {
     await seed(env, { 'diagnosticSessions/d1': { ...session('alice'), createdAt: new Date(), updatedAt: new Date() } });
     await assertSucceeds(getDoc(doc(db('alice'), 'diagnosticSessions/d1')));
