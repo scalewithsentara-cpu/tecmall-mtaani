@@ -54,76 +54,82 @@ export function GadgetView({ gadgets, locale, t }: { gadgets: Gadget[]; locale: 
         </div>
 
         {now && level ? (
-          <>
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-              <BatteryMeter percent={now.battery} large />
-              <div className="min-w-0">
-                <p className="text-sm text-ink-muted">{t.battery}</p>
-                <p className="text-4xl font-bold leading-none">{now.battery}%</p>
-                <p className="mt-1 font-semibold">{t.level[level]}</p>
+          <div className="grid items-center gap-x-10 gap-y-5 lg:grid-cols-2">
+            <div className="space-y-5">
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+                <BatteryMeter percent={now.battery} large />
+                <div className="min-w-0">
+                  <p className="text-sm text-ink-muted">{t.battery}</p>
+                  <p className="text-4xl font-bold leading-none">{now.battery}%</p>
+                  <p className="mt-1 font-semibold">{t.level[level]}</p>
+                </div>
               </div>
+              <p className="max-w-prose">
+                {t.levelBody[level]}
+                {drop != null && ` ${(drop > 0 ? t.dropped.replace('{n}', String(drop)) : t.steady).replace('{date}', shortDay(points[0].at, locale))}`}
+              </p>
+              {level === 'worn' && (
+                <Link to="/nearby?categories=battery-replacement" className="btn-accent">
+                  <MapPin className="h-4 w-4" aria-hidden="true" /> {t.findBattery}
+                </Link>
+              )}
             </div>
-            <p className="max-w-prose">
-              {t.levelBody[level]}
-              {drop != null && ` ${(drop > 0 ? t.dropped.replace('{n}', String(drop)) : t.steady).replace('{date}', shortDay(points[0].at, locale))}`}
-            </p>
-            <div className="max-w-2xl">
+            <div className="w-full max-w-md">
               <BatteryChart checks={g.checks} locale={locale} t={t} />
             </div>
-            {level === 'worn' && (
-              <Link to="/nearby?categories=battery-replacement" className="btn-accent">
-                <MapPin className="h-4 w-4" aria-hidden="true" /> {t.findBattery}
-              </Link>
-            )}
-          </>
+          </div>
         ) : (
           hasBattery && <p className="text-ink-muted">{t.batteryUnknown}</p>
         )}
       </section>
 
-      <QuickCheck key={g.id} gadget={g} hasBattery={hasBattery} t={t} />
+      <div className="grid items-start gap-5 lg:grid-cols-2">
+        <div className="space-y-5">
+          <QuickCheck key={g.id} gadget={g} hasBattery={hasBattery} t={t} />
 
-      <div className="grid gap-2 sm:grid-cols-2">
-        <Link to="/diagnostics?ask=health" state={askState(g)} className="btn-ghost">
-          {t.fullCheck}
-        </Link>
-        <Link to="/diagnostics" state={askState(g)} className="btn-ghost">
-          {t.ask}
-        </Link>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <Link to="/diagnostics?ask=health" state={askState(g)} className="btn-ghost">
+              {t.fullCheck}
+            </Link>
+            <Link to="/diagnostics" state={askState(g)} className="btn-ghost">
+              {t.ask}
+            </Link>
+          </div>
+        </div>
+
+        {g.checks.length > 0 && (
+          <section className="card">
+            <h2 className="font-bold">{t.history}</h2>
+            <ul className="mt-1 divide-y divide-brand-navy/8">
+              {[...g.checks].reverse().map((c) => {
+                const row = (
+                  <>
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-semibold">{shortDay(c.at, locale)}</span>
+                      <span className="block text-sm text-ink-muted">{c.sessionId ? t.full : t.quick}</span>
+                    </span>
+                    <span className="text-right text-sm">
+                      {c.battery != null && <span className="block text-base font-bold">{c.battery}%</span>}
+                      {c.verdict && <span className="block text-ink-muted">{t.verdict[c.verdict]}</span>}
+                    </span>
+                  </>
+                );
+                return (
+                  <li key={`${c.at}-${c.sessionId}`}>
+                    {c.sessionId ? (
+                      <Link to={`/diagnostics/${c.sessionId}`} className="flex items-center gap-3 py-3 hover:text-brand-blue">
+                        {row}
+                      </Link>
+                    ) : (
+                      <span className="flex items-center gap-3 py-3">{row}</span>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
       </div>
-
-      {g.checks.length > 0 && (
-        <section className="card">
-          <h2 className="font-bold">{t.history}</h2>
-          <ul className="mt-1 divide-y divide-brand-navy/8">
-            {[...g.checks].reverse().map((c) => {
-              const row = (
-                <>
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-semibold">{shortDay(c.at, locale)}</span>
-                    <span className="block text-sm text-ink-muted">{c.sessionId ? t.full : t.quick}</span>
-                  </span>
-                  <span className="text-right text-sm">
-                    {c.battery != null && <span className="block text-base font-bold">{c.battery}%</span>}
-                    {c.verdict && <span className="block text-ink-muted">{t.verdict[c.verdict]}</span>}
-                  </span>
-                </>
-              );
-              return (
-                <li key={`${c.at}-${c.sessionId}`}>
-                  {c.sessionId ? (
-                    <Link to={`/diagnostics/${c.sessionId}`} className="flex items-center gap-3 py-3 hover:text-brand-blue">
-                      {row}
-                    </Link>
-                  ) : (
-                    <span className="flex items-center gap-3 py-3">{row}</span>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      )}
 
       {last?.verdict === 'good' && (
         <section className="card flex flex-wrap items-center justify-between gap-3">
@@ -231,7 +237,14 @@ function QuickCheck({ gadget: g, hasBattery, t }: { gadget: Gadget; hasBattery: 
             {t.batteryHint}
           </span>
           <span className="relative mt-2 block max-w-36">
-            <input className="input pr-10 text-xl font-bold" inputMode="numeric" value={battery} onChange={(e) => setBattery(e.target.value)} maxLength={4} aria-describedby="battery-hint" />
+            <input
+              className="input pr-10 text-xl font-bold"
+              inputMode="numeric"
+              value={battery}
+              onChange={(e) => setBattery(e.target.value)}
+              maxLength={4}
+              aria-describedby="battery-hint"
+            />
             <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-xl font-bold text-ink-muted" aria-hidden="true">
               %
             </span>

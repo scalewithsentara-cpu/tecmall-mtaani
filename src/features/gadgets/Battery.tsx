@@ -18,9 +18,10 @@ export function BatteryMeter({ percent, large = false }: { percent: number | nul
   );
 }
 
-const W = 600;
-const H = 190;
-const PAD = { left: 44, right: 56, top: 18, bottom: 30 };
+// Drawn at about phone width, so the labels stay readable there.
+const W = 340;
+const H = 170;
+const PAD = { left: 40, right: 46, top: 12, bottom: 26 };
 
 /** Battery health over time. The list of check-ups under it holds the same numbers as text. */
 export function BatteryChart({ checks, locale, t }: { checks: readonly GadgetCheck[]; locale: Locale; t: GadgetStrings }) {
@@ -38,28 +39,28 @@ export function BatteryChart({ checks, locale, t }: { checks: readonly GadgetChe
       {[100, 80, low].map((v) => (
         <g key={v}>
           <line x1={PAD.left} x2={W - PAD.right} y1={y(v)} y2={y(v)} className="stroke-brand-navy/12" strokeWidth={1} />
-          <text x={PAD.left - 8} y={y(v) + 5} textAnchor="end" className="fill-ink-muted text-[15px]">
+          <text x={PAD.left - 8} y={y(v) + 5} textAnchor="end" className="fill-ink-muted text-[13px]">
             {v}%
           </text>
         </g>
       ))}
-      <polyline points={points.map((p) => `${x(p.at)},${y(p.battery)}`).join(' ')} fill="none" className="stroke-brand-blue" strokeWidth={3} strokeLinejoin="round" strokeLinecap="round" />
+      <polyline points={points.map((p) => `${x(p.at)},${y(p.battery)}`).join(' ')} fill="none" className="stroke-brand-blue" strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />
       {points.map((p) => (
         <g key={p.at}>
-          <circle cx={x(p.at)} cy={y(p.battery)} r={6} className="fill-brand-blue stroke-surface-raised" strokeWidth={2} />
+          <circle cx={x(p.at)} cy={y(p.battery)} r={4.5} className="fill-brand-blue stroke-surface-raised" strokeWidth={2} />
           {/* A bigger, invisible target so the reading is easy to point at. */}
-          <circle cx={x(p.at)} cy={y(p.battery)} r={18} fill="transparent">
+          <circle cx={x(p.at)} cy={y(p.battery)} r={16} fill="transparent">
             <title>{`${p.battery}%, ${shortDay(p.at, locale)}`}</title>
           </circle>
         </g>
       ))}
-      <text x={x(last.at) + 12} y={y(last.battery) + 6} className="fill-ink text-[18px] font-bold">
+      <text x={x(last.at) + 9} y={y(last.battery) + 5} className="fill-ink text-[15px] font-bold">
         {last.battery}%
       </text>
-      <text x={PAD.left} y={H - 6} className="fill-ink-muted text-[15px]">
+      <text x={PAD.left} y={H - 6} className="fill-ink-muted text-[13px]">
         {shortDay(first.at, locale)}
       </text>
-      <text x={W - PAD.right} y={H - 6} textAnchor="end" className="fill-ink-muted text-[15px]">
+      <text x={W - PAD.right} y={H - 6} textAnchor="end" className="fill-ink-muted text-[13px]">
         {shortDay(last.at, locale)}
       </text>
     </svg>
