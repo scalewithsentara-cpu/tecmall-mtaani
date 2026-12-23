@@ -5,7 +5,7 @@ import type { IncomingMessage } from 'node:http';
 
 /**
  * Serves the Vercel functions in api/ (api/<name>.ts at /api/<name>) during `npm run dev`, so they work
- * locally without the Vercel CLI. Server-only env vars (GEMINI_API_KEY, FIREBASE_*) are
+ * locally without the Vercel CLI. Server-only env vars (ANTHROPIC_API_KEY, FIREBASE_*) are
  * read from .env.local into process.env for the dev server only. They never reach the browser:
  * only VITE_* variables reach client code.
  */

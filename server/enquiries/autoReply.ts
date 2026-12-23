@@ -10,7 +10,8 @@ import {
   readAutoReplySettings,
   type ListingFact,
 } from '../../shared/autoReply.js';
-import { withFallback, DEFAULT_GEMINI_MODEL, DEFAULT_FALLBACK_MODELS } from '../diagnostics/gemini.js';
+import { DEFAULT_GEMINI_MODEL, DEFAULT_FALLBACK_MODELS } from '../diagnostics/gemini.js';
+import { withFallback } from '../diagnostics/model.js';
 
 /**
  * Instant replies (shared/autoReply.ts, docs/data-model.md 3.8.1). Called by /api/push when a

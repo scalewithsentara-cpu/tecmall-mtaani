@@ -25,7 +25,7 @@ Never commit `.env.local`. The live project's public web config (techmall-9d627)
 
 ### Live deployment
 
-Vercel project `tecmall-mtaani` (team `tecmtaani`) deploys every push to `main`. It needs two server-only variables, set in Vercel under Settings > Environment Variables: `GEMINI_API_KEY` and `FIREBASE_SERVICE_ACCOUNT` (the whole service account JSON). The site is served at https://techmtaani.online (and www), with tecmall-mtaani.vercel.app still working; every one of these domains must be listed in Firebase Authentication's authorized domains.
+Vercel project `tecmall-mtaani` (team `tecmtaani`) deploys every push to `main`. It needs three server-only variables, set in Vercel under Settings > Environment Variables: `ANTHROPIC_API_KEY` (Claude, for diagnoses), `GEMINI_API_KEY` (instant replies to enquiries) and `FIREBASE_SERVICE_ACCOUNT` (the whole service account JSON). The site is served at https://techmtaani.online (and www), with tecmall-mtaani.vercel.app still working; every one of these domains must be listed in Firebase Authentication's authorized domains.
 
 ## Scripts
 
@@ -83,10 +83,10 @@ This only shapes the UI. Enforcement lives in `firestore.rules` and `storage.rul
 
 ## Smart Diagnostics
 
-The first pillar (brief 2.1). A person picks a device, describes the problem and can add up to 3 photos or screenshots. Gemini suggests possible causes, each with a likelihood, safe steps in order, a confidence level, questions that would narrow it down, and whether to see a professional. Guests can try it: the app signs them in anonymously.
+The first pillar (brief 2.1). A person picks a device, describes the problem and can add up to 3 photos or screenshots. Claude suggests possible causes, each with a likelihood, safe steps in order, a confidence level, questions that would narrow it down, and whether to see a professional. Guests can try it: the app signs them in anonymously.
 
 ```
-browser                          Vercel function api/diagnose.ts            Gemini
+browser                          Vercel function api/diagnose.ts            Claude
   upload photos → Storage
   create diagnosticSessions/{id}  (status: submitted, checked by rules)
   POST /api/diagnose {id} ──────▶ verify ID token, check owner + daily quota,
@@ -99,10 +99,10 @@ browser                          Vercel function api/diagnose.ts            Gemi
 
 - The server is the only writer of `status` and `result`; the rules stop clients from faking a diagnosis.
 - Honesty is enforced in code as well as the prompt: no causes means low confidence, "high" needs a high-likelihood cause, a safety warning forces a professional recommendation, and the disclaimer is always ours, not the model's.
-- English and Kiswahili: the page has a language switch, and the session `locale` tells Gemini which to answer in.
-- Daily limits per person (guests 3, accounts 10) and across everyone (1000) keep the Gemini bill bounded. Counters live in `rateLimits`, which clients cannot touch.
+- English and Kiswahili: the page has a language switch, and the session `locale` tells Claude which to answer in.
+- Daily limits per person (guests 3, accounts 10) and across everyone (1000) keep the Claude bill bounded. Counters live in `rateLimits`, which clients cannot touch.
 
-**Setup:** add the server-only variables from `.env.example` (`GEMINI_API_KEY`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`, ...) to `.env.local` for local work and to the Vercel project for deploys. Enable **Anonymous** sign-in in Firebase Authentication for guest access. `npm run dev` serves `/api/diagnose` locally, so the Vercel CLI is not needed.
+**Setup:** add the server-only variables from `.env.example` (`ANTHROPIC_API_KEY`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`, ...) to `.env.local` for local work and to the Vercel project for deploys. Enable **Anonymous** sign-in in Firebase Authentication for guest access. `npm run dev` serves `/api/diagnose` locally, so the Vercel CLI is not needed.
 
 **Try it without a key:** run the emulators, set `DIAGNOSE_FAKE_AI=true` and `FIREBASE_PROJECT_ID=demo-techmall` in `.env.local`, and the server answers with a canned diagnosis. This only works with the emulators.
 

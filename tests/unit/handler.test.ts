@@ -15,7 +15,7 @@ const post = (body: unknown, token: string | null = 'tok') =>
   });
 
 describe('handleDiagnose', () => {
-  test('503 not_configured when the server has no Gemini key or Firebase credentials', async () => {
+  test('503 not_configured when the server has no AI key or Firebase credentials', async () => {
     const res = await handleDiagnose(post({ sessionId: 'a' }), null);
     expect(res.status).toBe(503);
     expect(await res.json()).toEqual({ ok: false, code: 'not_configured' });

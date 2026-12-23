@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { isOverloaded, withFallback } from '../../server/diagnostics/gemini.js';
+import { isOverloaded, withFallback } from '../../server/diagnostics/model.js';
 
 describe('isOverloaded', () => {
   test('spots Gemini overload and rate-limit errors', () => {

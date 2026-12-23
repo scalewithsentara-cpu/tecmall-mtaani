@@ -5,7 +5,7 @@ import {
   toLocale,
   type DiagnoseErrorCode,
 } from '../../shared/diagnostics.js';
-import type { DiagnoseModel, ModelImage } from './gemini.js';
+import type { DiagnoseModel, ModelImage } from './model.js';
 import { normalizeResult, parseModelJson } from './normalize.js';
 import { systemInstruction, userText, type SessionInput } from './prompt.js';
 
@@ -162,7 +162,7 @@ export async function runDiagnosis(deps: Deps, caller: Caller, sessionId: string
     return { ok: true, status: 'completed' };
   } catch (err) {
     console.error('diagnosis failed', { sessionId, error: err instanceof Error ? err.message : String(err) });
-    // The person got nothing, so give the try back (Gemini overload is common on the free tier).
+    // The person got nothing, so give the try back (for example, the AI was overloaded).
     const refund = { count: FieldValue.increment(-1) };
     await Promise.all([quotaRef.update(refund), globalRef.update(refund)]).catch(() => undefined);
     return fail('ai_failed', 502);
