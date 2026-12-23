@@ -33,6 +33,9 @@ export type Session = {
   device: { categoryId: DeviceCategoryId | null; brand: string | null; model: string | null; description: string | null };
   /** The kind of question the person picked, if any. The answer's own kind is result.intent. */
   intent?: Intent;
+  /** The saved gadget this is about, and the battery health typed in (My Gadgets). */
+  gadgetId?: string;
+  battery?: number;
   problem: string;
   attachmentPaths: string[];
   locale: Locale;
@@ -58,6 +61,8 @@ function requireDb() {
 export type NewSession = {
   device: Session['device'];
   intent: Intent | null;
+  gadgetId: string | null;
+  battery: number | null;
   problem: string;
   locale: Locale;
   images: Blob[];
@@ -99,6 +104,8 @@ export async function createSession(user: User, input: NewSession): Promise<stri
     device: input.device,
     problem: input.problem,
     ...(input.intent && { intent: input.intent }),
+    ...(input.gadgetId && { gadgetId: input.gadgetId }),
+    ...(input.battery && { battery: input.battery }),
     attachmentPaths,
     locale: input.locale,
     status: 'submitted',

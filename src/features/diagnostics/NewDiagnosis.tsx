@@ -13,13 +13,14 @@ import {
 import { auth } from '../../lib/firebase';
 import { useAuth } from '../auth/AuthProvider';
 import { ensureUserProfile } from '../auth/userProfile';
+import { parseBattery } from '../../../shared/gadgets';
 import { createSession, DiagnoseError, type Session } from './data';
 import { prepareImage } from './images';
 import type { Strings } from './i18n';
 import { AskSwitcher } from './AskDoors';
 import { composeQuestion, guidedQuestions, type Answers, type GuidedQuestion } from './questions';
 
-type Prefill = { device?: Session['device']; problem?: string };
+type Prefill = { device?: Session['device']; problem?: string; gadgetId?: string };
 
 type Photo = { blob: Blob; url: string };
 
@@ -41,7 +42,7 @@ export function NewDiagnosis({ locale, t }: { locale: Locale; t: Strings }) {
   const intent = toIntent(params.get('ask'));
   const [firstIntent] = useState(intent);
   // "Ask again with more detail" already holds the tapped answers as text.
-  const askingAgain = Boolean(prefill?.device) && intent === firstIntent;
+  const askingAgain = Boolean(prefill?.device && prefill.problem) && intent === firstIntent;
 
   const [category, setCategory] = useState<DeviceCategoryId | null>(prefill?.device?.categoryId ?? null);
   const [brand, setBrand] = useState(prefill?.device?.brand ?? '');
@@ -118,8 +119,13 @@ export function NewDiagnosis({ locale, t }: { locale: Locale; t: Strings }) {
       if (!current) throw new DiagnoseError('unauthenticated');
       await ensureUserProfile(current);
 
+      // Changing the device means it is no longer about the saved gadget.
+      const saved = prefill?.device;
+      const sameGadget = saved && saved.categoryId === device && (saved.brand ?? '') === brand.trim() && (saved.model ?? '') === model.trim();
       const id = await createSession(current, {
         intent,
+        gadgetId: (sameGadget && prefill?.gadgetId) || null,
+        battery: questions.some((q) => q.id === 'battery') ? parseBattery(answers.battery?.[0]) : null,
         device: { categoryId: device, brand: clean(brand, 60), model: clean(model, 80), description: null },
         problem: text.slice(0, MAX_PROBLEM_LENGTH),
         locale,

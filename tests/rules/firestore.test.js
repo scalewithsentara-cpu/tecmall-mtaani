@@ -217,6 +217,50 @@ describe('businesses and listings', () => {
 });
 
 // -------------------------------------------------------------- diagnostics
+describe('gadgets', () => {
+  const gadget = (uid, extra = {}) => ({
+    uid, categoryId: 'phone', brand: 'Apple', model: 'iPhone 12', name: null,
+    checks: [{ at: 1, battery: 76, verdict: 'watch', sessionId: null }],
+    nextCheckAt: new Date(), remindersOff: false, locale: 'en-KE', createdAt: now(), updatedAt: now(), ...extra,
+  });
+  const saved = (uid, extra) => ({ ...gadget(uid, extra), createdAt: new Date(), updatedAt: new Date() });
+
+  test('owner (guests too) saves, reads, updates and deletes a gadget', async () => {
+    await assertSucceeds(setDoc(doc(db('alice'), 'gadgets/g1'), gadget('alice')));
+    await assertSucceeds(getDocs(query(collection(db('alice'), 'gadgets'), where('uid', '==', 'alice'))));
+    await assertSucceeds(updateDoc(doc(db('alice'), 'gadgets/g1'), { checks: [], nextCheckAt: new Date(), updatedAt: now() }));
+    await assertSucceeds(updateDoc(doc(db('alice'), 'gadgets/g1'), { remindersOff: true, updatedAt: now() }));
+    await assertSucceeds(deleteDoc(doc(db('alice'), 'gadgets/g1')));
+    const guest = db('anon9', { firebase: { sign_in_provider: 'anonymous' } });
+    await assertSucceeds(setDoc(doc(guest, 'users/anon9'), { roles: ['user'], status: 'active', createdAt: now(), updatedAt: now() }));
+    await assertSucceeds(setDoc(doc(guest, 'gadgets/g2'), gadget('anon9')));
+  });
+
+  test('nobody else can see or touch it, admins included', async () => {
+    await seed(env, { 'gadgets/g1': saved('alice') });
+    for (const who of ['mo', 'admin', null]) {
+      await assertFails(getDoc(doc(db(who), 'gadgets/g1')));
+      await assertFails(updateDoc(doc(db(who), 'gadgets/g1'), { remindersOff: true, updatedAt: now() }));
+      await assertFails(deleteDoc(doc(db(who), 'gadgets/g1')));
+    }
+    await assertFails(getDocs(query(collection(db('mo'), 'gadgets'), where('uid', '==', 'alice'))));
+    await assertFails(setDoc(doc(db('mo'), 'gadgets/g2'), gadget('alice')));
+  });
+
+  test('refuses bad shapes, a new owner and the server field', async () => {
+    const a = db('alice');
+    await assertFails(setDoc(doc(a, 'gadgets/b1'), gadget('alice', { checks: Array(25).fill({}) })));
+    await assertFails(setDoc(doc(a, 'gadgets/b2'), gadget('alice', { brand: 'x'.repeat(61) })));
+    await assertFails(setDoc(doc(a, 'gadgets/b3'), gadget('alice', { extra: 1 })));
+    await assertFails(setDoc(doc(a, 'gadgets/b4'), gadget('alice', { remindedFor: new Date() })));
+    await assertFails(setDoc(doc(db('sus'), 'gadgets/b5'), gadget('sus')));
+    await seed(env, { 'gadgets/g1': saved('alice', { remindedFor: new Date(5) }) });
+    await assertFails(updateDoc(doc(a, 'gadgets/g1'), { uid: 'mo', updatedAt: now() }));
+    await assertFails(updateDoc(doc(a, 'gadgets/g1'), { remindedFor: new Date(), updatedAt: now() }));
+    await assertSucceeds(updateDoc(doc(a, 'gadgets/g1'), { name: 'Work phone', updatedAt: now() }));
+  });
+});
+
 describe('diagnosticSessions', () => {
   const session = (uid, extra = {}) => ({
     uid, device: { categoryId: 'phone', brand: 'Samsung', model: 'A54' },
@@ -235,6 +279,9 @@ describe('diagnosticSessions', () => {
     await assertSucceeds(setDoc(doc(db('alice'), 'diagnosticSessions/d1'), session('alice', { intent: 'health' })));
     await assertFails(setDoc(doc(db('alice'), 'diagnosticSessions/d2'), session('alice', { intent: 'recipe' })));
     await assertFails(setDoc(doc(db('alice'), 'diagnosticSessions/d3'), session('alice', { intent: null })));
+    await assertSucceeds(setDoc(doc(db('alice'), 'diagnosticSessions/d4'), session('alice', { gadgetId: 'g1', battery: 76 })));
+    await assertFails(setDoc(doc(db('alice'), 'diagnosticSessions/d5'), session('alice', { battery: 140 })));
+    await assertFails(setDoc(doc(db('alice'), 'diagnosticSessions/d6'), session('alice', { gadgetId: 'a/b' })));
   });
 
   test('sessions are private', async () => {

@@ -2,14 +2,14 @@ import { useState } from 'react';
 import { BellOff, BellRing } from 'lucide-react';
 import { disableAlerts, enableAlerts, useAlertState } from '../../lib/push';
 
-/** "Get an alert on this phone" switch, for shops (new enquiries) and customers (replies). */
-export function AlertsCard({ who }: { who: 'shop' | 'customer' }) {
+/** "Get an alert on this phone" switch, for shops (new enquiries), customers (replies) and My Gadgets (check-ups). */
+export function AlertsCard({ who }: { who: 'shop' | 'customer' | 'gadget' }) {
   const [state, setState] = useAlertState();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   if (state === 'loading' || state === 'unsupported') return null;
 
-  const what = who === 'shop' ? 'a new enquiry or message arrives' : 'the shop replies';
+  const what = { shop: 'a new enquiry or message arrives', customer: 'the shop replies', gadget: 'a check-up is due' }[who];
   const toggle = async () => {
     setBusy(true);
     setError(null);

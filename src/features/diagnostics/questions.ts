@@ -1,4 +1,5 @@
 import type { DeviceCategoryId, Intent, Locale } from '../../../shared/diagnostics';
+import { BATTERY_DEVICES } from '../../../shared/gadgets';
 
 /**
  * Tap-to-answer questions for "Check its health" and "Before I buy", so people do not have
@@ -14,12 +15,10 @@ export type GuidedQuestion = {
   options?: string[];
   placeholder?: string;
   /** Only for these devices. Missing means all. */
-  devices?: DeviceCategoryId[];
+  devices?: readonly DeviceCategoryId[];
 };
 
 export type Answers = Record<string, string[]>;
-
-const WITH_BATTERY: DeviceCategoryId[] = ['phone', 'laptop', 'tablet', 'smartwatch'];
 
 const en: Partial<Record<Intent, GuidedQuestion[]>> = {
   health: [
@@ -30,7 +29,7 @@ const en: Partial<Record<Intent, GuidedQuestion[]>> = {
       hint: 'On iPhone: Settings > Battery > Battery Health. Many Android phones do not show it, so leave it empty if you cannot find it.',
       kind: 'text',
       placeholder: 'e.g. 76%',
-      devices: WITH_BATTERY,
+      devices: BATTERY_DEVICES,
     },
     { id: 'storage', label: 'Storage', kind: 'one', options: ['Plenty of space', 'Almost full', 'Not sure'], devices: ['phone', 'laptop', 'tablet', 'desktop'] },
     {
@@ -43,7 +42,7 @@ const en: Partial<Record<Intent, GuidedQuestion[]>> = {
   buying: [
     { id: 'condition', label: 'What are you buying?', kind: 'one', options: ['Brand new', 'Refurbished or ex-UK', 'Used', 'Not sure'] },
     { id: 'seller', label: 'Who is selling it?', kind: 'one', options: ['A shop', 'Someone online', 'Someone I know'] },
-    { id: 'battery', label: 'Battery health, if you know it', kind: 'text', placeholder: 'e.g. 81%', devices: WITH_BATTERY },
+    { id: 'battery', label: 'Battery health, if you know it', kind: 'text', placeholder: 'e.g. 81%', devices: BATTERY_DEVICES },
     {
       id: 'checked',
       label: 'What have you checked so far?',
@@ -72,7 +71,7 @@ const sw: Partial<Record<Intent, GuidedQuestion[]>> = {
       hint: 'Kwa iPhone: Settings > Battery > Battery Health. Simu nyingi za Android hazionyeshi, kwa hivyo acha wazi usipoiona.',
       kind: 'text',
       placeholder: 'mf. 76%',
-      devices: WITH_BATTERY,
+      devices: BATTERY_DEVICES,
     },
     { id: 'storage', label: 'Nafasi ya kuhifadhi (storage)', kind: 'one', options: ['Kuna nafasi ya kutosha', 'Inakaribia kujaa', 'Sina uhakika'], devices: ['phone', 'laptop', 'tablet', 'desktop'] },
     {
@@ -85,7 +84,7 @@ const sw: Partial<Record<Intent, GuidedQuestion[]>> = {
   buying: [
     { id: 'condition', label: 'Unanunua kipi?', kind: 'one', options: ['Kipya kabisa', 'Refurbished au ex-UK', 'Kilichotumika', 'Sina uhakika'] },
     { id: 'seller', label: 'Nani anauza?', kind: 'one', options: ['Duka', 'Mtu mtandaoni', 'Mtu ninayemjua'] },
-    { id: 'battery', label: 'Afya ya betri, kama unaijua', kind: 'text', placeholder: 'mf. 81%', devices: WITH_BATTERY },
+    { id: 'battery', label: 'Afya ya betri, kama unaijua', kind: 'text', placeholder: 'mf. 81%', devices: BATTERY_DEVICES },
     {
       id: 'checked',
       label: 'Umeshaangalia nini?',

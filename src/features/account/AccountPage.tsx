@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ChevronRight, Inbox, LogOut, ShieldCheck, Store, UserRound } from 'lucide-react';
+import { ChevronRight, HeartPulse, Inbox, LogOut, ShieldCheck, Store, UserRound } from 'lucide-react';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { useAuth } from '../auth/AuthProvider';
 import { MyShopsAndDevices } from '../customers/MyShopsAndDevices';
@@ -34,6 +34,11 @@ export function AccountPage() {
         <Link to="/enquiries" className="card tap flex items-center gap-3 p-4 hover:ring-brand-blue/40">
           <Inbox className="h-5 w-5 text-brand-blue" aria-hidden="true" />
           <span className="flex-1 font-semibold">Enquiries</span>
+          <ChevronRight className="h-5 w-5 text-ink-muted" aria-hidden="true" />
+        </Link>
+        <Link to="/gadgets" className="card tap flex items-center gap-3 p-4 hover:ring-brand-blue/40">
+          <HeartPulse className="h-5 w-5 text-brand-blue" aria-hidden="true" />
+          <span className="flex-1 font-semibold">My gadgets</span>
           <ChevronRight className="h-5 w-5 text-ink-muted" aria-hidden="true" />
         </Link>
         {hasRole('admin') && (
