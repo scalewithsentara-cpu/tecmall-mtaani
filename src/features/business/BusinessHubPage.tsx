@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight, BadgeCheck, Briefcase, Camera, Send, CircleCheck, ExternalLink, Inbox, ListChecks, Package, ShoppingBag, UserRound, Users, Wrench } from 'lucide-react';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Spinner } from '../../components/ui/Spinner';
+import { WhatsAppIcon } from '../../components/ui/WhatsAppIcon';
 import { AlertsCard } from '../../components/ui/AlertsCard';
 import { useAuth } from '../auth/AuthProvider';
 import { EnquiryList } from '../enquiries/EnquiriesPage';
@@ -20,6 +21,7 @@ import { ShopLinkCard } from './ShopLinkCard';
 import { sendWelcomeEmail } from '../../lib/welcomeEmail';
 import { clearInvite, savedInvite } from '../../lib/shopInvite';
 import { formatPhone } from '../../../shared/contact';
+import { supportWhatsappLink } from '../../../shared/support';
 import { SERVICE_CATEGORY_NAMES, PRODUCT_CATEGORY_NAMES } from '../../../shared/catalog';
 import type { ShopInvite } from '../../../shared/shopInvite';
 
@@ -97,6 +99,16 @@ function Landing() {
           List my repair shop
         </Link>
       </div>}
+
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-brand-navy/10 bg-surface-raised p-4">
+        <p>
+          <span className="block font-semibold">Questions before you start?</span>
+          <span className="block text-sm text-ink-muted">Message the TechMtaani team and we'll help you set up.</span>
+        </p>
+        <a href={supportWhatsappLink('Hi TechMtaani, I want to sell or list my shop. ')} target="_blank" rel="noreferrer" className="btn-ghost py-2">
+          <WhatsAppIcon className="h-5 w-5 text-[#25d366]" /> Ask on WhatsApp
+        </a>
+      </div>
 
       <h2 className="px-1 pt-2 text-lg font-bold">Who it's for</h2>
       <KindCards />

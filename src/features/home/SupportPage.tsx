@@ -1,6 +1,9 @@
 import { Link } from 'react-router-dom';
 import { Briefcase, Inbox, LifeBuoy, MapPin, ShoppingBag, Stethoscope, UserRound, type LucideIcon } from 'lucide-react';
 import { PageHeader } from '../../components/ui/PageHeader';
+import { WhatsAppIcon } from '../../components/ui/WhatsAppIcon';
+import { SUPPORT_WHATSAPP, supportWhatsappLink } from '../../../shared/support';
+import { formatPhone } from '../../../shared/contact';
 
 type Topic = { icon: LucideIcon; title: string; body: string; link: { to: string; label: string } };
 
@@ -47,6 +50,15 @@ export function SupportPage() {
   return (
     <div className="space-y-5">
       <PageHeader icon={LifeBuoy} title="Support Center" subtitle="Help with your account, enquiries and using TechMtaani." />
+      <section className="card flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 className="font-semibold">Talk to us on WhatsApp</h2>
+          <p className="mt-1 text-sm text-ink-muted">Message the TechMtaani team on {formatPhone(SUPPORT_WHATSAPP)}.</p>
+        </div>
+        <a href={supportWhatsappLink()} target="_blank" rel="noreferrer" className="btn-primary bg-[#25d366] text-brand-navy hover:bg-[#1fc15c]">
+          <WhatsAppIcon className="h-5 w-5" /> Chat with TechMtaani
+        </a>
+      </section>
       <div className="grid gap-3 md:grid-cols-2">
         {topics.map(({ icon: Icon, title, body, link }) => (
           <section key={title} className="card flex items-start gap-4">
