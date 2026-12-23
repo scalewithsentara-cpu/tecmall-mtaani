@@ -2,14 +2,14 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search } from 'lucide-react';
 
-/** Real problems people bring to a fundi, in English and Kiswahili. */
+/** Real questions about gadgets, in English and Kiswahili. */
 const EXAMPLES = [
-  'Screen cracked after a fall',
-  'Battery drains by lunchtime',
+  'Battery at 76%, is it okay?',
   'Simu haichaji vizuri',
+  'Is this used phone worth it?',
   'Laptop is very slow',
-  'Spika haitoi sauti',
-  'Phone gets hot when charging',
+  'What does "Service" mean?',
+  'Mbona simu inapata joto?',
 ];
 
 function prefersStill(): boolean {
@@ -53,7 +53,7 @@ function useTypedExample(paused: boolean): string {
   return text;
 }
 
-/** Homepage "what's wrong?" box: whatever is typed carries over into a new diagnosis. */
+/** Homepage question box: whatever is typed carries over to the question page. */
 export function AskBox() {
   const navigate = useNavigate();
   const [value, setValue] = useState('');
@@ -71,7 +71,7 @@ export function AskBox() {
       <Search className="h-5 w-5 shrink-0 text-brand-blue" aria-hidden="true" />
       <div className="relative min-w-0 flex-1">
         <label htmlFor="ask-problem" className="sr-only">
-          Describe your gadget problem
+          Ask a question about your gadget
         </label>
         <input
           id="ask-problem"
@@ -83,10 +83,10 @@ export function AskBox() {
           enterKeyHint="go"
           maxLength={300}
           className="w-full bg-transparent py-2 text-base placeholder:text-transparent focus:outline-none"
-          placeholder="Describe your gadget problem"
+          placeholder="Ask a question about your gadget"
         />
         {!value && !focused && (
-          <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center overflow-hidden whitespace-nowrap text-ink-muted" aria-hidden="true">
+          <span className="pointer-events-none absolute inset-0 flex items-center overflow-hidden whitespace-nowrap text-ink-muted" aria-hidden="true">
             {example}
             <span className="caret" />
           </span>

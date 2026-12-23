@@ -87,6 +87,48 @@ describe('normalizeResult', () => {
   });
 });
 
+describe('questions that are not problems', () => {
+  const health = {
+    ...good,
+    intent: 'health',
+    verdict: 'good',
+    possibleCauses: [],
+    findings: [{ title: 'Battery', status: 'good', detail: 'Plenty left.' }],
+  };
+
+  test('keeps the verdict, findings and confidence without needing causes', () => {
+    const r = normalizeResult(health, opts);
+    expect(r).toMatchObject({ intent: 'health', verdict: 'good', confidence: 'high', considerReplacing: false });
+    expect(r.findings).toEqual([{ title: 'Battery', status: 'good', detail: 'Plenty left.' }]);
+  });
+
+  test('drops causes from a health answer and findings from a problem answer', () => {
+    expect(normalizeResult({ ...health, possibleCauses: good.possibleCauses }, opts).possibleCauses).toEqual([]);
+    const problem = normalizeResult({ ...good, intent: 'problem', verdict: 'good', findings: health.findings }, opts);
+    expect(problem).toMatchObject({ verdict: null, findings: [] });
+  });
+
+  test('is never "good" next to a safety warning or a part that needs action', () => {
+    expect(normalizeResult({ ...health, safetyWarning: 'Swollen battery. Stop using it.' }, opts).verdict).toBe('act');
+    const findings = [...health.findings, { title: 'Account lock', status: 'act', detail: 'Still signed in.' }];
+    expect(normalizeResult({ ...health, findings }, opts).verdict).toBe('watch');
+  });
+
+  test('unknown values become "unknown", and at most 6 findings are kept', () => {
+    const findings = Array.from({ length: 9 }, (_, i) => ({ title: `T${i}`, status: 'perfect', detail: '' }));
+    const r = normalizeResult({ ...health, verdict: 'great', findings }, opts);
+    expect(r.verdict).toBe('unknown');
+    expect(r.findings).toHaveLength(6);
+    expect(r.findings![0].status).toBe('unknown');
+  });
+
+  test('uses the picked kind when the model leaves it out, else problem', () => {
+    const { intent: _, ...noIntent } = health;
+    expect(normalizeResult(noIntent, { ...opts, intent: 'buying' }).intent).toBe('buying');
+    expect(normalizeResult(noIntent, opts).intent).toBe('problem');
+  });
+});
+
 describe('parseModelJson', () => {
   test('parses plain and fenced JSON', () => {
     expect(parseModelJson('{"a":1}')).toEqual({ a: 1 });

@@ -18,7 +18,7 @@ import {
 type Point = { icon: LucideIcon; title: string; text: string };
 
 const forCustomers: Point[] = [
-  { icon: Stethoscope, title: 'Ask our AI what is wrong', text: 'Describe the problem or snap a photo. Get clear next steps in English or Kiswahili.' },
+  { icon: Stethoscope, title: 'Ask anything about it', text: 'Check its health, find out what a message means or what is wrong. Type it or snap a photo, in English or Kiswahili.' },
   { icon: Search, title: 'Find a trusted fundi', text: 'See repair shops with their services, prices and reviews from real customers.' },
   { icon: ShoppingBag, title: 'Buy gadgets smarter', text: 'Browse phones, accessories and electronics from local sellers.' },
   { icon: MessageCircle, title: 'Ask before you go', text: 'Send an enquiry to a shop and get a reply right here, no wasted trips.' },
@@ -56,8 +56,8 @@ export function AboutSection() {
         <p className="font-semibold text-brand-blue">Karibu TechMtaani</p>
         <h2 id="about-title" className="mt-1 text-2xl font-bold leading-tight tracking-tight sm:text-3xl">What is TechMtaani?</h2>
         <p className="mt-3 text-ink-muted sm:text-lg">
-          TechMtaani is the tech mtaa in your pocket. One place where people with gadget problems meet the shops and
-          fundis who can fix them, and where tech shops find new customers and keep the old ones coming back.
+          TechMtaani is the tech mtaa in your pocket. One place to get answers about your gadget, meet the shops and
+          fundis who can fix it, and where tech shops find new customers and keep the old ones coming back.
         </p>
         <p className="mt-3 text-ink-muted">It is free to use, for customers and for shops.</p>
       </Reveal>
@@ -65,10 +65,10 @@ export function AboutSection() {
       <div className="grid gap-4 md:grid-cols-2">
         <Reveal className="card">
           <h3 className="text-lg font-bold">If you have a gadget</h3>
-          <p className="mt-1 text-sm text-ink-muted">Simu imeharibika? Here is how TechMtaani helps you.</p>
+          <p className="mt-1 text-sm text-ink-muted">Una swali kuhusu simu? Here is how TechMtaani helps you.</p>
           <PointList points={forCustomers} />
           <Link to="/diagnostics" className="btn-primary mt-5 w-full sm:w-auto">
-            Start a free diagnosis <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            Ask a question, free <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </Reveal>
 

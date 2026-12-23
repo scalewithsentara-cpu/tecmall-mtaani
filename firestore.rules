@@ -520,10 +520,11 @@ service cloud.firestore {
       // The client submits; the server (Admin SDK) runs Gemini and writes status/result.
       allow create: if active() && incoming().uid == uid()
         && incoming().keys().hasOnly(['uid', 'device', 'problem', 'attachmentPaths', 'locale',
-                                      'status', 'createdAt', 'updatedAt'])
+                                      'intent', 'status', 'createdAt', 'updatedAt'])
         && incoming().device is map
         && incoming().device.keys().hasOnly(['categoryId', 'brand', 'model', 'description'])
         && isNonEmptyStr(incoming().problem, 4000)
+        && incoming().get('intent', 'problem') in ['problem', 'health', 'meaning', 'buying']
         && incoming().attachmentPaths is list
         && incoming().attachmentPaths.size() <= 5
         && incoming().status == 'submitted'

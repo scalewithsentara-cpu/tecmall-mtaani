@@ -1,4 +1,4 @@
-import { Home, MapPin, ShoppingBag, Stethoscope, Store, type LucideIcon } from 'lucide-react';
+import { Home, MapPin, MessageCircleQuestionMark, ShoppingBag, Store, type LucideIcon } from 'lucide-react';
 
 export type NavItem = { to: string; label: string; short: string; icon: LucideIcon };
 
@@ -9,7 +9,7 @@ export type NavItem = { to: string; label: string; short: string; icon: LucideIc
  */
 export const primaryNav: NavItem[] = [
   { to: '/', label: 'Home', short: 'Home', icon: Home },
-  { to: '/diagnostics', label: 'Smart Diagnostics', short: 'Diagnose', icon: Stethoscope },
+  { to: '/diagnostics', label: 'Ask', short: 'Ask', icon: MessageCircleQuestionMark },
   { to: '/nearby', label: 'Nearby Services', short: 'Nearby', icon: MapPin },
   { to: '/marketplace', label: 'Marketplace', short: 'Market', icon: ShoppingBag },
 ];

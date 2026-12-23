@@ -1,12 +1,32 @@
-import type { DeviceCategoryId, DiagnoseErrorCode, Locale, OutcomeStatus, ServiceCategoryId } from '../../../shared/diagnostics';
+import type { DeviceCategoryId, DiagnoseErrorCode, Intent, Locale, OutcomeStatus, ServiceCategoryId, Verdict } from '../../../shared/diagnostics';
 
 /**
- * Smart Diagnostics copy in English and Kiswahili.
+ * Copy for asking about a gadget, in English and Kiswahili.
  * Guess: the Kiswahili was written without a native-speaker review. Please have it
  * checked before the pilot.
  */
 
+type NonProblem = Exclude<Intent, 'problem'>;
+
 type Strings = {
+  doorsLabel: string;
+  /** The four ways in. `submit` is the button, `question` labels the text box. */
+  intents: Record<Intent, { title: string; hint: string; question: string; placeholder: string; submit: string }>;
+  tapAnswer: string;
+  /** Asked when someone sends only a photo to "What does this mean?". */
+  photoOnlyQuestion: string;
+  verdicts: Record<NonProblem, Record<Verdict, string>>;
+  findings: Record<NonProblem, string>;
+  nextSteps: Record<NonProblem, string>;
+  findingStatus: Record<Verdict, string>;
+  seeProBuying: string;
+  shopTitle: string;
+  shopBody: string;
+  shopCta: string;
+  replaceTitle: string;
+  sellBody: string;
+  sellCta: string;
+  shareTextAnswer: string;
   languageLabel: string;
   title: string;
   subtitle: string;
@@ -72,9 +92,58 @@ type Strings = {
 };
 
 const en: Strings = {
+  doorsLabel: 'What do you want to know?',
+  intents: {
+    problem: {
+      title: "Something's wrong",
+      hint: 'Find the cause and the fix',
+      question: "What's the problem?",
+      placeholder: 'What happens, when it started, and anything you have already tried. Error messages help a lot.',
+      submit: 'Find the cause',
+    },
+    health: {
+      title: 'Check its health',
+      hint: 'Battery, storage, heat, speed',
+      question: 'Anything else we should know?',
+      placeholder: 'e.g. I use it for M-Pesa and TikTok all day, and charge it overnight.',
+      submit: 'Check its health',
+    },
+    meaning: {
+      title: 'What does this mean?',
+      hint: 'A message, setting or light',
+      question: 'What do you see?',
+      placeholder: 'e.g. My iPhone says battery health 76%. Or send a screenshot below.',
+      submit: 'Explain it',
+    },
+    buying: {
+      title: 'Before I buy',
+      hint: 'Check a gadget before you pay',
+      question: 'What did the seller tell you? Anything that worries you?',
+      placeholder: 'e.g. He says it is ex-UK and the screen was changed once.',
+      submit: 'Check before I pay',
+    },
+  },
+  tapAnswer: 'Answer at least one question, or tell us about the gadget.',
+  photoOnlyQuestion: 'What does this mean?',
+  verdicts: {
+    health: { good: 'In good shape', watch: 'Keep an eye on it', act: 'Needs attention', unknown: "We can't tell yet" },
+    meaning: { good: 'Nothing to worry about', watch: 'Worth watching', act: 'Act on this', unknown: "We can't tell yet" },
+    buying: { good: 'Looks good so far', watch: 'Check before you pay', act: "Don't pay yet", unknown: "We can't tell yet" },
+  },
+  findings: { health: 'What we looked at', meaning: 'More about it', buying: 'Good signs and warning signs' },
+  nextSteps: { health: 'What to do next', meaning: 'What to do about it', buying: 'Check these before you pay' },
+  findingStatus: { good: 'Good', watch: 'Watch', act: 'Act now', unknown: 'Not known' },
+  seeProBuying: 'A fundi can look at it with you before you pay.',
+  shopTitle: 'Still looking?',
+  shopBody: 'See phones, laptops and accessories from sellers on TechMtaani.',
+  shopCta: 'Browse the Marketplace',
+  replaceTitle: 'It may be time for another one',
+  sellBody: 'In good shape and thinking of an upgrade? List this one for free.',
+  sellCta: 'Sell it on TechMtaani',
+  shareTextAnswer: 'I asked TechMtaani about my gadget: "{summary}"\n\nAsk about yours for free: {link}',
   languageLabel: 'Language',
-  title: 'Smart Diagnostics',
-  subtitle: "Tell us what's wrong. We'll suggest likely causes and safe next steps, and say how sure we are.",
+  title: 'Ask about your gadget',
+  subtitle: "Is it healthy? What does that message mean? What's wrong with it? Get a clear answer, and we say how sure we are.",
   deviceQuestion: 'What device is it?',
   devices: {
     phone: 'Phone',
@@ -93,23 +162,23 @@ const en: Strings = {
   brandPlaceholder: 'e.g. Tecno, Samsung, HP',
   model: 'Model',
   modelPlaceholder: 'e.g. Spark 20, Galaxy A15',
-  problem: "What's the problem?",
-  problemPlaceholder: 'What happens, when it started, and anything you have already tried. Error messages help a lot.',
+  problem: 'What do you want to know?',
+  problemPlaceholder: 'e.g. What does 76% battery health mean? Why is my laptop slow? Is this phone worth buying?',
   problemTooShort: 'Please add a little more detail (at least 10 characters).',
   photos: 'Photos or screenshots (optional)',
-  photosHint: 'Up to 3. Take a photo with your camera or pick one from your gallery. Show the damage or the error on screen. Avoid photos with personal information.',
+  photosHint: 'Up to 3. Take a photo with your camera or pick one from your gallery. Show the screen, message or damage. Avoid photos with personal information.',
   addPhoto: 'From gallery',
   takePhoto: 'Take photo',
   removePhoto: 'Remove photo',
-  submit: 'Diagnose my device',
+  submit: 'Get an answer',
   submitting: 'Sending…',
-  guestNote: "You're trying Smart Diagnostics as a guest. Guest results are only kept in this browser.",
+  guestNote: "You're asking as a guest. Guest answers are only kept in this browser.",
   createAccount: 'Sign in or create an account',
   analysing: 'Looking into it…',
   analysingHint: 'This usually takes 10 to 30 seconds.',
-  newDiagnosis: 'New diagnosis',
-  history: 'Your recent diagnoses',
-  historyEmpty: 'No diagnoses yet.',
+  newDiagnosis: 'Ask another question',
+  history: 'Your recent questions',
+  historyEmpty: 'No questions yet.',
   followUpDue: 'Did it work? Tell us',
   statuses: { submitted: 'Waiting', analysing: 'Analysing', completed: 'Ready', failed: 'Failed' },
   retry: 'Try again',
@@ -124,15 +193,15 @@ const en: Strings = {
   possibleCauses: 'Possible causes',
   steps: 'What to try, in order',
   caution: 'Take care',
-  questions: 'This would help us narrow it down',
-  questionsHint: 'Add the answers to a new diagnosis for a better result.',
-  refine: 'Start again with more detail',
+  questions: 'This would help us give a better answer',
+  questionsHint: 'Ask again and add these details.',
+  refine: 'Ask again with more detail',
   safety: 'Safety first',
   seePro: 'We recommend a professional',
   seeProBody: 'This likely needs tools, parts or opening the device.',
   findPro: 'Find a professional nearby',
   share: 'Send to WhatsApp',
-  shareHint: 'Know someone with a phone or laptop problem? Share TechMtaani\'s free check with them.',
+  shareHint: 'Know someone with a phone or laptop? They can ask TechMtaani for free too.',
   shareText: 'I used TechMtaani\'s free AI check to find out what\'s wrong with my device: "{summary}"\n\nTry it free and find verified fundis near you: {link}',
   services: {
     'phone-screen-repair': 'Phone screen repair',
@@ -149,8 +218,8 @@ const en: Strings = {
     'console-repair': 'Console repair',
     'printer-repair': 'Printer repair',
   },
-  outOfScope: "This doesn't look like a gadget problem, so we can't help with it here.",
-  feedbackQ: 'Was this guidance helpful?',
+  outOfScope: "This doesn't look like a question about a gadget, so we can't help with it here.",
+  feedbackQ: 'Was this answer helpful?',
   yes: 'Yes',
   no: 'No',
   thanks: 'Thanks for telling us.',
@@ -164,30 +233,79 @@ const en: Strings = {
   },
   outcomeSaved: 'Saved. Thank you.',
   change: 'Change',
-  deleteSession: 'Delete this diagnosis',
+  deleteSession: 'Delete this question',
   deleteConfirm: 'Tap again to delete',
-  notFound: "We couldn't find that diagnosis. It may have been deleted.",
+  notFound: "We couldn't find that answer. It may have been deleted.",
   errors: {
     unauthenticated: 'Please sign in again and retry.',
-    not_found: "We couldn't find that diagnosis.",
+    not_found: "We couldn't find that question.",
     suspended: 'Your account is suspended. Contact support.',
-    in_progress: 'This is already being analysed.',
-    rate_limited: "You've reached today's limit for diagnoses. Create an account or try again tomorrow.",
-    busy: 'Smart Diagnostics is very busy today. Please try again later.',
+    in_progress: 'We are already working on this.',
+    rate_limited: "You've reached today's limit for questions. Create an account or try again tomorrow.",
+    busy: 'TechMtaani is very busy today. Please try again later.',
     bad_attachments: 'One of the photos could not be used. Try different photos.',
-    ai_failed: "We couldn't analyse this right now. Please try again.",
-    not_configured: "Smart Diagnostics isn't set up on this server yet.",
+    ai_failed: "We couldn't answer this right now. Please try again.",
+    not_configured: "Asking questions isn't set up on this server yet.",
     bad_request: 'Something went wrong with the request.',
     upload: "A photo didn't upload. Check your connection and try again.",
-    offline: "You seem to be offline. We'll need a connection to diagnose.",
+    offline: "You seem to be offline. We need a connection to answer.",
     unknown: 'Something went wrong. Please try again.',
   },
 };
 
 const sw: Strings = {
+  doorsLabel: 'Unataka kujua nini?',
+  intents: {
+    problem: {
+      title: 'Kuna tatizo',
+      hint: 'Jua chanzo na suluhisho',
+      question: 'Tatizo ni nini?',
+      placeholder: 'Kinachotokea, kilianza lini, na ulichojaribu tayari. Ujumbe wa hitilafu unasaidia sana.',
+      submit: 'Tafuta chanzo',
+    },
+    health: {
+      title: 'Angalia afya yake',
+      hint: 'Betri, storage, joto, kasi',
+      question: 'Kuna kingine tunachopaswa kujua?',
+      placeholder: 'mf. Naitumia kwa M-Pesa na TikTok siku nzima, na naichaji usiku kucha.',
+      submit: 'Angalia afya yake',
+    },
+    meaning: {
+      title: 'Hii inamaanisha nini?',
+      hint: 'Ujumbe, mpangilio au taa',
+      question: 'Unaona nini?',
+      placeholder: 'mf. iPhone yangu inasema battery health 76%. Au tuma picha ya skrini hapa chini.',
+      submit: 'Nieleze',
+    },
+    buying: {
+      title: 'Kabla sijanunua',
+      hint: 'Kagua kifaa kabla ya kulipa',
+      question: 'Muuzaji alikuambia nini? Kuna kinachokutia wasiwasi?',
+      placeholder: 'mf. Anasema ni ex-UK na skrini ilibadilishwa mara moja.',
+      submit: 'Kagua kabla ya kulipa',
+    },
+  },
+  tapAnswer: 'Jibu angalau swali moja, au tueleze kuhusu kifaa.',
+  photoOnlyQuestion: 'Hii inamaanisha nini?',
+  verdicts: {
+    health: { good: 'Kiko katika hali nzuri', watch: 'Endelea kukiangalia', act: 'Kinahitaji kushughulikiwa', unknown: 'Bado hatuwezi kujua' },
+    meaning: { good: 'Hakuna cha kuhofia', watch: 'Inafaa kufuatiliwa', act: 'Chukua hatua', unknown: 'Bado hatuwezi kujua' },
+    buying: { good: 'Kinaonekana kizuri hadi sasa', watch: 'Kagua kabla ya kulipa', act: 'Usilipe bado', unknown: 'Bado hatuwezi kujua' },
+  },
+  findings: { health: 'Tulichoangalia', meaning: 'Maelezo zaidi', buying: 'Dalili nzuri na za tahadhari' },
+  nextSteps: { health: 'Cha kufanya sasa', meaning: 'Cha kufanya', buying: 'Kagua haya kabla ya kulipa' },
+  findingStatus: { good: 'Nzuri', watch: 'Angalia', act: 'Chukua hatua', unknown: 'Haijulikani' },
+  seeProBuying: 'Fundi anaweza kukikagua pamoja nawe kabla ya kulipa.',
+  shopTitle: 'Bado unatafuta?',
+  shopBody: 'Tazama simu, laptop na vifaa kutoka kwa wauzaji wa TechMtaani.',
+  shopCta: 'Tazama sokoni',
+  replaceTitle: 'Huenda ni wakati wa kupata kingine',
+  sellBody: 'Kiko katika hali nzuri na unafikiria kubadilisha? Kiuze hapa bila malipo.',
+  sellCta: 'Kiuze TechMtaani',
+  shareTextAnswer: 'Nimeuliza TechMtaani kuhusu kifaa changu: "{summary}"\n\nUliza kuhusu chako bure: {link}',
   languageLabel: 'Lugha',
-  title: 'Uchunguzi Mahiri',
-  subtitle: 'Tueleze tatizo. Tutapendekeza sababu zinazowezekana na hatua salama, na tukuambie tuna uhakika kiasi gani.',
+  title: 'Uliza kuhusu kifaa chako',
+  subtitle: 'Je, kiko sawa? Ujumbe huo unamaanisha nini? Kina tatizo gani? Pata jibu wazi, na tukuambie tuna uhakika kiasi gani.',
   deviceQuestion: 'Ni kifaa gani?',
   devices: {
     phone: 'Simu',
@@ -206,23 +324,23 @@ const sw: Strings = {
   brandPlaceholder: 'mf. Tecno, Samsung, HP',
   model: 'Modeli',
   modelPlaceholder: 'mf. Spark 20, Galaxy A15',
-  problem: 'Tatizo ni nini?',
-  problemPlaceholder: 'Kinachotokea, kilianza lini, na ulichojaribu tayari. Ujumbe wa hitilafu unasaidia sana.',
+  problem: 'Unataka kujua nini?',
+  problemPlaceholder: 'mf. Battery health 76% inamaanisha nini? Mbona laptop yangu ni polepole? Simu hii inafaa kununua?',
   problemTooShort: 'Tafadhali ongeza maelezo kidogo (angalau herufi 10).',
   photos: 'Picha au picha za skrini (si lazima)',
-  photosHint: 'Hadi 3. Piga picha kwa kamera au uchague kutoka kwenye picha zako. Onyesha uharibifu au hitilafu kwenye skrini. Epuka picha zenye taarifa zako binafsi.',
+  photosHint: 'Hadi 3. Piga picha kwa kamera au uchague kutoka kwenye picha zako. Onyesha skrini, ujumbe au uharibifu. Epuka picha zenye taarifa zako binafsi.',
   addPhoto: 'Chagua picha',
   takePhoto: 'Piga picha',
   removePhoto: 'Ondoa picha',
-  submit: 'Chunguza kifaa changu',
+  submit: 'Pata jibu',
   submitting: 'Inatuma…',
-  guestNote: 'Unajaribu Uchunguzi Mahiri kama mgeni. Matokeo ya mgeni yanahifadhiwa kwenye kivinjari hiki pekee.',
+  guestNote: 'Unauliza kama mgeni. Majibu ya mgeni yanahifadhiwa kwenye kivinjari hiki pekee.',
   createAccount: 'Ingia au fungua akaunti',
   analysing: 'Tunachunguza…',
   analysingHint: 'Kwa kawaida huchukua sekunde 10 hadi 30.',
-  newDiagnosis: 'Uchunguzi mpya',
-  history: 'Uchunguzi wako wa hivi karibuni',
-  historyEmpty: 'Bado hakuna uchunguzi.',
+  newDiagnosis: 'Uliza swali lingine',
+  history: 'Maswali yako ya hivi karibuni',
+  historyEmpty: 'Bado hakuna maswali.',
   followUpDue: 'Ilifanya kazi? Tuambie',
   statuses: { submitted: 'Inasubiri', analysing: 'Inachunguzwa', completed: 'Tayari', failed: 'Imeshindikana' },
   retry: 'Jaribu tena',
@@ -237,15 +355,15 @@ const sw: Strings = {
   possibleCauses: 'Sababu zinazowezekana',
   steps: 'Cha kujaribu, kwa mpangilio',
   caution: 'Kuwa mwangalifu',
-  questions: 'Hii itatusaidia kupunguza uwezekano',
-  questionsHint: 'Ongeza majibu kwenye uchunguzi mpya ili upate matokeo bora.',
-  refine: 'Anza tena kwa maelezo zaidi',
+  questions: 'Hii itatusaidia kukupa jibu bora',
+  questionsHint: 'Uliza tena na uongeze maelezo haya.',
+  refine: 'Uliza tena kwa maelezo zaidi',
   safety: 'Usalama kwanza',
   seePro: 'Tunapendekeza fundi',
   seeProBody: 'Huenda hili linahitaji vifaa, vipuri au kufungua kifaa.',
   findPro: 'Tafuta fundi karibu nawe',
   share: 'Tuma kwa WhatsApp',
-  shareHint: 'Unajua mtu mwenye shida ya simu au laptop? Mtumie check ya bure ya TechMtaani.',
+  shareHint: 'Unajua mtu mwenye simu au laptop? Naye anaweza kuuliza TechMtaani bure.',
   shareText: 'Nimetumia check ya bure ya AI ya TechMtaani kujua shida ya kifaa changu: "{summary}"\n\nJaribu bure na upate mafundi waliothibitishwa karibu nawe: {link}',
   services: {
     'phone-screen-repair': 'Kurekebisha skrini ya simu',
@@ -262,8 +380,8 @@ const sw: Strings = {
     'console-repair': 'Kurekebisha kifaa cha michezo',
     'printer-repair': 'Kurekebisha printa',
   },
-  outOfScope: 'Hili halionekani kuwa tatizo la kifaa, kwa hivyo hatuwezi kusaidia hapa.',
-  feedbackQ: 'Je, mwongozo huu umesaidia?',
+  outOfScope: 'Hili halionekani kuwa swali kuhusu kifaa, kwa hivyo hatuwezi kusaidia hapa.',
+  feedbackQ: 'Je, jibu hili limesaidia?',
   yes: 'Ndiyo',
   no: 'Hapana',
   thanks: 'Asante kwa kutuambia.',
@@ -277,22 +395,22 @@ const sw: Strings = {
   },
   outcomeSaved: 'Imehifadhiwa. Asante.',
   change: 'Badilisha',
-  deleteSession: 'Futa uchunguzi huu',
+  deleteSession: 'Futa swali hili',
   deleteConfirm: 'Gusa tena kufuta',
-  notFound: 'Hatukupata uchunguzi huo. Huenda umefutwa.',
+  notFound: 'Hatukupata jibu hilo. Huenda limefutwa.',
   errors: {
     unauthenticated: 'Tafadhali ingia tena kisha ujaribu.',
-    not_found: 'Hatukupata uchunguzi huo.',
+    not_found: 'Hatukupata swali hilo.',
     suspended: 'Akaunti yako imesimamishwa. Wasiliana na msaada.',
-    in_progress: 'Hili tayari linachunguzwa.',
+    in_progress: 'Tayari tunalishughulikia.',
     rate_limited: 'Umefikia kikomo cha leo. Fungua akaunti au jaribu tena kesho.',
-    busy: 'Uchunguzi Mahiri una shughuli nyingi leo. Tafadhali jaribu baadaye.',
+    busy: 'TechMtaani ina shughuli nyingi leo. Tafadhali jaribu baadaye.',
     bad_attachments: 'Picha moja haikuweza kutumika. Jaribu picha nyingine.',
-    ai_failed: 'Hatukuweza kuchunguza hili sasa hivi. Tafadhali jaribu tena.',
-    not_configured: 'Uchunguzi Mahiri bado haujawekwa kwenye seva hii.',
+    ai_failed: 'Hatukuweza kujibu hili sasa hivi. Tafadhali jaribu tena.',
+    not_configured: 'Huduma ya maswali bado haijawekwa kwenye seva hii.',
     bad_request: 'Kuna hitilafu kwenye ombi.',
     upload: 'Picha haikupakiwa. Angalia muunganisho wako na ujaribu tena.',
-    offline: 'Inaonekana huna mtandao. Tunahitaji muunganisho ili kuchunguza.',
+    offline: 'Inaonekana huna mtandao. Tunahitaji muunganisho ili kujibu.',
     unknown: 'Kuna hitilafu. Tafadhali jaribu tena.',
   },
 };

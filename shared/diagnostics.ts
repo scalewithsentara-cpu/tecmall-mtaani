@@ -52,6 +52,24 @@ export const SERVICE_CATEGORIES = [
 ] as const;
 export type ServiceCategoryId = (typeof SERVICE_CATEGORIES)[number];
 
+/**
+ * What kind of question this is. The person can pick one (session.intent, a hint); the AI
+ * says which one it answered (result.intent), and the answer page follows that.
+ */
+export const INTENTS = ['problem', 'health', 'meaning', 'buying'] as const;
+export type Intent = (typeof INTENTS)[number];
+
+export function toIntent(value: unknown): Intent | null {
+  return INTENTS.includes(value as Intent) ? (value as Intent) : null;
+}
+
+/** Overall answer for health, meaning and buying questions: fine, keep an eye on it, or act. */
+export const VERDICTS = ['good', 'watch', 'act', 'unknown'] as const;
+export type Verdict = (typeof VERDICTS)[number];
+
+/** One thing we looked at (battery, storage, account lock…) and how it looks. */
+export type Finding = { title: string; status: Verdict; detail: string };
+
 export const MAX_ATTACHMENTS = 3;
 export const MAX_PROBLEM_LENGTH = 4000;
 export const MIN_PROBLEM_LENGTH = 10;
@@ -77,6 +95,13 @@ export type DiagnosisResult = {
   model: string;
   /** False when the request is not a gadget problem; the summary then says so. */
   inScope: boolean;
+  /** Missing on answers from before 2026-12-23, which were all problems. */
+  intent?: Intent;
+  /** Null for problems, which have likely causes instead. */
+  verdict?: Verdict | null;
+  findings?: Finding[];
+  /** True when repair is likely not worth it and a replacement makes more sense. */
+  considerReplacing?: boolean;
   summary: string;
   possibleCauses: PossibleCause[];
   steps: DiagnosisStep[];

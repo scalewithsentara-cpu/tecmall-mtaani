@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, MapPin, ShoppingBag, Stethoscope, Store } from 'lucide-react';
-import { Reveal } from '../../components/ui/Reveal';
+import { Eye } from 'lucide-react';
 import { AboutSection } from './AboutSection';
+import { AskDoors } from '../diagnostics/AskDoors';
+import { STRINGS } from '../diagnostics/i18n';
 import { AskBox } from './AskBox';
 import { NewShops } from './NewShops';
 import { BnakPartnerStrip } from '../partners/Bnak';
@@ -9,65 +10,67 @@ import { BnakPartnerStrip } from '../partners/Bnak';
 export function HomePage() {
   return (
     <div className="space-y-6">
-      <section className="relative overflow-hidden rounded-3xl bg-brand-navy px-6 py-10 text-white sm:px-10 sm:py-14">
-        {/* Fine rings in one corner: quiet texture instead of blurry glows. */}
-        <div
-          className="pointer-events-none absolute -bottom-16 -right-16 h-56 w-56 rounded-full border border-white/10 shadow-[0_0_0_28px_rgb(255_255_255/0.03),0_0_0_56px_rgb(255_255_255/0.02)] sm:h-80 sm:w-80"
-          aria-hidden="true"
-        />
-        <div className="relative max-w-xl">
-          <p className="text-sm font-semibold text-brand-yellow sm:text-base">Fix faster. Buy smarter. Sell easier.</p>
-          <h1 className="mt-2 text-3xl font-bold leading-[1.1] tracking-tight sm:text-5xl">What's wrong with your gadget?</h1>
-          <p className="mt-3 text-white/75 sm:text-lg">Tell us in your own words. We'll point you to the fix, or to a fundi nearby.</p>
+      <section className="relative overflow-hidden rounded-3xl bg-brand-yellow text-brand-navy lg:grid lg:grid-cols-[1.15fr_1fr]">
+        <div className="px-6 pt-8 sm:px-10 lg:py-14 lg:pr-0">
+          <h1 className="text-balance text-4xl font-bold leading-[1.05] tracking-tight sm:text-5xl xl:text-6xl">Ask anything about your gadget</h1>
+          <p className="mt-3 max-w-md text-lg leading-snug">Is it healthy? What does that message mean? Is it worth buying? Get a clear answer, free.</p>
           <AskBox />
+          <p className="mt-4 hidden font-semibold lg:block">Fix faster. Buy smarter. Sell easier.</p>
+        </div>
+        <div className="relative mx-auto mt-5 h-72 max-w-sm sm:h-96 lg:mx-0 lg:mt-0 lg:h-auto lg:min-h-[27rem] lg:max-w-none">
+          <img
+            src="/photos/hero-woman.webp"
+            alt="A smiling woman in a green print dress pointing at her phone"
+            width={800}
+            height={797}
+            fetchPriority="high"
+            className="absolute left-1/2 top-0 w-80 max-w-none -translate-x-1/2 sm:w-96 lg:bottom-0 lg:left-auto lg:right-4 lg:top-auto lg:h-[96%] lg:w-auto lg:translate-x-0"
+          />
+          {/* An example of the kind of answer people get. */}
+          <div className="absolute bottom-5 left-4 rounded-2xl bg-white px-4 py-3 shadow-[0_6px_20px_rgb(16_35_74/0.18)] lg:bottom-10 lg:left-0">
+            <p className="text-sm text-ink-muted">Battery health 76%</p>
+            <p className="flex items-center gap-1.5 font-bold">
+              <Eye className="h-4 w-4 text-amber-600" aria-hidden="true" /> Worn, still safe to use
+            </p>
+          </div>
         </div>
       </section>
 
+      {/* The homepage is in English; the question pages have their own language switch. */}
+      <AskDoors t={STRINGS['en-KE']} />
+
       <BnakPartnerStrip />
 
-      <Reveal as="section" className="grid grid-cols-2 gap-3 md:grid-cols-3">
-        <h2 className="sr-only">Explore TechMtaani</h2>
-        <Link to="/nearby" className="tap col-span-2 flex items-end justify-between gap-3 rounded-2xl bg-brand-yellow p-5 text-brand-navy md:col-span-1">
-          <span>
-            <span className="block text-sm font-medium text-brand-navy/70">Near you</span>
-            <span className="mt-1 block text-lg font-bold">Find a trusted fundi</span>
-          </span>
-          <MapPin className="h-6 w-6 shrink-0" aria-hidden="true" />
-        </Link>
-        <Link to="/marketplace" className="tap flex flex-col justify-between gap-6 rounded-2xl border border-brand-navy/10 bg-surface-raised p-4 hover:border-brand-blue/40">
-          <ShoppingBag className="h-5 w-5 text-brand-blue" aria-hidden="true" />
-          <span>
-            <span className="block text-sm text-ink-muted">Phones and more</span>
-            <span className="block font-bold">Marketplace</span>
-          </span>
-        </Link>
-        <Link to="/diagnostics" className="tap flex flex-col justify-between gap-6 rounded-2xl border border-brand-navy/10 bg-surface-raised p-4 hover:border-brand-blue/40">
-          <Stethoscope className="h-5 w-5 text-brand-blue" aria-hidden="true" />
-          <span>
-            <span className="block text-sm text-ink-muted">Free</span>
-            <span className="flex items-center gap-1 font-bold">
-              Diagnose <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </span>
-          </span>
-        </Link>
-      </Reveal>
+      <section className="grid gap-3 md:grid-cols-2 md:gap-5" aria-label="Fix it or buy another">
+        <PhotoLink to="/nearby" photo="/photos/fundi.webp" title="Find a trusted fundi" text="Repair shops near you, with prices and reviews" />
+        <PhotoLink to="/marketplace" photo="/photos/headphones.webp" title="Shop the Marketplace" text="Phones, laptops and accessories" />
+      </section>
 
-      <Reveal>
-        <Link to="/business?start=sell" className="tap flex items-center justify-between gap-4 rounded-2xl bg-brand-navy p-5 text-white">
-          <span className="flex items-center gap-3">
-            <Store className="h-6 w-6 shrink-0 text-brand-yellow" aria-hidden="true" />
-            <span>
-              <span className="block text-sm font-medium text-brand-yellow">Snap it. List it. Sell it.</span>
-              <span className="mt-0.5 block text-lg font-bold">Got gadgets to sell? Start selling free</span>
-            </span>
-          </span>
-          <ArrowRight className="h-5 w-5 shrink-0" aria-hidden="true" />
-        </Link>
-      </Reveal>
+      <Link to="/business?start=sell" className="tap grid overflow-hidden rounded-3xl bg-brand-blue text-white sm:grid-cols-2">
+        <span className="flex flex-col items-start justify-center p-6 sm:p-10">
+          <span className="text-2xl font-bold leading-tight tracking-tight sm:text-4xl">Got gadgets to sell?</span>
+          <span className="mt-2 text-white/85 sm:text-lg">Snap it. List it. Sell it.</span>
+          <span className="btn-accent mt-5">Start selling free</span>
+        </span>
+        <img src="/photos/happy-couple.webp" alt="" loading="lazy" width={960} height={640} className="aspect-[3/2] h-full w-full object-cover" />
+      </Link>
 
       <NewShops />
 
       <AboutSection />
     </div>
+  );
+}
+
+function PhotoLink({ to, photo, title, text }: { to: string; photo: string; title: string; text: string }) {
+  return (
+    <Link to={to} className="tap relative block overflow-hidden rounded-3xl bg-brand-navy text-white">
+      <img src={photo} alt="" loading="lazy" width={960} height={720} className="aspect-[4/3] w-full md:aspect-[16/10] object-cover" />
+      {/* Darkens only the bottom, so the words stay readable on any photo. */}
+      <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-brand-navy via-brand-navy/80 to-transparent px-5 pb-5 pt-16">
+        <span className="block text-2xl font-bold leading-tight tracking-tight">{title}</span>
+        <span className="mt-0.5 block text-white/85">{text}</span>
+      </span>
+    </Link>
   );
 }

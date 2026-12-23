@@ -108,6 +108,18 @@ describe('runDiagnosis', () => {
     expect(hours).toBeLessThan(25);
   });
 
+  test('a health question gets a verdict and no "did it solve it?" follow-up', async () => {
+    await seedSession('h1', { intent: 'health', problem: 'Battery health: 76%' });
+    const { model, generate } = fakeModel(
+      JSON.stringify({ ...answer, intent: 'health', verdict: 'watch', possibleCauses: [], findings: [{ title: 'Battery', status: 'watch', detail: 'Worn.' }] }),
+    );
+    expect((await runDiagnosis(deps(model), alice, 'h1')).ok).toBe(true);
+    expect((generate.mock.calls[0] as unknown as [{ text: string }])[0].text).toContain('Kind of question picked: health');
+    const s = (await db.doc('diagnosticSessions/h1').get()).data()!;
+    expect(s.result).toMatchObject({ intent: 'health', verdict: 'watch', confidence: 'medium' });
+    expect(s.followUpAt).toBeUndefined();
+  });
+
   test("someone else's session looks like a missing one and is untouched", async () => {
     await seedSession('s1');
     const { model, generate } = fakeModel();

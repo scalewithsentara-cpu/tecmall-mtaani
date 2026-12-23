@@ -1,12 +1,17 @@
 import {
   DISCLAIMERS,
+  INTENTS,
   SERVICE_CATEGORIES,
+  VERDICTS,
   type Confidence,
   type DiagnosisResult,
+  type Finding,
+  type Intent,
   type Likelihood,
   type Locale,
   type PossibleCause,
   type ServiceCategoryId,
+  type Verdict,
 } from '../../shared/diagnostics.js';
 
 /**
@@ -46,7 +51,7 @@ export function parseModelJson(text: string | undefined): unknown {
   }
 }
 
-export function normalizeResult(raw: unknown, opts: { model: string; locale: Locale }): DiagnosisResult {
+export function normalizeResult(raw: unknown, opts: { model: string; locale: Locale; intent?: Intent | null }): DiagnosisResult {
   if (!raw || typeof raw !== 'object') throw new InvalidModelOutput('response is not an object');
   const r = raw as Record<string, unknown>;
 
@@ -55,7 +60,20 @@ export function normalizeResult(raw: unknown, opts: { model: string; locale: Loc
 
   const inScope = r.inScope !== false;
 
-  const possibleCauses: PossibleCause[] = inScope
+  // Trust the model on what was asked; fall back to what the person picked.
+  const intent = pick<Intent>(r.intent, INTENTS, opts.intent ?? 'problem');
+  const isProblem = intent === 'problem';
+
+  const findings: Finding[] =
+    inScope && !isProblem
+      ? arr(r.findings)
+          .map((f) => (f && typeof f === 'object' ? (f as Record<string, unknown>) : {}))
+          .map((f) => ({ title: str(f.title, 80), status: pick<Verdict>(f.status, VERDICTS, 'unknown'), detail: str(f.detail, 400) }))
+          .filter((f) => f.title)
+          .slice(0, 6)
+      : [];
+
+  const possibleCauses: PossibleCause[] = inScope && isProblem
     ? arr(r.possibleCauses)
         .map((c) => (c && typeof c === 'object' ? (c as Record<string, unknown>) : {}))
         .map((c) => ({
@@ -90,15 +108,24 @@ export function normalizeResult(raw: unknown, opts: { model: string; locale: Loc
 
   let confidence = pick<Confidence>(r.confidence, LEVELS, 'low');
   // Nothing concrete to stand on means we are not confident, whatever the model said.
-  if (possibleCauses.length === 0) confidence = 'low';
+  if (isProblem && possibleCauses.length === 0) confidence = 'low';
   // "High" confidence with no cause rated high is inconsistent; step it down.
-  if (confidence === 'high' && !possibleCauses.some((c) => c.likelihood === 'high')) confidence = 'medium';
+  if (isProblem && confidence === 'high' && !possibleCauses.some((c) => c.likelihood === 'high')) confidence = 'medium';
+
+  let verdict = isProblem || !inScope ? null : pick<Verdict>(r.verdict, VERDICTS, 'unknown');
+  // Never call it healthy, or safe to buy, next to a safety warning or a part that needs action.
+  if (verdict && safetyWarning) verdict = 'act';
+  else if (verdict === 'good' && findings.some((f) => f.status === 'act')) verdict = 'watch';
 
   const recommendProfessional = r.recommendProfessional === true || safetyWarning !== null;
 
   return {
     model: opts.model,
     inScope,
+    intent,
+    verdict,
+    findings,
+    considerReplacing: inScope && r.considerReplacing === true,
     summary,
     possibleCauses,
     steps,
