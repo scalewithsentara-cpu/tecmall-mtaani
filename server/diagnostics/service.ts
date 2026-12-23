@@ -6,6 +6,7 @@ import {
   toLocale,
   type DiagnoseErrorCode,
 } from '../../shared/diagnostics.js';
+import { CHECK_EVERY_MS, addCheck, type GadgetCheck } from '../../shared/gadgets.js';
 import type { DiagnoseModel, ModelImage } from './model.js';
 import { normalizeResult, parseModelJson } from './normalize.js';
 import { systemInstruction, userText, type SessionInput } from './prompt.js';
@@ -161,6 +162,11 @@ export async function runDiagnosis(deps: Deps, caller: Caller, sessionId: string
       ...(result.intent === 'problem' && { followUpAt: Timestamp.fromMillis(now().getTime() + FOLLOW_UP_MS) }),
       updatedAt: FieldValue.serverTimestamp(),
     });
+    if (session.gadgetId && result.inScope && result.intent === 'health') {
+      const check: GadgetCheck = { at: now().getTime(), battery: session.battery ?? null, verdict: result.verdict ?? null, sessionId };
+      // The answer is already saved, so a problem here must not turn it into a failure.
+      await addCheckToGadget(db, caller.uid, session.gadgetId, check).catch((err) => console.error('check not added', err));
+    }
     return { ok: true, status: 'completed' };
   } catch (err) {
     console.error('diagnosis failed', { sessionId, error: err instanceof Error ? err.message : String(err) });
@@ -169,4 +175,18 @@ export async function runDiagnosis(deps: Deps, caller: Caller, sessionId: string
     await Promise.all([quotaRef.update(refund), globalRef.update(refund)]).catch(() => undefined);
     return fail('ai_failed', 502);
   }
+}
+
+/** Puts a finished health check in the history of the saved gadget it was about (My Gadgets). */
+async function addCheckToGadget(db: Firestore, uid: string, gadgetId: string, check: GadgetCheck): Promise<void> {
+  const ref = db.collection('gadgets').doc(gadgetId);
+  await db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists || snap.get('uid') !== uid) return;
+    tx.update(ref, {
+      checks: addCheck((snap.get('checks') as GadgetCheck[] | undefined) ?? [], check),
+      nextCheckAt: Timestamp.fromMillis(check.at + CHECK_EVERY_MS),
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+  });
 }

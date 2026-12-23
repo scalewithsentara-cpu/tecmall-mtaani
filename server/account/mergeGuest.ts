@@ -1,7 +1,7 @@
 import type { Firestore } from 'firebase-admin/firestore';
 
 /**
- * Moves a guest's enquiries, enquiry messages, diagnoses, jobs, saved shops and reviews to the account they just
+ * Moves a guest's enquiries, enquiry messages, diagnoses, saved gadgets, jobs, saved shops and reviews to the account they just
  * signed in to (POST /api/merge-guest). Needed when a guest signs in to an account that
  * already exists: Firebase can only keep the guest's uid when the account is brand new
  * (the client links it), so here the server re-points the guest's documents instead.
@@ -50,6 +50,8 @@ export async function handleMergeGuest(request: Request, deps: MergeDeps): Promi
   }
   const sessions = await db.collection('diagnosticSessions').where('uid', '==', guest.uid).get();
   for (const s of sessions.docs) writes.push([s.ref, { uid: me.uid }]);
+  const gadgets = await db.collection('gadgets').where('uid', '==', guest.uid).get();
+  for (const g of gadgets.docs) writes.push([g.ref, { uid: me.uid }]);
   // Repeat customers (data-model 3.17): jobs and shop customer records that name the guest.
   for (const col of ['jobs', 'customers']) {
     const docs = await db.collection(col).where('customerUid', '==', guest.uid).get();

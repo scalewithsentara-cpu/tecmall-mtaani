@@ -4,6 +4,7 @@ import { HomePage } from '../features/home/HomePage';
 import { SupportPage } from '../features/home/SupportPage';
 import { NotFoundPage } from '../features/home/NotFoundPage';
 import { DiagnosticsPage } from '../features/diagnostics/DiagnosticsPage';
+import { GadgetsPage } from '../features/gadgets/GadgetsPage';
 import { NearbyPage } from '../features/nearby/NearbyPage';
 import { MarketplacePage } from '../features/marketplace/MarketplacePage';
 import { BusinessHubPage } from '../features/business/BusinessHubPage';
@@ -25,6 +26,7 @@ export const router = createBrowserRouter([
     children: [
       { index: true, element: <HomePage /> },
       { path: 'diagnostics/*', element: <DiagnosticsPage /> },
+      { path: 'gadgets/*', element: <GadgetsPage /> },
       { path: 'nearby/*', element: <NearbyPage /> },
       { path: 'marketplace/*', element: <MarketplacePage /> },
       { path: 'intelligence/*', element: <Navigate to="/" replace /> },

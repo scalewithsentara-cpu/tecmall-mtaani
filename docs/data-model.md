@@ -175,6 +175,8 @@ One document per problem a person brings to TechMtaani.
 | `uid` | string | client | owner |
 | `device` | map | client | `categoryId`, `brand`, `model`, `description` |
 | `intent` | string, optional | client | `problem` \| `health` \| `meaning` \| `buying`: the kind of question the person picked. Missing means they did not pick one |
+| `gadgetId` | string, optional | client | the saved gadget this is about (3.20). The server ignores one that is not the person's own |
+| `battery` | int 1-100, optional | client | battery health the person typed in the health questions |
 | `problem` | string ≤4000 | client | what the person typed or tapped |
 | `attachmentPaths` | array ≤5 (app sends ≤3) | client | Vercel Blob paths under `diagnostics/{uid}/{sessionId}/`, returned by `/api/diagnosis-photos` |
 | `locale` | string | client | e.g. `en-KE`, `sw-KE` |
@@ -324,6 +326,20 @@ Daily counters per shop, `day` = days since 1970 (UTC): `views` (shop page or pr
 
 Daily counters per `?ref=` link (`ref` as `cleanRef` in `shared/invites.ts`; `day` = days since 1970, UTC): `visits` (opened the site through the link), `checks` (finished an AI diagnosis) and `enquiries` (sent an enquiry) by people whose last link, remembered on the device for 60 days, was this one. The app (`src/lib/refStats.ts`) adds 1 per device, link, kind and day. Rules: anyone may create today's document with exactly one counter at 1, or add exactly 1 to one counter; only admins read. Admin > Group links shows the last 30 days (one range query on `day`) and makes the links (`groupRef`, `groupLink`). Sign-ups through a link are in `signupSources/{uid}`.
 
+### 3.20 `gadgets/{id}` (My Gadgets)
+
+A gadget someone saved, with its check-ups. Only the owner reads it; admins cannot.
+
+| Field | Type | Writer | Notes |
+|---|---|---|---|
+| `uid` | string | owner | never changes, except when a guest signs in (`/api/merge-guest`) |
+| `categoryId`, `brand`, `model`, `name` | string | owner | `name` is an optional nickname |
+| `checks` | array ≤24 | owner, *server* | `{ at (ms), battery (1-100 or null), verdict, sessionId (null for a quick check-up) }`, oldest first. The server adds the result of a health question that carries `gadgetId` |
+| `nextCheckAt` | ts | owner, *server* | 30 days after the last check |
+| `remindersOff` | bool | owner | |
+| `locale` | string | owner | language of the alert |
+| `remindedFor` | ts | *server* | the `nextCheckAt` already announced by `/api/reminders` |
+
 ## 4. Cloud Storage layout
 
 | Path | Read | Write | Limits |
@@ -452,6 +468,7 @@ R = read, C = create, U = update, D = delete. "Own" means the person's own docum
 | services | R active | R active | C/U/D own | R active | C/U/D business-owned | R all; moderate (audited) |
 | listings | R active | R active | R active | C/U/D own | C/U/D business-owned | R all; moderate (audited) |
 | diagnosticSessions | – | C own; R/D own; U outcome + feedback | same | same | same | R all; flag for review |
+| gadgets | – | C/R/U/D own | same | same | same | – |
 | enquiries | – | C; R/U as sender or recipient | + recipient | + recipient | + business inbox | R all |
 | enquiry messages | – | participants C/R | | | | R all |
 | articles | R published | R published | R published | R published | R published | C/R/U/D |

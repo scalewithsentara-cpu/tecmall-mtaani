@@ -3,6 +3,7 @@ import { AlertTriangle, CheckCircle2, CircleQuestionMark, Eye, HelpCircle, MapPi
 import type { Confidence, Likelihood, Verdict } from '../../../shared/diagnostics';
 import type { Session } from './data';
 import type { Strings } from './i18n';
+import { SaveGadget } from '../gadgets/SaveGadget';
 
 const CONFIDENCE_STYLE: Record<Confidence, string> = {
   low: 'bg-amber-100 text-amber-900',
@@ -149,7 +150,7 @@ export function ResultView({ session, t }: { session: Session; t: Strings }) {
           <p className="mt-2 text-sm text-ink-muted">{t.questionsHint}</p>
           <Link
             to={r.intent ? `/diagnostics?ask=${r.intent}` : '/diagnostics'}
-            state={{ prefill: { device: session.device, problem: session.problem } }}
+            state={{ prefill: { device: session.device, problem: session.problem, gadgetId: session.gadgetId } }}
             className="btn-ghost mt-3"
           >
             {t.refine}
@@ -199,6 +200,8 @@ export function ResultView({ session, t }: { session: Session; t: Strings }) {
           </Link>
         </section>
       )}
+
+      <SaveGadget session={session} locale={session.locale} />
 
       <ShareResult summary={r.summary} text={kind ? t.shareTextAnswer : t.shareText} t={t} />
 

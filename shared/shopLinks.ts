@@ -18,7 +18,7 @@ export const SLUG_MAX = 40;
  */
 export const RESERVED_SLUGS = [
   'about', 'account', 'admin', 'api', 'app', 'assets', 'business', 'contact', 'diagnostics',
-  'enquiries', 'help', 'home', 'intelligence', 'login', 'logout', 'marketplace', 'nearby',
+  'enquiries', 'gadgets', 'help', 'home', 'intelligence', 'login', 'logout', 'marketplace', 'nearby',
   'privacy', 'public', 'register', 'search', 'seller', 'settings', 'shop', 'shops', 'sign-in',
   'sign-up', 'signin', 'signup', 'static', 'support', 'sw', 'techmall', 'techmtaani', 'terms', 'www',
 ] as const;

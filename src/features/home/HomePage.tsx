@@ -3,6 +3,7 @@ import { Eye } from 'lucide-react';
 import { AboutSection } from './AboutSection';
 import { AskDoors } from '../diagnostics/AskDoors';
 import { STRINGS } from '../diagnostics/i18n';
+import { HomeGadgets } from '../gadgets/HomeGadgets';
 import { AskBox } from './AskBox';
 import { NewShops } from './NewShops';
 import { BnakPartnerStrip } from '../partners/Bnak';
@@ -38,6 +39,8 @@ export function HomePage() {
 
       {/* The homepage is in English; the question pages have their own language switch. */}
       <AskDoors t={STRINGS['en-KE']} />
+
+      <HomeGadgets />
 
       <BnakPartnerStrip />
 

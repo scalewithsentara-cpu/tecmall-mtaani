@@ -48,12 +48,14 @@ test('refuses a non-guest source, a guest destination and missing tokens', async
 test('moves the guest’s devices, saved shops and reviews; the account’s own copy wins', async () => {
   await db.doc('jobs/j1').set({ shopUid: 'shop', customerUid: 'g1' });
   await db.doc('customers/shop_u_g1').set({ shopUid: 'shop', customerUid: 'g1' });
+  await db.doc('gadgets/x1').set({ uid: 'g1', model: 'A14' });
   await db.doc('savedShops/g1_shop').set({ customerUid: 'g1', shopUid: 'shop' });
   await db.doc('reviews/shop_g1').set({ shopUid: 'shop', reviewerUid: 'g1', rating: 5 });
   await db.doc('reviews/shop_amina').set({ shopUid: 'shop', reviewerUid: 'amina', rating: 3 });
   expect((await handleMergeGuest(req('amina', 'anon:g1'), deps)).status).toBe(200);
   expect((await db.doc('jobs/j1').get()).get('customerUid')).toBe('amina');
   expect((await db.doc('customers/shop_u_g1').get()).get('customerUid')).toBe('amina');
+  expect((await db.doc('gadgets/x1').get()).get('uid')).toBe('amina');
   expect((await db.doc('savedShops/amina_shop').get()).get('customerUid')).toBe('amina');
   expect((await db.doc('savedShops/g1_shop').get()).exists).toBe(false);
   expect((await db.doc('reviews/shop_amina').get()).get('rating')).toBe(3);

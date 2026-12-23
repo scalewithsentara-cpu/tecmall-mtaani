@@ -257,3 +257,37 @@ describe('POST /api/diagnose with real ID tokens', () => {
     expect(res.status).toBe(401);
   });
 });
+
+describe('My Gadgets', () => {
+  const health = { ...answer, intent: 'health', verdict: 'watch', findings: [], possibleCauses: [] };
+  const gadget = { uid: 'alice', categoryId: 'phone', brand: 'Apple', model: 'iPhone 12', checks: [{ at: 1, battery: 90, verdict: 'good', sessionId: null }] };
+  const run = async (reply: object) => {
+    await db.doc('users/alice').set({ status: 'active', roles: ['user'] });
+    await seedSession('h1', { intent: 'health', gadgetId: 'g1', battery: 76 });
+    return runDiagnosis(deps(fakeModel(JSON.stringify(reply)).model), { uid: 'alice', anonymous: false }, 'h1');
+  };
+
+  test('a health answer is added to the saved gadget', async () => {
+    await db.doc('gadgets/g1').set(gadget);
+    expect(await run(health)).toMatchObject({ ok: true });
+    const g = await db.doc('gadgets/g1').get();
+    expect(g.get('checks')).toHaveLength(2);
+    expect(g.get('checks')[1]).toMatchObject({ battery: 76, verdict: 'watch', sessionId: 'h1' });
+    expect((g.get('nextCheckAt') as Timestamp).toMillis()).toBe(g.get('checks')[1].at + 30 * 86_400_000);
+  });
+
+  test("someone else's or a deleted gadget is left alone, and the answer still arrives", async () => {
+    await db.doc('gadgets/g1').set({ ...gadget, uid: 'mo' });
+    expect(await run(health)).toMatchObject({ ok: true });
+    expect((await db.doc('gadgets/g1').get()).get('checks')).toHaveLength(1);
+    await db.doc('gadgets/g1').delete();
+    expect(await run(health)).toMatchObject({ ok: true });
+    expect((await db.doc('gadgets/g1').get()).exists).toBe(false);
+  });
+
+  test('other kinds of question are not check-ups', async () => {
+    await db.doc('gadgets/g1').set(gadget);
+    expect(await run({ ...health, intent: 'meaning' })).toMatchObject({ ok: true });
+    expect((await db.doc('gadgets/g1').get()).get('checks')).toHaveLength(1);
+  });
+});
