@@ -326,6 +326,8 @@ Daily counters per shop, `day` = days since 1970 (UTC): `views` (shop page or pr
 
 Daily counters per `?ref=` link (`ref` as `cleanRef` in `shared/invites.ts`; `day` = days since 1970, UTC): `visits` (opened the site through the link), `checks` (finished an AI diagnosis) and `enquiries` (sent an enquiry) by people whose last link, remembered on the device for 60 days, was this one. The app (`src/lib/refStats.ts`) adds 1 per device, link, kind and day. Rules: anyone may create today's document with exactly one counter at 1, or add exactly 1 to one counter; only admins read. Admin > Group links shows the last 30 days (one range query on `day`) and makes the links (`groupRef`, `groupLink`). Sign-ups through a link are in `signupSources/{uid}`.
 
+**Ask usage:** Admin > Ask usage counts AI questions from `diagnosticSessions` directly (`shared/askStats.ts`; one range query on `createdAt`, at most 1,000 documents), so nothing extra is stored. It leaves out admins' own questions unless asked, uses Kenyan days, and misses questions people deleted.
+
 ### 3.20 `gadgets/{id}` (My Gadgets)
 
 A gadget someone saved, with its check-ups. Only the owner reads it; admins cannot.
