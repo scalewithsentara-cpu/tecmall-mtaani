@@ -11,7 +11,7 @@ export type PreviewTarget = { slug: string } | { providerId: string } | { seller
 
 export type ShopMeta = { title: string; description: string; image: string; url: string };
 
-export const DEFAULT_IMAGE = `${SITE_URL}/og-default.png`;
+export const DEFAULT_IMAGE = `${SITE_URL}/og-home.jpg`;
 const SITE_DESCRIPTION =
   'TechMtaani: Fix faster. Buy smarter. Sell easier. Ask anything about your gadget: its health, what a message means, what is wrong or what to check before you buy. Then find a fundi or shop nearby.';
 
