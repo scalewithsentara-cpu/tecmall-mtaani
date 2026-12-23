@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { doc, getDoc } from 'firebase/firestore';
 import { MessageCircleQuestionMark } from 'lucide-react';
 import { isShareId, SHARED_ANSWER_REF, type SharedAnswer } from '../../../shared/sharedAnswers';
 import { gadgetName } from '../../../shared/gadgets';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Spinner } from '../../components/ui/Spinner';
-import { db } from '../../lib/firebase';
+import { getPublicDoc } from '../../lib/publicDoc';
 import { captureRef } from '../../lib/signupSource';
 import { AnswerView } from './ResultView';
 import { AskDoors } from './AskDoors';
@@ -22,16 +21,16 @@ export function SharedAnswerPage() {
   useEffect(() => {
     let live = true;
     setAnswer(undefined);
-    if (!db || !isShareId(shareId)) {
+    if (!isShareId(shareId)) {
       setAnswer(null);
       return;
     }
-    getDoc(doc(db, 'sharedAnswers', shareId)).then(
-      (snap) => {
+    getPublicDoc(`sharedAnswers/${shareId}`).then(
+      (found) => {
         if (!live) return;
-        setAnswer(snap.exists() ? (snap.data() as SharedAnswer) : null);
+        setAnswer(found as SharedAnswer | null);
         // Counts the visit, and the questions this visitor goes on to ask.
-        if (snap.exists()) captureRef(`?ref=${SHARED_ANSWER_REF}`);
+        if (found) captureRef(`?ref=${SHARED_ANSWER_REF}`);
       },
       (err) => {
         console.error('Could not load shared answer', err);
