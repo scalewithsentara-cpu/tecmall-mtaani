@@ -1,36 +1,45 @@
 import { Link } from 'react-router-dom';
-import { HeartPulse, MessageCircleQuestionMark, SearchCheck, Wrench, type LucideIcon } from 'lucide-react';
 import { INTENTS, type Intent } from '../../../shared/diagnostics';
 import type { Strings } from './i18n';
 
-export const INTENT_ICONS: Record<Intent, LucideIcon> = {
-  problem: Wrench,
-  health: HeartPulse,
-  meaning: MessageCircleQuestionMark,
-  buying: SearchCheck,
+/** Stock photos (credits in docs/photos.md). Decorative: the title next to each says what it is. */
+const PHOTOS: Record<Intent, string> = {
+  problem: '/photos/cracked-phone.webp',
+  health: '/photos/man-checking-phone.webp',
+  meaning: '/photos/surprised-by-phone.webp',
+  buying: '/photos/phone-shop.webp',
 };
 
-/** The four ways in: something's wrong, check its health, what does this mean, before I buy. */
-export function AskDoors({ t, active = null }: { t: Strings; active?: Intent | null }) {
+/** The four ways in, as big photos on the homepage. */
+export function AskDoors({ t }: { t: Strings }) {
   return (
-    <nav aria-label={t.doorsLabel} className="grid grid-cols-2 gap-3 md:grid-cols-4">
+    <nav aria-label={t.doorsLabel} className="grid grid-cols-2 gap-x-3 gap-y-5 md:grid-cols-4 md:gap-x-5">
+      {INTENTS.map((intent) => (
+        <Link key={intent} to={`/diagnostics?ask=${intent}`} className="tap group block rounded-2xl">
+          <img src={PHOTOS[intent]} alt="" width={640} height={480} className="aspect-[4/3] w-full rounded-2xl object-cover" />
+          <span className="mt-2.5 block px-0.5 text-lg font-bold leading-tight group-hover:text-brand-blue">{t.intents[intent].title}</span>
+          <span className="mt-0.5 block px-0.5 text-sm leading-snug text-ink-muted">{t.intents[intent].hint}</span>
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+/** The same four, small, for switching on the question page where the form matters most. */
+export function AskSwitcher({ t, active }: { t: Strings; active: Intent | null }) {
+  return (
+    <nav aria-label={t.doorsLabel} className="grid grid-cols-2 gap-2 md:grid-cols-4">
       {INTENTS.map((intent) => {
-        const Icon = INTENT_ICONS[intent];
         const on = active === intent;
         return (
           <Link
             key={intent}
             to={`/diagnostics?ask=${intent}`}
             aria-current={on ? 'page' : undefined}
-            className={`tap flex flex-col gap-3 rounded-2xl border p-4 ${
-              on ? 'border-brand-blue bg-brand-blue text-white' : 'border-brand-navy/10 bg-surface-raised hover:border-brand-blue/40'
-            }`}
+            className={`tap flex items-center gap-2.5 rounded-2xl p-2 ${on ? 'bg-brand-blue text-white' : 'bg-surface-raised hover:text-brand-blue'}`}
           >
-            <Icon className={`h-6 w-6 ${on ? 'text-white' : 'text-brand-blue'}`} aria-hidden="true" />
-            <span>
-              <span className="block font-bold leading-snug">{t.intents[intent].title}</span>
-              <span className={`mt-0.5 block text-sm leading-snug ${on ? 'text-white/85' : 'text-ink-muted'}`}>{t.intents[intent].hint}</span>
-            </span>
+            <img src={PHOTOS[intent]} alt="" width={640} height={480} className="h-12 w-12 shrink-0 rounded-xl object-cover" />
+            <span className="text-sm font-bold leading-tight">{t.intents[intent].title}</span>
           </Link>
         );
       })}

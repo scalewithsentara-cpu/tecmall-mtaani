@@ -16,7 +16,7 @@ import { ensureUserProfile } from '../auth/userProfile';
 import { createSession, DiagnoseError, type Session } from './data';
 import { prepareImage } from './images';
 import type { Strings } from './i18n';
-import { AskDoors } from './AskDoors';
+import { AskSwitcher } from './AskDoors';
 import { composeQuestion, guidedQuestions, type Answers, type GuidedQuestion } from './questions';
 
 type Prefill = { device?: Session['device']; problem?: string };
@@ -140,7 +140,7 @@ export function NewDiagnosis({ locale, t }: { locale: Locale; t: Strings }) {
 
   return (
     <div className="space-y-4">
-      <AskDoors t={t} active={intent} />
+      <AskSwitcher t={t} active={intent} />
       <form onSubmit={onSubmit} className="card space-y-5" noValidate>
         <fieldset>
           <legend className="font-semibold">{t.deviceQuestion}</legend>
