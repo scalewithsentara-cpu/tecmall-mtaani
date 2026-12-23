@@ -1,8 +1,8 @@
 import { adminConfigured, adminDb } from '../server/firebaseAdmin.js';
-import { findShopMeta, injectMeta, type PreviewTarget } from '../server/shops/preview.js';
+import { findAnswerMeta, findShopMeta, injectMeta, type PreviewTarget } from '../server/shops/preview.js';
 
 /**
- * The app page with a shop's link-preview tags. vercel.json routes only link-preview
+ * The app page with a shop's, or a shared answer's, link-preview tags. vercel.json routes only link-preview
  * crawlers here (WhatsApp, Facebook, Google...); people get the normal static app.
  */
 let cachedIndex: { html: string; at: number } | null = null;
@@ -32,9 +32,18 @@ export async function GET(request: Request): Promise<Response> {
     return null;
   });
   if (html === null) return Response.redirect(url.origin, 302);
+  const answer = url.searchParams.get('answer');
   const t = target(url.searchParams);
-  const meta = t && adminConfigured() ? await findShopMeta(t, adminDb()).catch(() => null) : null;
+  let meta = null;
+  if (adminConfigured()) {
+    if (answer) meta = await findAnswerMeta(answer, adminDb()).catch(() => null);
+    else if (t) meta = await findShopMeta(t, adminDb()).catch(() => null);
+  }
   return new Response(injectMeta(html, meta), {
-    headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, s-maxage=600, stale-while-revalidate=3600' },
+    headers: {
+      'content-type': 'text/html; charset=utf-8',
+      // Someone can stop sharing an answer, so its preview is never kept.
+      'cache-control': answer ? 'no-store' : 'public, s-maxage=600, stale-while-revalidate=3600',
+    },
   });
 }

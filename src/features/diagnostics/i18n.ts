@@ -26,7 +26,6 @@ type Strings = {
   replaceTitle: string;
   sellBody: string;
   sellCta: string;
-  shareTextAnswer: string;
   languageLabel: string;
   title: string;
   subtitle: string;
@@ -71,7 +70,18 @@ type Strings = {
   seeProBody: string;
   findPro: string;
   share: string;
-  shareHint: string;
+  shareTitle: string;
+  /** What others will and will not see. */
+  sharePrivacy: string;
+  shareCopy: string;
+  shareCopied: string;
+  shareFailed: string;
+  sharedTitle: string;
+  sharedSubtitle: string;
+  sharedCta: string;
+  sharedInviteTitle: string;
+  sharedInviteBody: string;
+  sharedGone: string;
   /** {summary} and {link} are filled in. */
   shareText: string;
   services: Record<ServiceCategoryId, string>;
@@ -140,7 +150,6 @@ const en: Strings = {
   replaceTitle: 'It may be time for another one',
   sellBody: 'In good shape and thinking of an upgrade? List this one for free.',
   sellCta: 'Sell it on TechMtaani',
-  shareTextAnswer: 'I asked TechMtaani about my gadget: "{summary}"\n\nAsk about yours for free: {link}',
   languageLabel: 'Language',
   title: 'Ask about your gadget',
   subtitle: "Is it healthy? What does that message mean? What's wrong with it? Get a clear answer, and we say how sure we are.",
@@ -201,8 +210,18 @@ const en: Strings = {
   seeProBody: 'This likely needs tools, parts or opening the device.',
   findPro: 'Find a professional nearby',
   share: 'Send to WhatsApp',
-  shareHint: 'Know someone with a phone or laptop? They can ask TechMtaani for free too.',
-  shareText: 'I used TechMtaani\'s free AI check to find out what\'s wrong with my device: "{summary}"\n\nTry it free and find verified fundis near you: {link}',
+  shareTitle: 'Share this answer',
+  sharePrivacy: 'Get a link to send. Your name, question and photos stay private.',
+  shareCopy: 'Copy',
+  shareCopied: 'Copied',
+  shareFailed: "That didn't work. Check your internet and try again.",
+  sharedTitle: 'A gadget question, answered',
+  sharedSubtitle: 'Someone asked TechMtaani and shared the answer.',
+  sharedCta: 'Ask about your gadget',
+  sharedInviteTitle: 'What about your gadget?',
+  sharedInviteBody: 'Ask TechMtaani anything about it. It is free, and you do not need an account.',
+  sharedGone: 'This answer is no longer shared. You can still ask your own question for free.',
+  shareText: 'I asked TechMtaani about my gadget: "{summary}"\n\nSee the full answer and ask about yours for free: {link}',
   services: {
     'phone-screen-repair': 'Phone screen repair',
     'phone-repair': 'Phone repair',
@@ -302,7 +321,6 @@ const sw: Strings = {
   replaceTitle: 'Huenda ni wakati wa kupata kingine',
   sellBody: 'Kiko katika hali nzuri na unafikiria kubadilisha? Kiuze hapa bila malipo.',
   sellCta: 'Kiuze TechMtaani',
-  shareTextAnswer: 'Nimeuliza TechMtaani kuhusu kifaa changu: "{summary}"\n\nUliza kuhusu chako bure: {link}',
   languageLabel: 'Lugha',
   title: 'Uliza kuhusu kifaa chako',
   subtitle: 'Je, kiko sawa? Ujumbe huo unamaanisha nini? Kina tatizo gani? Pata jibu wazi, na tukuambie tuna uhakika kiasi gani.',
@@ -363,8 +381,18 @@ const sw: Strings = {
   seeProBody: 'Huenda hili linahitaji vifaa, vipuri au kufungua kifaa.',
   findPro: 'Tafuta fundi karibu nawe',
   share: 'Tuma kwa WhatsApp',
-  shareHint: 'Unajua mtu mwenye simu au laptop? Naye anaweza kuuliza TechMtaani bure.',
-  shareText: 'Nimetumia check ya bure ya AI ya TechMtaani kujua shida ya kifaa changu: "{summary}"\n\nJaribu bure na upate mafundi waliothibitishwa karibu nawe: {link}',
+  shareTitle: 'Shiriki jibu hili',
+  sharePrivacy: 'Pata link ya kutuma. Jina, swali na picha zako zitabaki siri.',
+  shareCopy: 'Nakili',
+  shareCopied: 'Imenakiliwa',
+  shareFailed: 'Haikufaulu. Angalia intaneti yako ujaribu tena.',
+  sharedTitle: 'Swali la kifaa, limejibiwa',
+  sharedSubtitle: 'Mtu aliuliza TechMtaani na akashiriki jibu.',
+  sharedCta: 'Uliza kuhusu kifaa chako',
+  sharedInviteTitle: 'Na kifaa chako je?',
+  sharedInviteBody: 'Uliza TechMtaani chochote kukihusu. Ni bure, na huhitaji akaunti.',
+  sharedGone: 'Jibu hili halishirikiwi tena. Bado unaweza kuuliza swali lako bure.',
+  shareText: 'Nimeuliza TechMtaani kuhusu kifaa changu: "{summary}"\n\nOna jibu kamili na uulize kuhusu chako bure: {link}',
   services: {
     'phone-screen-repair': 'Kurekebisha skrini ya simu',
     'phone-repair': 'Kurekebisha simu',

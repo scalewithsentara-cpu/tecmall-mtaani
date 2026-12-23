@@ -44,6 +44,8 @@ export type Session = {
   feedback?: { helpful: boolean; rating?: number | null; comment?: string | null };
   outcome?: { status: OutcomeStatus; note?: string | null; providerId?: string | null; enquiryId?: string | null };
   followUpAt?: Timestamp;
+  /** Set while the answer has a public link (shared/sharedAnswers.ts). */
+  shareId?: string;
   createdAt?: Timestamp;
 };
 
@@ -175,8 +177,25 @@ export async function saveOutcome(session: Session, status: Exclude<OutcomeStatu
   });
 }
 
+async function changeSharing(method: 'PUT' | 'DELETE', sessionId: string): Promise<void> {
+  const user = auth?.currentUser;
+  if (!user) throw new DiagnoseError('unauthenticated');
+  const res = await fetch('/api/diagnose', {
+    method,
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${await user.getIdToken()}` },
+    body: JSON.stringify({ sessionId }),
+  });
+  if (!res.ok) throw new DiagnoseError('unknown');
+}
+
+/** Makes a public link to the answer. It arrives as shareId through the session snapshot. */
+export const startSharing = (sessionId: string) => changeSharing('PUT', sessionId);
+export const stopSharing = (sessionId: string) => changeSharing('DELETE', sessionId);
+
 /** Deletes the photos, then the session (privacy: people can clear their history). */
 export async function deleteSession(session: Session) {
+  // First, and allowed to fail: once the session is gone nobody could take the link down.
+  if (session.shareId) await stopSharing(session.id);
   const user = auth?.currentUser;
   if (user && session.attachmentPaths.length) {
     await fetch('/api/diagnosis-photos', {

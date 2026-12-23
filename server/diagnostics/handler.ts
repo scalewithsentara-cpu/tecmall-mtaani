@@ -47,7 +47,7 @@ export function modelFromEnv(): DiagnoseModel | null {
 
 export type Verify = (token: string) => Promise<{ uid: string; anonymous: boolean }>;
 
-const verifyWithFirebase: Verify = async (token) => {
+export const verifyWithFirebase: Verify = async (token) => {
   const decoded = await adminAuth().verifyIdToken(token);
   return { uid: decoded.uid, anonymous: decoded.firebase?.sign_in_provider === 'anonymous' };
 };

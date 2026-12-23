@@ -1,15 +1,19 @@
 import type { Firestore } from 'firebase-admin/firestore';
+import type { SharedAnswer } from '../../shared/sharedAnswers.js';
+import { isShareId, sharedAnswerUrl } from '../../shared/sharedAnswers.js';
+import { gadgetName } from '../../shared/gadgets.js';
 import { SITE_URL, isValidSlug } from '../../shared/shopLinks.js';
 
 /**
  * Link previews for shop pages. WhatsApp, Facebook, Google and other crawlers do not run
  * the app's JavaScript, so vercel.json sends only them to /api/shop-preview, which returns
- * the normal page with the shop's name, area and photo in its meta tags.
+ * the normal page with the shop's name, area and photo in its meta tags. Answers people
+ * shared (/a/<id>) get the gadget and the start of the answer the same way.
  */
 
 export type PreviewTarget = { slug: string } | { providerId: string } | { sellerId: string };
 
-export type ShopMeta = { title: string; description: string; image: string; url: string };
+export type ShopMeta = { title: string; description: string; image: string; url: string; type?: string };
 
 export const DEFAULT_IMAGE = `${SITE_URL}/og-home.jpg`;
 const SITE_DESCRIPTION =
@@ -61,6 +65,22 @@ export async function findShopMeta(target: PreviewTarget, db: Firestore): Promis
   return null;
 }
 
+/** A shared answer's preview, or null when it is not shared (any more). */
+export async function findAnswerMeta(shareId: string, db: Firestore): Promise<ShopMeta | null> {
+  if (!isShareId(shareId)) return null;
+  const a = (await db.doc(`sharedAnswers/${shareId}`).get()).data() as SharedAnswer | undefined;
+  if (!a) return null;
+  const name = gadgetName(a.device);
+  const answer = a.locale === 'sw-KE' ? 'Jibu kutoka TechMtaani' : 'Answer from TechMtaani';
+  return {
+    title: name ? `${name} · ${answer}` : answer,
+    description: clip(a.result.summary, 200),
+    image: DEFAULT_IMAGE,
+    url: sharedAnswerUrl(shareId),
+    type: 'article',
+  };
+}
+
 function clip(s: string, n: number) {
   return s.length <= n ? s : `${s.slice(0, n - 1).trimEnd()}…`;
 }
@@ -76,7 +96,7 @@ export function metaTags(meta: ShopMeta | null): string {
     `<title>${esc(m.title)}</title>`,
     `<meta name="description" content="${esc(m.description)}" />`,
     `<link rel="canonical" href="${esc(m.url)}" />`,
-    `<meta property="og:type" content="${meta ? 'business.business' : 'website'}" />`,
+    `<meta property="og:type" content="${meta ? (meta.type ?? 'business.business') : 'website'}" />`,
     `<meta property="og:site_name" content="TechMtaani" />`,
     `<meta property="og:title" content="${esc(m.title)}" />`,
     `<meta property="og:description" content="${esc(m.description)}" />`,

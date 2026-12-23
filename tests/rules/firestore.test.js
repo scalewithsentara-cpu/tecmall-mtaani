@@ -261,6 +261,17 @@ describe('gadgets', () => {
   });
 });
 
+describe('sharedAnswers', () => {
+  test('anyone with the link reads one; nobody lists, writes or removes them', async () => {
+    await seed(env, { 'sharedAnswers/abc': { locale: 'en-KE' } });
+    await assertSucceeds(getDoc(doc(db(), 'sharedAnswers/abc')));
+    await assertFails(getDocs(collection(db('alice'), 'sharedAnswers')));
+    await assertFails(setDoc(doc(db('alice'), 'sharedAnswers/new'), { locale: 'en-KE' }));
+    await assertFails(updateDoc(doc(db('alice'), 'sharedAnswers/abc'), { locale: 'sw-KE' }));
+    await assertFails(deleteDoc(doc(db('alice'), 'sharedAnswers/abc')));
+  });
+});
+
 describe('diagnosticSessions', () => {
   const session = (uid, extra = {}) => ({
     uid, device: { categoryId: 'phone', brand: 'Samsung', model: 'A54' },
@@ -282,6 +293,12 @@ describe('diagnosticSessions', () => {
     await assertSucceeds(setDoc(doc(db('alice'), 'diagnosticSessions/d4'), session('alice', { gadgetId: 'g1', battery: 76 })));
     await assertFails(setDoc(doc(db('alice'), 'diagnosticSessions/d5'), session('alice', { battery: 140 })));
     await assertFails(setDoc(doc(db('alice'), 'diagnosticSessions/d6'), session('alice', { gadgetId: 'a/b' })));
+  });
+
+  test('the owner cannot set shareId themselves', async () => {
+    await assertFails(setDoc(doc(db('alice'), 'diagnosticSessions/d1'), session('alice', { shareId: 'abc' })));
+    await seed(env, { 'diagnosticSessions/d1': { ...session('alice'), createdAt: new Date(), updatedAt: new Date() } });
+    await assertFails(updateDoc(doc(db('alice'), 'diagnosticSessions/d1'), { shareId: 'abc', updatedAt: now() }));
   });
 
   test('sessions are private', async () => {
