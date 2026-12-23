@@ -21,6 +21,7 @@ export function SessionView({ t }: { t: Strings }) {
   const [error, setError] = useState<string | null>(null);
   const [requesting, setRequesting] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleteFailed, setDeleteFailed] = useState(false);
   const started = useRef(false);
 
   useEffect(() => {
@@ -113,13 +114,24 @@ export function SessionView({ t }: { t: Strings }) {
             setConfirmDelete(true);
             return;
           }
-          await deleteSession(session);
-          navigate('/diagnostics', { replace: true });
+          setDeleteFailed(false);
+          try {
+            await deleteSession(session);
+            navigate('/diagnostics', { replace: true });
+          } catch (err) {
+            console.error('Could not delete question', err);
+            setDeleteFailed(true);
+          }
         }}
         className="inline-flex items-center gap-2 text-sm font-medium text-ink-muted hover:text-red-700"
       >
         <Trash2 className="h-4 w-4" aria-hidden="true" /> {confirmDelete ? t.deleteConfirm : t.deleteSession}
       </button>
+      {deleteFailed && (
+        <p role="alert" className="text-sm font-medium text-red-700">
+          {t.errors.unknown}
+        </p>
+      )}
     </div>
   );
 }

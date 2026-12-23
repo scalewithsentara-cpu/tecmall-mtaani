@@ -16,9 +16,18 @@
         { "key": "Permissions-Policy", "value": "geolocation=(self), microphone=(), payment=(), usb=()" },
         { "key": "Strict-Transport-Security", "value": "max-age=63072000" }
       ]
+    },
+    {
+      "source": "/a/(.*)",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }]
     }
   ],
   "rewrites": [
+    {
+      "source": "/a/:id",
+      "has": [{ "type": "header", "key": "user-agent", "value": "(?i).*(whatsapp|facebookexternalhit|facebot|twitterbot|telegrambot|linkedinbot|slackbot|discordbot|skypeuripreview|pinterest|redditbot|applebot|googlebot|bingbot|embedly|iframely|vkshare).*" }],
+      "destination": "/api/shop-preview?answer=:id"
+    },
     {
       "source": "/nearby/shop/:id",
       "has": [{ "type": "header", "key": "user-agent", "value": "(?i).*(whatsapp|facebookexternalhit|facebot|twitterbot|telegrambot|linkedinbot|slackbot|discordbot|skypeuripreview|pinterest|redditbot|applebot|googlebot|bingbot|embedly|iframely|vkshare).*" }],

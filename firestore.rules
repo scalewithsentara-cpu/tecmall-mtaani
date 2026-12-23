@@ -557,6 +557,14 @@ service cloud.firestore {
       allow delete: if signedIn() && existing().uid == uid();
     }
 
+    // ------------------------------------------------- 3.21 shared answers
+    // Copies of answers people chose to share. Anyone with the link reads one; nobody can
+    // list them. The server writes and removes them (server/diagnostics/share.ts).
+    match /sharedAnswers/{shareId} {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
     // ----------------------------------------------------- 3.20 My Gadgets
     // A person's saved gadgets with their check-ups. Private to the owner, admins included.
 

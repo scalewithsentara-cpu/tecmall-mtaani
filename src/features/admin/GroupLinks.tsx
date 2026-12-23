@@ -10,7 +10,7 @@ const DAY = 86_400_000;
 /**
  * Admin > Group links: make a ?ref= link for a boda stage, driver group, church or estate
  * group, and see what each link brought in over the last 30 days (refStats, plus sign-ups
- * from signupSources). Built-in links: share (diagnosis result), recommend (after a review).
+ * from signupSources). Built-in links: answer (a shared answer), recommend (after a review).
  */
 export function GroupLinks({ users }: { users: AdminUserRow[] | undefined }) {
   return (
@@ -104,7 +104,8 @@ function GroupLinkMaker() {
 }
 
 const LABELS: Record<string, string> = {
-  share: 'Shared from an AI check result',
+  answer: 'Opened an answer someone shared',
+  share: 'Shared from an AI check result (before shared answers)',
   recommend: 'Recommended by a happy customer',
   email: 'Shop email invites',
   whatsapp: 'Shop WhatsApp invites',

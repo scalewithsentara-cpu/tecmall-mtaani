@@ -13,6 +13,7 @@ import { SignInPage } from '../features/auth/SignInPage';
 import { RequireAuth } from '../features/auth/RequireAuth';
 import { EnquiriesPage } from '../features/enquiries/EnquiriesPage';
 import { AdminPage } from '../features/admin/AdminPage';
+import { SharedAnswerPage } from '../features/diagnostics/SharedAnswerPage';
 import { ShopLinkPage } from '../features/nearby/ShopLinkPage';
 
 /**
@@ -26,6 +27,7 @@ export const router = createBrowserRouter([
     children: [
       { index: true, element: <HomePage /> },
       { path: 'diagnostics/*', element: <DiagnosticsPage /> },
+      { path: 'a/:shareId', element: <SharedAnswerPage /> },
       { path: 'gadgets/*', element: <GadgetsPage /> },
       { path: 'nearby/*', element: <NearbyPage /> },
       { path: 'marketplace/*', element: <MarketplacePage /> },

@@ -1,9 +1,10 @@
 import { Link } from 'react-router-dom';
-import { AlertTriangle, CheckCircle2, CircleQuestionMark, Eye, HelpCircle, MapPin, MessageCircle, ShieldAlert, ShoppingBag, Store, Wrench, type LucideIcon } from 'lucide-react';
-import type { Confidence, Likelihood, Verdict } from '../../../shared/diagnostics';
+import { AlertTriangle, CheckCircle2, CircleQuestionMark, Eye, HelpCircle, MapPin, ShieldAlert, ShoppingBag, Store, Wrench, type LucideIcon } from 'lucide-react';
+import type { Confidence, DiagnosisResult, Likelihood, Verdict } from '../../../shared/diagnostics';
 import type { Session } from './data';
 import type { Strings } from './i18n';
 import { SaveGadget } from '../gadgets/SaveGadget';
+import { ShareAnswer } from './ShareAnswer';
 
 const CONFIDENCE_STYLE: Record<Confidence, string> = {
   low: 'bg-amber-100 text-amber-900',
@@ -24,7 +25,7 @@ const VERDICT: Record<Verdict, { icon: LucideIcon; band: string; badge: string }
   unknown: { icon: CircleQuestionMark, band: 'bg-brand-blue-50 text-brand-navy', badge: 'bg-surface text-ink-muted' },
 };
 
-/** Shows an answer so uncertainty is impossible to miss (brief 2.1). */
+/** An answer as its owner sees it: with their next steps, saving and sharing. */
 export function ResultView({ session, t }: { session: Session; t: Strings }) {
   const r = session.result!;
 
@@ -37,6 +38,25 @@ export function ResultView({ session, t }: { session: Session; t: Strings }) {
     );
   }
 
+  return (
+    <div className="space-y-4">
+      <AnswerView result={r} session={session} t={t} />
+      <SaveGadget session={session} locale={session.locale} />
+      <ShareAnswer session={session} t={t} />
+      <p className="rounded-xl bg-surface p-3 text-sm text-ink-muted">{r.disclaimer}</p>
+    </div>
+  );
+}
+
+type AnswerProps = {
+  result: Omit<DiagnosisResult, 'model' | 'followUpQuestions'> & { followUpQuestions?: string[] };
+  /** Only for the person who asked; a shared answer (SharedAnswerPage) has none. */
+  session?: Session;
+  t: Strings;
+};
+
+/** Shows an answer so uncertainty is impossible to miss (brief 2.1). */
+export function AnswerView({ result: r, session, t }: AnswerProps) {
   // Answers from before other kinds of question existed are all problems.
   const intent = r.intent ?? 'problem';
   const kind = intent === 'problem' ? null : intent;
@@ -44,7 +64,7 @@ export function ResultView({ session, t }: { session: Session; t: Strings }) {
   const VerdictIcon = VERDICT[verdict].icon;
   const findings = r.findings ?? [];
 
-  const nearby = `/nearby?categories=${encodeURIComponent(r.suggestedServiceCategoryIds.join(','))}&from=${session.id}`;
+  const nearby = `/nearby?categories=${encodeURIComponent(r.suggestedServiceCategoryIds.join(','))}${session ? `&from=${session.id}` : ''}`;
 
   return (
     <div className="space-y-4">
@@ -137,7 +157,7 @@ export function ResultView({ session, t }: { session: Session; t: Strings }) {
         </section>
       )}
 
-      {r.followUpQuestions.length > 0 && (
+      {session && r.followUpQuestions && r.followUpQuestions.length > 0 && (
         <section className="card border-l-4 border-brand-yellow">
           <h2 className="flex items-center gap-2 font-bold">
             <HelpCircle className="h-5 w-5 text-brand-blue" aria-hidden="true" /> {t.questions}
@@ -200,35 +220,6 @@ export function ResultView({ session, t }: { session: Session; t: Strings }) {
           </Link>
         </section>
       )}
-
-      <SaveGadget session={session} locale={session.locale} />
-
-      <ShareResult summary={r.summary} text={kind ? t.shareTextAnswer : t.shareText} t={t} />
-
-      <p className="rounded-xl bg-surface p-3 text-sm text-ink-muted">{r.disclaimer}</p>
     </div>
-  );
-}
-
-/**
- * Lets the person pass TechMtaani on: a WhatsApp message with the short summary and a link
- * to start their own free check (?ref=share, counted in Admin > Group links). The private
- * diagnosis itself is never linked.
- */
-function ShareResult({ summary, text: template, t }: { summary: string; text: string; t: Strings }) {
-  const short = summary.length > 160 ? `${summary.slice(0, 157).trimEnd()}...` : summary;
-  const text = template.replace('{summary}', short).replace('{link}', 'https://techmtaani.online/diagnostics?ref=share');
-  return (
-    <section className="card flex flex-wrap items-center justify-between gap-3">
-      <p className="text-sm text-ink-muted sm:max-w-sm">{t.shareHint}</p>
-      <a
-        href={`https://wa.me/?text=${encodeURIComponent(text)}`}
-        target="_blank"
-        rel="noreferrer"
-        className="btn-primary bg-emerald-600 py-2 text-sm hover:bg-emerald-700"
-      >
-        <MessageCircle className="h-4 w-4" aria-hidden="true" /> {t.share}
-      </a>
-    </section>
   );
 }
