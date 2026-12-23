@@ -7,7 +7,7 @@ import { MAX_ATTACHMENTS, MAX_UPLOAD_BYTES } from '../../shared/diagnostics.js';
  *
  * Flow: the client picks a session id, uploads up to 3 photos here, then creates the
  * session with their paths (attachmentPaths). /api/diagnose reads them back and sends
- * them to Gemini. Paths are diagnostics/{uid}/{sessionId}/{random}.{ext}, so the folder
+ * them to the AI model. Paths are diagnostics/{uid}/{sessionId}/{random}.{ext}, so the folder
  * check in runDiagnosis still holds, and the random part keeps the file URL unguessable.
  * The URL itself is never sent to the browser.
  */

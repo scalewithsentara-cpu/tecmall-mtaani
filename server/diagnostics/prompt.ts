@@ -1,7 +1,7 @@
 import { SERVICE_CATEGORIES, type Locale } from '../../shared/diagnostics.js';
 
 /**
- * The instructions Gemini gets for every diagnosis. The person's text is passed
+ * The instructions the AI model gets for every diagnosis. The person's text is passed
  * separately as data, never spliced into these instructions.
  */
 export function systemInstruction(locale: Locale): string {
@@ -58,7 +58,7 @@ export function userText(input: SessionInput): string {
   return lines.join('\n');
 }
 
-/** JSON Schema for Gemini structured output. Mirrors DiagnosisResult minus server fields. */
+/** JSON Schema for structured output. Mirrors DiagnosisResult minus server fields. */
 export const responseJsonSchema = {
   type: 'object',
   properties: {

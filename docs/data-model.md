@@ -21,7 +21,7 @@ Anything the brief does not decide is marked **Guess:**. Those are the places to
 | Writer | How | Used for |
 |---|---|---|
 | Client (React app) | Firebase JS SDK, checked by rules | Profiles, listings, enquiries, diagnostic submissions, outcomes, admin actions |
-| Server | Firebase Admin SDK, bypasses rules | Gemini analysis results, notifications, metric aggregation, account deletion |
+| Server | Firebase Admin SDK, bypasses rules | AI analysis results, notifications, metric aggregation, account deletion |
 
 **Decided with Smart Diagnostics:** Vercel functions (`api/`). **Original guess:** the server is a set of Vercel serverless functions (the brief hosts on Vercel and needs somewhere private to hold the Gemini key). Firebase Cloud Functions would work equally well; the data model does not change either way. The app scaffolding thread should settle this.
 
@@ -185,11 +185,11 @@ One document per problem a person brings to TechMtaani.
 | `review` | map | *admin* | `flagged`, `note`, `reviewedBy`, `reviewedAt` for AI quality review |
 | `createdAt`, `updatedAt` | ts | | |
 
-`result` shape (written by the server after calling Gemini):
+`result` shape (written by the server after calling Claude):
 
 ```js
 {
-  model: "gemini-…",              // exact model id used
+  model: "claude-…",              // exact model id used
   summary: "…",
   possibleCauses: [
     { title: "Loose display connector", likelihood: "medium", kind: "hardware", explanation: "…" }
@@ -214,7 +214,7 @@ The brief requires the product to "communicate uncertainty appropriately". The m
 
 Owners can delete their own sessions (privacy). The server keeps only aggregated counts in `metrics`, so deletion does not break reporting.
 
-**Server must check:** rules cannot loop over a list, so before sending attachments to Gemini the server must confirm every `attachmentPaths` entry starts with `diagnostics/{uid}/{sessionId}/`. `/api/diagnosis-photos` builds every path from the verified uid, so nobody can write into another person's folder.
+**Server must check:** rules cannot loop over a list, so before sending attachments to Claude the server must confirm every `attachmentPaths` entry starts with `diagnostics/{uid}/{sessionId}/`. `/api/diagnosis-photos` builds every path from the verified uid, so nobody can write into another person's folder.
 
 ### 3.8 `enquiries/{enquiryId}` and `messages` — enquiries and contact
 
@@ -250,7 +250,7 @@ On create, the rules load the target document and check that `recipientUid` and 
 Within seconds of a customer's **first** message, the server (`/api/push` notify → `server/enquiries/autoReply.ts`) writes one message for the business, `{ senderUid: recipientUid, body, auto: true, createdAt }`. Clients cannot write `auto`. It does not change `status`, `lastMessageAt` or `shopRepliedAt`, so the enquiry still counts as waiting for the business (alerts, the 2-hour email, reviews unchanged). `autoReplies/{enquiryId}` (server-only) allows one per enquiry and records `kind` (`note`, `ai`, `off`), `model` and times, for usage counts and a paid plan later.
 
 - **Note** (rules): thanks, open now / next opening from `hours` (Nairobi time), the listed price and availability of the product asked about, and that the business will reply personally.
-- **AI** (Gemini, same models as diagnostics, 15 s budget): answers the question from the business's published facts only (profile, hours, active listings and services, its FAQ). The reply is dropped for the note if it mentions an amount not among published prices, a phone number or a link. A follow-up line is always added.
+- **AI** (Gemini, 15 s budget): answers the question from the business's published facts only (profile, hours, active listings and services, its FAQ). The reply is dropped for the note if it mentions an amount not among published prices, a phone number or a link. A follow-up line is always added.
 - **Settings** at `providers/{uid}/private/autoReply`: `enabled`, `ai`, `prices` (bools, default true) and `faq` (≤1500). For TechMtaani's own store the doc is `providers/techmall/private/autoReply`, managed by admins from the store tab.
 - Skipped for sample (`seed-*`) shops and enquiries older than 10 minutes. `AUTO_REPLY=off` in Vercel switches it off.
 

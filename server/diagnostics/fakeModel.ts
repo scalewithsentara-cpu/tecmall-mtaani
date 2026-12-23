@@ -1,7 +1,7 @@
-import type { DiagnoseModel } from './gemini.js';
+import type { DiagnoseModel } from './model.js';
 
 /**
- * A stand-in for Gemini for local development against the Firebase emulators, so the
+ * A stand-in for the AI model for local development against the Firebase emulators, so the
  * whole flow can be clicked through without an API key. The handler only uses it
  * when the emulators are configured AND DIAGNOSE_FAKE_AI=true, never in production.
  */

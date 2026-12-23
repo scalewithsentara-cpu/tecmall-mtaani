@@ -13,6 +13,7 @@
     "test:emulators": "tests/rules/node_modules/.bin/firebase emulators:exec --only auth,firestore,storage --project demo-techmall \"vitest run --config vitest.emulators.config.ts\""
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "@google/genai": "^3.6.1",
     "@vercel/blob": "^2.9.0",
     "firebase": "^13.4.0",

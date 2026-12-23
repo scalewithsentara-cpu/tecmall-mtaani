@@ -2,7 +2,9 @@ import { MAX_IMAGE_BYTES, type DiagnoseErrorCode } from '../../shared/diagnostic
 import { get } from '@vercel/blob';
 import { adminAuth, adminConfigured, adminDb, usingEmulators } from '../firebaseAdmin.js';
 import { fakeModel } from './fakeModel.js';
-import { DEFAULT_FALLBACK_MODELS, DEFAULT_GEMINI_MODEL, geminiModel, type DiagnoseModel } from './gemini.js';
+import { claudeModel } from './claude.js';
+import { DEFAULT_FALLBACK_MODELS, DEFAULT_GEMINI_MODEL, geminiModel } from './gemini.js';
+import type { DiagnoseModel } from './model.js';
 import { DEFAULT_LIMITS, runDiagnosis, type Deps, type Limits } from './service.js';
 
 /**
@@ -32,8 +34,11 @@ export function limitsFromEnv(): Limits {
   };
 }
 
-function modelFromEnv(): DiagnoseModel | null {
+/** Claude when its key is set. Gemini only stands in on a server that has no Claude key yet. */
+export function modelFromEnv(): DiagnoseModel | null {
   if (usingEmulators() && process.env.DIAGNOSE_FAKE_AI === 'true') return fakeModel;
+  const claudeKey = process.env.ANTHROPIC_API_KEY?.trim();
+  if (claudeKey) return claudeModel(claudeKey);
   const key = process.env.GEMINI_API_KEY;
   if (!key) return null;
   const fallbacks = process.env.GEMINI_FALLBACK_MODELS?.split(',').map((m) => m.trim()).filter(Boolean);
@@ -66,7 +71,7 @@ export function defaultDeps(): { deps: Deps; verify: Verify } | null {
 export async function handleDiagnose(request: Request, wiring = defaultDeps()): Promise<Response> {
   if (request.method !== 'POST') return error(405, 'bad_request');
   if (!wiring) {
-    console.error('Smart Diagnostics is not configured: set GEMINI_API_KEY and the FIREBASE_* server variables.');
+    console.error('Smart Diagnostics is not configured: set ANTHROPIC_API_KEY and the FIREBASE_* server variables.');
     return error(503, 'not_configured');
   }
 

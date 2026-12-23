@@ -7,7 +7,7 @@ import { Timestamp } from 'firebase-admin/firestore';
 import { adminBucket, adminDb } from '../../server/firebaseAdmin.js';
 import { runDiagnosis, type Deps } from '../../server/diagnostics/service.js';
 import { handleDiagnose } from '../../server/diagnostics/handler.js';
-import type { DiagnoseModel } from '../../server/diagnostics/gemini.js';
+import type { DiagnoseModel } from '../../server/diagnostics/model.js';
 
 const PROJECT = 'demo-techmall';
 process.env.FIREBASE_PROJECT_ID ||= PROJECT;
@@ -92,7 +92,7 @@ describe('runDiagnosis', () => {
     const out = await runDiagnosis(deps(model), alice, 's1');
     expect(out).toEqual({ ok: true, status: 'completed' });
 
-    const req = (generate.mock.calls[0] as unknown as [import('../../server/diagnostics/gemini.js').ModelRequest])[0];
+    const req = (generate.mock.calls[0] as unknown as [import('../../server/diagnostics/model.js').ModelRequest])[0];
     expect(req.images).toHaveLength(1);
     expect(req.images[0].mimeType).toBe('image/jpeg');
     expect(req.text).toContain('Tecno');
@@ -145,7 +145,7 @@ describe('runDiagnosis', () => {
     expect((await runDiagnosis(deps(model), { uid: 'alice', anonymous: false }, 'd')).ok).toBe(true);
   });
 
-  test('global daily cap protects the Gemini bill', async () => {
+  test('global daily cap protects the AI bill', async () => {
     const { model } = fakeModel();
     await seedSession('s1');
     const out = await runDiagnosis(deps(model, { limits: { guestPerDay: 3, userPerDay: 10, globalPerDay: 0 } }), alice, 's1');
