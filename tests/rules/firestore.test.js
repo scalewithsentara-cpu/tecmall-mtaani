@@ -1,7 +1,7 @@
 import { test, before, after, beforeEach, describe } from 'node:test';
 import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
 import {
-  doc, getDoc, setDoc, updateDoc, deleteDoc, collection, query, where, getDocs, writeBatch,
+  doc, getDoc, setDoc, updateDoc, deleteDoc, collection, query, where, orderBy, getDocs, writeBatch,
 } from 'firebase/firestore';
 import { createEnv, seed, now, user, location, baseUsers } from './setup.js';
 
@@ -289,6 +289,13 @@ describe('diagnosticSessions', () => {
     await assertSucceeds(getDoc(doc(db('alice'), 'diagnosticSessions/d1')));
     await assertFails(getDoc(doc(db('mo'), 'diagnosticSessions/d1')));
     await assertSucceeds(getDoc(doc(db('admin'), 'diagnosticSessions/d1')));
+  });
+
+  test('only an admin can list everyone\'s questions (Admin > Ask usage)', async () => {
+    await seed(env, { 'diagnosticSessions/d1': { ...session('alice'), createdAt: new Date(), updatedAt: new Date() } });
+    const recent = (who) => getDocs(query(collection(db(who), 'diagnosticSessions'), where('createdAt', '>=', new Date(Date.now() - 86400000)), orderBy('createdAt', 'desc')));
+    await assertSucceeds(recent('admin'));
+    await assertFails(recent('mo'));
   });
 
   test('owner reports outcome and feedback but cannot edit the result', async () => {
